@@ -1,6 +1,7 @@
 package com.tveasy.app.update
 
 import android.content.Context
+import android.os.Build
 import com.tveasy.app.data.PrefsManager
 import com.tveasy.app.network.NetworkModule
 import kotlinx.coroutines.Dispatchers
@@ -207,23 +208,58 @@ class AppUpdater(
             }
         }
 
-        fun selectAssetForFlavor(assets: List<ReleaseAsset>, isTvFlavor: Boolean): ReleaseAsset? {
+        fun isDeviceArm64(): Boolean {
+            return try {
+                Build.SUPPORTED_ABIS?.any { it.equals("arm64-v8a", ignoreCase = true) } == true
+            } catch (_: Throwable) {
+                false
+            }
+        }
+
+        private fun isArm64AssetName(name: String): Boolean =
+            name.contains("arm64", ignoreCase = true) || name.contains("v8a", ignoreCase = true)
+
+        private fun isArm32AssetName(name: String): Boolean =
+            name.contains("arm32", ignoreCase = true) ||
+                name.contains("armeabi", ignoreCase = true) ||
+                name.contains("v7a", ignoreCase = true)
+
+        fun selectAssetForFlavor(
+            assets: List<ReleaseAsset>,
+            isTvFlavor: Boolean,
+            preferArm64: Boolean = isDeviceArm64()
+        ): ReleaseAsset? {
             val apks = assets.filter { it.name.endsWith(".apk", ignoreCase = true) }
             if (apks.isEmpty()) return null
 
             val nonDebug = apks.filterNot { it.name.contains("debug", ignoreCase = true) }
             val candidates = nonDebug.ifEmpty { apks }
 
-            return if (isTvFlavor) {
-                candidates.firstOrNull { it.name.contains("tv", ignoreCase = true) && !it.name.contains("phone", ignoreCase = true) }
-                    ?: candidates.firstOrNull { !it.name.contains("phone", ignoreCase = true) }
+            val flavorMatches = if (isTvFlavor) {
+                candidates.filter { it.name.contains("tv", ignoreCase = true) && !it.name.contains("phone", ignoreCase = true) }
+                    .ifEmpty { candidates.filter { !it.name.contains("phone", ignoreCase = true) } }
             } else {
-                candidates.firstOrNull { it.name.contains("phone", ignoreCase = true) || it.name.contains("mobile", ignoreCase = true) }
-                    ?: candidates.firstOrNull { !it.name.contains("-tv", ignoreCase = true) && !it.name.contains("_tv", ignoreCase = true) }
+                candidates.filter { it.name.contains("phone", ignoreCase = true) || it.name.contains("mobile", ignoreCase = true) }
+                    .ifEmpty { candidates.filter { !it.name.contains("-tv", ignoreCase = true) && !it.name.contains("_tv", ignoreCase = true) } }
             }
+            if (flavorMatches.isEmpty()) return null
+
+            val exactAbi = flavorMatches.firstOrNull { asset ->
+                if (preferArm64) isArm64AssetName(asset.name) else isArm32AssetName(asset.name)
+            }
+            if (exactAbi != null) return exactAbi
+
+            // Fallback to universal / legacy APK not tagged for the opposite ABI
+            return flavorMatches.firstOrNull { asset ->
+                if (preferArm64) !isArm32AssetName(asset.name) else !isArm64AssetName(asset.name)
+            } ?: flavorMatches.firstOrNull()
         }
 
-        fun parseLatestReleaseJson(rawJson: String, isTvFlavor: Boolean): ReleaseInfo? {
+        fun parseLatestReleaseJson(
+            rawJson: String,
+            isTvFlavor: Boolean,
+            preferArm64: Boolean = isDeviceArm64()
+        ): ReleaseInfo? {
             if (rawJson.isBlank()) return null
             val root = JSONObject(rawJson)
             val tag = root.optString("tag_name", "").trim()
@@ -242,7 +278,7 @@ class AppUpdater(
                 }
             }
 
-            val chosen = selectAssetForFlavor(assets, isTvFlavor) ?: return null
+            val chosen = selectAssetForFlavor(assets, isTvFlavor, preferArm64) ?: return null
             return ReleaseInfo(
                 tagName = tag,
                 title = root.optString("name", tag).ifBlank { tag },

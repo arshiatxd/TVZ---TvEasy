@@ -76,4 +76,44 @@ class AppUpdaterTest {
         assertFalse(AppUpdater.shouldCleanupCachedUpdate("v0.5", "0.4.1"))
         assertEquals("v0.4.1-beta_1", AppUpdater.sanitizeTag("v0.4.1-beta/1"))
     }
+
+    @Test
+    fun selectsExactArm64AndArm32ApkAndKeepsUniversalFirstForLegacyClients() {
+        val sortedReleaseAssets = listOf(
+            ReleaseAsset("TvEasy-Phone-v0.5.apk", "https://ex/ph-uni.apk", 92_000_000),
+            ReleaseAsset("TvEasy-Phone-v0.5_arm32.apk", "https://ex/ph32.apk", 48_000_000),
+            ReleaseAsset("TvEasy-Phone-v0.5_arm64.apk", "https://ex/ph64.apk", 50_000_000),
+            ReleaseAsset("TvEasy-TV-v0.5.apk", "https://ex/tv-uni.apk", 92_000_000),
+            ReleaseAsset("TvEasy-TV-v0.5_arm32.apk", "https://ex/tv32.apk", 48_000_000),
+            ReleaseAsset("TvEasy-TV-v0.5_arm64.apk", "https://ex/tv64.apk", 50_000_000)
+        )
+
+        // Confirm alphabetical order guarantees '.' (46) sorts before '_' (95) so v0.4.1 picks Universal
+        assertEquals(
+            sortedReleaseAssets.map { it.name }.sorted(),
+            sortedReleaseAssets.map { it.name }
+        )
+        val firstTvAssetForV041 = sortedReleaseAssets.first {
+            it.name.contains("tv", ignoreCase = true) && !it.name.contains("phone", ignoreCase = true)
+        }
+        val firstPhoneAssetForV041 = sortedReleaseAssets.first {
+            it.name.contains("phone", ignoreCase = true)
+        }
+        assertEquals("TvEasy-TV-v0.5.apk", firstTvAssetForV041.name)
+        assertEquals("TvEasy-Phone-v0.5.apk", firstPhoneAssetForV041.name)
+
+        // v0.5+ clients select the exact smaller ABI build
+        assertEquals("TvEasy-TV-v0.5_arm64.apk", AppUpdater.selectAssetForFlavor(sortedReleaseAssets, isTvFlavor = true, preferArm64 = true)?.name)
+        assertEquals("TvEasy-TV-v0.5_arm32.apk", AppUpdater.selectAssetForFlavor(sortedReleaseAssets, isTvFlavor = true, preferArm64 = false)?.name)
+        assertEquals("TvEasy-Phone-v0.5_arm64.apk", AppUpdater.selectAssetForFlavor(sortedReleaseAssets, isTvFlavor = false, preferArm64 = true)?.name)
+        assertEquals("TvEasy-Phone-v0.5_arm32.apk", AppUpdater.selectAssetForFlavor(sortedReleaseAssets, isTvFlavor = false, preferArm64 = false)?.name)
+
+        // Fallback to Universal when ABI-specific APKs are absent
+        val universalOnly = listOf(
+            ReleaseAsset("TvEasy-TV-v0.5.apk", "https://ex/tv-uni.apk", 92_000_000),
+            ReleaseAsset("TvEasy-Phone-v0.5.apk", "https://ex/ph-uni.apk", 92_000_000)
+        )
+        assertEquals("TvEasy-TV-v0.5.apk", AppUpdater.selectAssetForFlavor(universalOnly, isTvFlavor = true, preferArm64 = true)?.name)
+        assertEquals("TvEasy-Phone-v0.5.apk", AppUpdater.selectAssetForFlavor(universalOnly, isTvFlavor = false, preferArm64 = false)?.name)
+    }
 }

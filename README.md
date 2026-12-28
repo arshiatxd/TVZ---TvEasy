@@ -31,9 +31,15 @@ Lightweight, ad-free native Android TV & Android Phone IPTV/streaming app built 
 
 ## Download & Publishing Releases (Auto-Updater)
 
-When publishing a new GitHub Release (e.g. tag `v0.5`), attach both release APKs:
-- `releases/android-tv/TvEasy-TV-v0.5.apk` → **Android TV**
-- `releases/android-phone/TvEasy-Phone-v0.5.apk` → **Android Phone**
+When publishing a new GitHub Release (e.g. tag `v0.5`), attach all **6 ARM-only release APKs**:
+- `releases/android-tv/TvEasy-TV-v0.5.apk` → **Android TV Universal (`arm64-v8a` + `armeabi-v7a`, no x86)**
+- `releases/android-tv/TvEasy-TV-v0.5_arm64.apk` → **Android TV (64-bit `arm64-v8a`, smaller download)**
+- `releases/android-tv/TvEasy-TV-v0.5_arm32.apk` → **Android TV (32-bit `armeabi-v7a`, smaller download)**
+- `releases/android-phone/TvEasy-Phone-v0.5.apk` → **Android Phone Universal (`arm64-v8a` + `armeabi-v7a`, no x86)**
+- `releases/android-phone/TvEasy-Phone-v0.5_arm64.apk` → **Android Phone (64-bit `arm64-v8a`, smaller download)**
+- `releases/android-phone/TvEasy-Phone-v0.5_arm32.apk` → **Android Phone (32-bit `armeabi-v7a`, smaller download)**
+
+Using an underscore (`_arm64` / `_arm32`) ensures the Universal APK (`'.'` ASCII 46) always sorts alphabetically **before** the ABI splits (`'_'` ASCII 95) in GitHub Releases — so **`v0.4.1` and older auto-updaters always pick the safe Universal APK**, while **`v0.5+` clients pick the smaller exact `_arm64` or `_arm32` build**.
 
 Keep the **same signing keystore** across releases so updates install seamlessly in-place without clearing favorites or settings.
 
@@ -46,5 +52,9 @@ Requires **JDK 21** and Android SDK Platform **35** / Build Tools **35.0.0** (`m
 ```
 
 Release APK outputs:
-- `app/build/outputs/apk/tv/release/app-tv-release.apk` → copied to `releases/android-tv/TvEasy-TV-v0.5.apk`
-- `app/build/outputs/apk/phone/release/app-phone-release.apk` → copied to `releases/android-phone/TvEasy-Phone-v0.5.apk`
+- `app/build/outputs/apk/tv/release/app-tv-universal-release.apk` → `releases/android-tv/TvEasy-TV-v0.5.apk`
+- `app/build/outputs/apk/tv/release/app-tv-arm64-v8a-release.apk` → `releases/android-tv/TvEasy-TV-v0.5_arm64.apk`
+- `app/build/outputs/apk/tv/release/app-tv-armeabi-v7a-release.apk` → `releases/android-tv/TvEasy-TV-v0.5_arm32.apk`
+- `app/build/outputs/apk/phone/release/app-phone-universal-release.apk` → `releases/android-phone/TvEasy-Phone-v0.5.apk`
+- `app/build/outputs/apk/phone/release/app-phone-arm64-v8a-release.apk` → `releases/android-phone/TvEasy-Phone-v0.5_arm64.apk`
+- `app/build/outputs/apk/phone/release/app-phone-armeabi-v7a-release.apk` → `releases/android-phone/TvEasy-Phone-v0.5_arm32.apk`

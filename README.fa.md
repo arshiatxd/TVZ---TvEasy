@@ -32,19 +32,25 @@
 
 ## دانلود و انتشار نسخه‌ها
 
-در بخش **Releases** گیتهاب، دو فایل زیر را در هر نسخه آپلود کنید تا آپدیت خودکار اپ کار کند:
-- `releases/android-tv/TvEasy-TV-v0.5.apk` ← **مخصوص اندروید تیوی**
-- `releases/android-phone/TvEasy-Phone-v0.5.apk` ← **مخصوص گوشی اندروید**
+در بخش **Releases** گیتهاب، هر **۶ فایل ARM** را آپلود کنید:
+- `releases/android-tv/TvEasy-TV-v0.5.apk` ← **اندروید تیوی یونیورسال (`arm64-v8a` + `armeabi-v7a`، بدون x86)**
+- `releases/android-tv/TvEasy-TV-v0.5_arm64.apk` ← **اندروید تیوی ۶۴بیتی (`arm64-v8a`، حجم کمتر)**
+- `releases/android-tv/TvEasy-TV-v0.5_arm32.apk` ← **اندروید تیوی ۳۲بیتی (`armeabi-v7a`، حجم کمتر)**
+- `releases/android-phone/TvEasy-Phone-v0.5.apk` ← **گوشی اندروید یونیورسال (`arm64-v8a` + `armeabi-v7a`، بدون x86)**
+- `releases/android-phone/TvEasy-Phone-v0.5_arm64.apk` ← **گوشی اندروید ۶۴بیتی (`arm64-v8a`، حجم کمتر)**
+- `releases/android-phone/TvEasy-Phone-v0.5_arm32.apk` ← **گوشی اندروید ۳۲بیتی (`armeabi-v7a`، حجم کمتر)**
+
+نام‌گذاری با زیرخط (`_arm64` / `_arm32`) باعث می‌شود کاراکتر `.` (کد 46) همیشه **قبل** از `_` (کد 95) مرتب شود؛ بنابراین **آپدیتر نسخه‌های قدیمی (`v0.4.1` و قبل‌تر) همیشه نسخه امن یونیورسال را انتخاب می‌کند** و **نسخه `v0.5` به بعد به‌طور هوشمند فایل سبک‌تر `_arm64` یا `_arm32` را دانلود می‌کند**.
 
 *(برای اینکه آپدیت روی نسخه قبلی بدون حذف علاقه‌مندی‌ها نصب شود، همه نسخه‌ها باید با یک کلید امضای ثابت بیلد شوند.)*
 
 ## نصب روی تلویزیون TELENOVA 40S8001 / TTX-V033
 
-- **از طریق فلش USB:** فایل `TvEasy-TV-v0.5.apk` را روی فلش کپی کنید و با File Manager تلویزیون نصب کنید.
+- **از طریق فلش USB:** فایل `TvEasy-TV-v0.5_arm32.apk` (یا `TvEasy-TV-v0.5.apk` اگر از معماری دستگاه مطمئن نیستید) را روی فلش کپی کنید و با File Manager تلویزیون نصب کنید.
 - **از طریق ADB:**
   ```powershell
   adb connect <TV_IP>:5555
-  adb install -r releases/android-tv/TvEasy-TV-v0.5.apk
+  adb install -r releases/android-tv/TvEasy-TV-v0.5_arm32.apk
   ```
 
 ## بیلد از سورس

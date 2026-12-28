@@ -8,7 +8,7 @@
 
 ### فارسی (Patch Notes)
 - **حل ریشه‌ای مشکل قطع صدا روی تلویزیون‌های قدیمی MStar (`TELENOVA 40S8001` / `CV358H-T42` / اندروید ۸):**
-  - افزودن موتور پخش داخلی **`LibVLC 3.6.5`** (معماری `armeabi-v7a` و `arm64-v8a`) با دیکود نرم‌افزاری صوتی FFmpeg و خروجی مستقیم **OpenSL ES** (موتور پیش‌فرض جدید تلویزیون!) و **AudioTrack** — عبور کامل از دیکودر سخت‌افزاری و مسیر صوتی معیوب چیپ MStar.
+  - افزودن موتور پخش داخلی **`LibVLC 3.6.5`** در قالب ۶ فایل ARM (۲ فایل یونیورسال `TvEasy-*-v0.5.apk` بدون `x86` برای سازگاری با آپدیتر `v0.4.1` و قبل‌تر + ۴ فایل سبک `_arm64.apk` و `_arm32.apk` برای دانلود هوشمند در `v0.5+` با نام‌گذاری زیرخط تا فایل یونیورسال همیشه در ترتیب الفبایی GitHub اول باشد) با دیکود نرم‌افزاری صوتی FFmpeg و خروجی مستقیم **OpenSL ES** (موتور پیش‌فرض جدید تلویزیون!) و **AudioTrack** — عبور کامل از دیکودر سخت‌افزاری و مسیر صوتی معیوب چیپ MStar.
   - افزودن `AudioRouteFixer`: خروج صریح `STREAM_MUSIC` از حالت Mute، تنظیم `CONTENT_TYPE_MUSIC` به‌جای `CONTENT_TYPE_MOVIE` (برای جلوگیری از ارسال صدا به خروجی بی‌صدای Dolby/Cinema در HAL تلویزیون) و مدیریت صحیح `AudioFocusRequest` در اندروید ۸.
   - ۵ موتور پخش قابل انتخاب از تنظیمات یا داخل پلیر: **`LibVLC (OpenSL ES)`**، **`LibVLC (AudioTrack)`**، **`ExoPlayer (TV PCM)`**، **`ExoPlayer (استاندارد)`** و **`پلیر سیستم (MediaPlayer)`** + پشتیبانی انتخاب ترک صوتی در `LibVLC`.
   - افزودن ابزار **«تست صدا و تشخیص مشکل تلویزیون»** در تنظیمات (نمایش مدل، رم، نسخه WebView، وضعیت Mute و پخش بوق تست ۴۴۰Hz با ۳ روش مختلف).
@@ -25,7 +25,7 @@
 
 ### English (Patch Notes)
 - **Definitive Audio Fix for Legacy MStar Smart TVs (`TELENOVA 40S8001` / `CV358H-T42` / Android 8.0):**
-  - Embedded **`LibVLC 3.6.5`** (`armeabi-v7a` & `arm64-v8a`) with FFmpeg software audio decoding and native **OpenSL ES** (new TV default!) & **AudioTrack** outputs — bypassing broken MStar `MediaCodec`/Java audio routing.
+  - Embedded **`LibVLC 3.6.5`** packaged as 6 ARM-only release APKs (2 Universal `TvEasy-*-v0.5.apk` builds excluding `x86`/`x86_64` so `v0.4.1` and older updaters stay compatible + 4 smaller `_arm64.apk` / `_arm32.apk` splits chosen automatically by `v0.5+`; underscore naming keeps `.` before `_` alphabetically in GitHub Releases) with FFmpeg software audio decoding and native **OpenSL ES** (new TV default!) & **AudioTrack** outputs — bypassing broken MStar `MediaCodec`/Java audio routing.
   - Added `AudioRouteFixer`: explicitly unmutes `STREAM_MUSIC`, switches playback attributes to `CONTENT_TYPE_MUSIC` (avoiding silent Dolby cinema HAL routing), and properly requests/abandons `AudioFocusRequest`.
   - Added **5 selectable player engines** (`LibVLC OpenSL ES`, `LibVLC AudioTrack`, `ExoPlayer TV PCM`, `ExoPlayer Standard`, `System MediaPlayer`) with audio-track switching for both LibVLC and ExoPlayer.
   - Added **TV Audio Diagnostic & Test Beep** tool in Settings (reports model, RAM, WebView version, mute state, and plays a 440Hz beep via 3 audio paths).
