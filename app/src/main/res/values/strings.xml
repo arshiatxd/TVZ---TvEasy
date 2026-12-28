@@ -190,4 +190,20 @@
     <string name="invalid_url">Please enter a valid http/https URL</string>
     <string name="channel_added">Custom channel added</string>
     <string name="playlist_added">Playlist added &amp; synced</string>
+
+    <!-- Auto-Updater -->
+    <string name="settings_check_update">Check for Updates</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_up_to_date">You are on the latest version (%1$s)</string>
+    <string name="update_available_title">New Update Available: %1$s</string>
+    <string name="update_download_install">Download &amp; Install</string>
+    <string name="update_later">Later</string>
+    <string name="update_downloading">Downloading update… %1$d%% (%2$s / %3$s)</string>
+    <string name="update_download_failed">Failed to download update</string>
+    <string name="update_check_failed">Could not check for updates</string>
+    <string name="update_permission_title">Install Permission Required</string>
+    <string name="update_permission_msg">To install updates directly from TvEasy, please enable \"Allow from this source\" once in Settings, then return and tap Install Now.</string>
+    <string name="update_open_settings">Open Settings</string>
+    <string name="update_install_now">Install Now</string>
+    <string name="update_size_mb">Size: %1$.1f MB</string>
 </resources>

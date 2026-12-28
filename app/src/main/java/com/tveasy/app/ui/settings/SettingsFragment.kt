@@ -25,6 +25,7 @@ import com.tveasy.app.TvEasyApp
 import com.tveasy.app.data.PrefsManager
 import com.tveasy.app.databinding.FragmentSettingsBinding
 import com.tveasy.app.model.ChannelCategory
+import com.tveasy.app.update.UpdateDialogController
 import com.tveasy.app.util.DeviceUtils
 import kotlinx.coroutines.launch
 
@@ -88,7 +89,9 @@ class SettingsFragment : Fragment() {
         val mode = getString(if (DeviceUtils.isTv(ctx)) R.string.mode_tv else R.string.mode_phone)
         val activeLow = getString(if (DeviceUtils.isLowRamModeActive(ctx, prefs)) R.string.state_on else R.string.state_off)
         val ver = getString(R.string.version_label, BuildConfig.VERSION_NAME)
-        binding.deviceInfoText.text = "$ver • " + getString(R.string.device_info_format, ramMb, mode, activeLow, Build.VERSION.RELEASE)
+        val flavorTag = if (BuildConfig.IS_TV_FLAVOR) "TV" else "Phone"
+        binding.rowCheckUpdate.text = "${getString(R.string.settings_check_update)} ($ver • $flavorTag)"
+        binding.deviceInfoText.text = "$ver ($flavorTag) • " + getString(R.string.device_info_format, ramMb, mode, activeLow, Build.VERSION.RELEASE)
     }
 
     private fun bindActions() {
@@ -135,6 +138,25 @@ class SettingsFragment : Fragment() {
         binding.rowLowRam.setOnClickListener { showLowRamDialog() }
         binding.rowClearCache.setOnClickListener { clearCache() }
         binding.rowLanguage.setOnClickListener { showLanguageDialog() }
+        binding.rowCheckUpdate.setOnClickListener { checkForUpdatesManually() }
+    }
+
+    private fun checkForUpdatesManually() {
+        val ctx = requireContext()
+        Toast.makeText(ctx, R.string.update_checking, Toast.LENGTH_SHORT).show()
+        viewLifecycleOwner.lifecycleScope.launch {
+            val res = app.updater.checkForUpdate(BuildConfig.VERSION_NAME, BuildConfig.IS_TV_FLAVOR)
+            if (_binding == null) return@launch
+            res.onSuccess { info ->
+                if (info != null) {
+                    UpdateDialogController.showUpdateAvailable(ctx, viewLifecycleOwner.lifecycleScope, app, info)
+                } else {
+                    Toast.makeText(ctx, getString(R.string.update_up_to_date, "v${BuildConfig.VERSION_NAME}"), Toast.LENGTH_SHORT).show()
+                }
+            }.onFailure {
+                Toast.makeText(ctx, R.string.update_check_failed, Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     private fun renderCustomPlaylists() {

@@ -84,6 +84,14 @@ class PrefsManager(context: Context) {
         get() = prefs.getString(KEY_LAST_COUNTRY, "IR_SAT") ?: "IR_SAT"
         set(value) = prefs.edit().putString(KEY_LAST_COUNTRY, value).apply()
 
+    var lastUpdateCheckAt: Long
+        get() = prefs.getLong(KEY_LAST_UPDATE_CHECK, 0L)
+        set(value) = prefs.edit().putLong(KEY_LAST_UPDATE_CHECK, value).apply()
+
+    var dismissedUpdateTag: String
+        get() = prefs.getString(KEY_DISMISSED_UPDATE_TAG, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_DISMISSED_UPDATE_TAG, value).apply()
+
     fun resetPortalUrls() {
         sweetfoxUrl = DEFAULT_SWEETFOX_URL
         ppvUrl = DEFAULT_PPV_URL
@@ -120,5 +128,7 @@ class PrefsManager(context: Context) {
         private const val KEY_PPV_URL = "ppv_url"
         private const val KEY_STARTER_SEEDED = "starter_seeded_version"
         private const val KEY_LAST_COUNTRY = "last_country"
+        private const val KEY_LAST_UPDATE_CHECK = "last_update_check_at"
+        private const val KEY_DISMISSED_UPDATE_TAG = "dismissed_update_tag"
     }
 }

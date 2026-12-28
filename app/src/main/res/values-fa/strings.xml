@@ -190,4 +190,20 @@
     <string name="invalid_url">لطفاً یک لینک معتبر http یا https وارد کنید</string>
     <string name="channel_added">کانال دستی اضافه شد</string>
     <string name="playlist_added">لیست اضافه و همگام‌سازی شد</string>
+
+    <!-- Auto-Updater -->
+    <string name="settings_check_update">بررسی آپدیت</string>
+    <string name="update_checking">در حال بررسی نسخه جدید…</string>
+    <string name="update_up_to_date">شما روی آخرین نسخه هستید (%1$s)</string>
+    <string name="update_available_title">نسخه جدید آماده است: %1$s</string>
+    <string name="update_download_install">دانلود و نصب</string>
+    <string name="update_later">بعداً</string>
+    <string name="update_downloading">در حال دانلود… %1$d%% (%2$s از %3$s)</string>
+    <string name="update_download_failed">خطا در دانلود آپدیت</string>
+    <string name="update_check_failed">بررسی آپدیت ناموفق بود</string>
+    <string name="update_permission_title">نیاز به مجوز نصب</string>
+    <string name="update_permission_msg">برای نصب مستقیم آپدیت، فقط یک‌بار گزینه «مجوز نصب از TvEasy» را در تنظیمات فعال کنید و سپس روی «نصب اکنون» بزنید.</string>
+    <string name="update_open_settings">باز کردن تنظیمات</string>
+    <string name="update_install_now">نصب اکنون</string>
+    <string name="update_size_mb">حجم فایل: %1$.1f مگابایت</string>
 </resources>

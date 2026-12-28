@@ -1,0 +1,45 @@
+# Changelog / تاریخچه تغییرات — TvEasy
+
+[English README](README.md) | [راهنمای فارسی](README.fa.md)
+
+---
+
+## v0.2 (2026-12-28)
+
+### فارسی (Patch Notes)
+- **افزودن سیستم آپدیت خودکار از GitHub Releases:**
+  - بررسی خودکار نسخه جدید هنگام اجرای برنامه (هر ۶ ساعت یک‌بار به‌صورت بی‌صدا) و دکمه **«بررسی آپدیت»** در تنظیمات.
+  - انتخاب هوشمند فایل APK متناسب با نسخه دستگاه شما (`TvEasy-TV-*.apk` برای اندروید تیوی و `TvEasy-Phone-*.apk` برای گوشی).
+  - دانلود مستقیم با نوار پیشرفت، پشتیبانی از مجوز نصب اندروید ۸+ (`REQUEST_INSTALL_PACKAGES`)، نصب از طریق `FileProvider` و پاک‌سازی خودکار فایل موقت پس از نصب برای آزاد نگه داشتن حافظه ۸ گیگ تلویزیون.
+- **دوزبانه‌سازی کامل مخزن GitHub:** افزودن [README.fa.md](README.fa.md) و تاریخچه تغییرات دوزبانه ([CHANGELOG.md](CHANGELOG.md)).
+- **حفظ امضای یکسان با `v0.1`:** نصب مستقیم `v0.2` روی `v0.1` بدون حذف علاقه‌مندی‌ها و تنظیمات.
+
+### English (Patch Notes)
+- **Added GitHub Releases Auto-Updater:**
+  - Silently checks `releases/latest` every 6 hours on launch plus a manual **Check for Updates** button in Settings.
+  - Automatically picks the matching flavor asset (`TvEasy-TV-*.apk` vs `TvEasy-Phone-*.apk`).
+  - Streaming low-RAM download with progress dialog, Android 8+ `REQUEST_INSTALL_PACKAGES` handling, `FileProvider` package installation, and automatic cleanup of cached APKs on startup.
+- **Bilingual GitHub Repository:** Added Persian documentation ([README.fa.md](README.fa.md)) and bilingual patch notes ([CHANGELOG.md](CHANGELOG.md)).
+- **Same Signing Key as `v0.1`:** Supports seamless in-place upgrade from `v0.1` preserving favorites and settings.
+
+---
+
+## v0.1 (2026-12-28)
+
+### فارسی
+- طراحی ساده و تمیز **۳ستونه مخصوص تلویزیون** و رابط لمسی تمیز مخصوص **گوشی** (دو APK مجزا در `releases/android-tv/` و `releases/android-phone/`).
+- **لوگوی فلت ساده جدید** ساخته‌شده با Nano Banana (بدون افکت اضافه) و بنر اندروید تیوی.
+- **جداسازی ماهواره ایران (`IR_SAT`) از کانال‌های ملی ایران (`IR`)** — هر دو با پرچم دایره‌ای **شیر و خورشید**.
+- **اولویت‌بندی ۲۵ کانال اصلی هر کشور** در بالای لیست + اصلاح دقیق فیلترهای **موسیقی** و **فیلم و سریال**.
+- **رفع مشکل `sweetfox.st` و `ppv.st` روی اندروید ۸:** سازگاری TLS/Let's Encrypt، User-Agent استاندارد، polyfillهای ES2022، دریافت مستقیم مسابقات زنده از `api.ppv.st`، کاتالوگ ترند از `sweetfox.st/catalog.js` و بلاک تبلیغات `streamer.st`.
+- افزودن **Persiana Sport / Fight** و کانال‌های فوتبالی/ورزشی (`IRIB Varzesh`, `IRIB TV3`, `TRT Spor`, `TRT Spor Yildiz`, `A Spor`, `HT Spor`, `Tivibu Spor`, `beIN SPORTS XTRA`, `CBS Sports Golazo`, `FIFA+`, `Real Madrid TV HD`, `Eurosport 1 & 2`, و غیره).
+- پلیر چندسروره ExoPlayer با سوییچ خودکار/دستی، حالت Low-RAM مخصوص رم ۱ گیگ، Cloudflare DoH (`1.1.1.1`) و Proxy اختیاری برای آی‌پی ترکیه.
+
+### English
+- Clean **3-column D-Pad TV UI** and **touch Phone UI** packaged as dedicated `tv` and `phone` Gradle flavors under `releases/android-tv/` and `releases/android-phone/`.
+- New ultra-minimalist flat Nano Banana logo and Android TV banner.
+- Split **Iran (Satellite) (`IR_SAT`)** vs **Iran (National) (`IR`)** — both featuring the **Lion & Sun** circular vector flag.
+- **Top-25 priority ranking** per country + accurate 3-tier **Music** and **Movies & Series** category classification.
+- **Fixed `sweetfox.st` & `ppv.st` on Android 8.0:** Let's Encrypt TLS compatibility, standard Chrome User-Agent, ES2022 polyfills, native `api.ppv.st` live events feed, native `sweetfox.st/catalog.js` trending grid, and `streamer.st` ad-domain blocking.
+- Added **Persiana Sport / Fight** and major Turkish/global football channels (`IRIB Varzesh`, `TRT Spor`, `A Spor`, `HT Spor`, `Tivibu Spor`, `beIN SPORTS XTRA`, `CBS Sports Golazo`, `FIFA+`, `Real Madrid TV HD`, `Eurosport 1 & 2`, etc.).
+- Multi-server ExoPlayer with auto/manual failover, 1 GB Low-RAM mode, optional Cloudflare DoH (`1.1.1.1`), and optional HTTP/SOCKS proxy.

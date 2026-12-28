@@ -12,6 +12,7 @@ import com.tveasy.app.data.PrefsManager
 import com.tveasy.app.data.SweetFoxApiClient
 import com.tveasy.app.data.TvEasyDatabase
 import com.tveasy.app.network.NetworkModule
+import com.tveasy.app.update.AppUpdater
 import com.tveasy.app.util.DeviceUtils
 
 class TvEasyApp : Application(), ImageLoaderFactory {
@@ -28,6 +29,8 @@ class TvEasyApp : Application(), ImageLoaderFactory {
         private set
     lateinit var sweetFoxClient: SweetFoxApiClient
         private set
+    lateinit var updater: AppUpdater
+        private set
 
     override fun onCreate() {
         super.onCreate()
@@ -37,6 +40,8 @@ class TvEasyApp : Application(), ImageLoaderFactory {
         repository = ChannelRepository(this, database, prefs, network)
         ppvClient = PpvApiClient(network, prefs)
         sweetFoxClient = SweetFoxApiClient(network, prefs)
+        updater = AppUpdater(this, network, prefs)
+        AppUpdater.cleanupOldUpdates(this)
     }
 
     override fun newImageLoader(): ImageLoader {

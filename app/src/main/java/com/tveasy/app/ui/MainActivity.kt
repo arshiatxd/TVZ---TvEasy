@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.View
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
+import com.tveasy.app.BuildConfig
 import com.tveasy.app.R
 import com.tveasy.app.TvEasyApp
 import com.tveasy.app.databinding.ActivityMainBinding
@@ -11,6 +12,7 @@ import com.tveasy.app.ui.movies.MoviesFragment
 import com.tveasy.app.ui.settings.SettingsFragment
 import com.tveasy.app.ui.sports.SportsFragment
 import com.tveasy.app.ui.tv.LiveTvFragment
+import com.tveasy.app.update.UpdateDialogController
 import com.tveasy.app.util.DeviceUtils
 import kotlinx.coroutines.launch
 
@@ -27,6 +29,16 @@ class MainActivity : BaseActivity() {
         val app = application as TvEasyApp
         lifecycleScope.launch {
             app.repository.ensureStarterSeeded()
+        }
+        if (savedInstanceState == null && app.updater.shouldRunSilentStartupCheck()) {
+            lifecycleScope.launch {
+                val res = app.updater.checkForUpdate(BuildConfig.VERSION_NAME, BuildConfig.IS_TV_FLAVOR)
+                res.onSuccess { info ->
+                    if (info != null && info.tagName != app.prefs.dismissedUpdateTag && !isFinishing) {
+                        UpdateDialogController.showUpdateAvailable(this@MainActivity, lifecycleScope, app, info)
+                    }
+                }
+            }
         }
 
         val isTv = DeviceUtils.isTv(this)
