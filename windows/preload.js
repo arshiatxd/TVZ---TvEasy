@@ -1,0 +1,44 @@
+'use strict';
+
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('tveasy', {
+  windowControl: (action) => ipcRenderer.invoke('window:control', action),
+  bootstrap: () => ipcRenderer.invoke('app:bootstrap'),
+  updateSettings: (patch) => ipcRenderer.invoke('settings:update', patch),
+
+  listChannels: (params) => ipcRenderer.invoke('channels:list', params),
+  syncCountry: (code) => ipcRenderer.invoke('channels:sync', code),
+  toggleFavorite: (id) => ipcRenderer.invoke('channels:toggleFavorite', id),
+  recordWatch: (id) => ipcRenderer.invoke('channels:recordWatch', id),
+  saveWorkingServer: (channelId, serverIndex) => ipcRenderer.invoke('channels:saveWorkingServer', { channelId, serverIndex }),
+  setCountryEnabled: (code, enabled) => ipcRenderer.invoke('countries:setEnabled', { code, enabled }),
+
+  addPlaylist: (name, url) => ipcRenderer.invoke('playlists:add', { name, url }),
+  deletePlaylist: (id) => ipcRenderer.invoke('playlists:delete', id),
+  addBookmark: (name, url) => ipcRenderer.invoke('bookmarks:add', { name, url }),
+  deleteBookmark: (id) => ipcRenderer.invoke('bookmarks:delete', id),
+
+  setStreamHeaders: (payload) => ipcRenderer.invoke('player:setStreamHeaders', payload),
+  resetPortalBlocked: () => ipcRenderer.invoke('portal:resetBlocked'),
+
+  fetchPpvEvents: () => ipcRenderer.invoke('ppv:fetch'),
+  fetchSweetFoxTrending: () => ipcRenderer.invoke('sweetfox:trending'),
+  searchSweetFox: (query) => ipcRenderer.invoke('sweetfox:search', query),
+  fetchSweetFoxSeasons: (tmdbId) => ipcRenderer.invoke('sweetfox:seasons', tmdbId),
+  buildSweetFoxServers: (payload) => ipcRenderer.invoke('sweetfox:servers', payload),
+
+  listDownloads: () => ipcRenderer.invoke('downloads:list'),
+  startDownload: (req) => ipcRenderer.invoke('downloads:start', req),
+  cancelDownload: (id) => ipcRenderer.invoke('downloads:cancel', id),
+  removeDownload: (id, deleteFile = true) => ipcRenderer.invoke('downloads:remove', { id, deleteFile }),
+  showDownloadInFolder: (filePath) => ipcRenderer.invoke('downloads:showInFolder', filePath),
+  openDownloadsDir: () => ipcRenderer.invoke('downloads:openDir'),
+
+  openExternal: (url) => ipcRenderer.invoke('shell:openExternal', url),
+  checkUpdate: () => ipcRenderer.invoke('update:check'),
+
+  onDownloadsUpdated: (cb) => ipcRenderer.on('downloads:updated', (_e, data) => cb(data)),
+  onPortalStreamDetected: (cb) => ipcRenderer.on('portal:stream-detected', (_e, data) => cb(data)),
+  onPortalBlockedCount: (cb) => ipcRenderer.on('portal:blocked-count', (_e, count) => cb(count))
+});

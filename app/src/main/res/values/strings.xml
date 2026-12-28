@@ -260,4 +260,18 @@
     <string name="legacy_webview_notice">Old TV WebView (v%1$d) — try Next Server or External Browser if screen stays black</string>
     <string name="credits_title">TvEasy • Open Source Project on GitHub</string>
     <string name="credits_github_url">github.com/arshiatxd/TVZ---TvEasy</string>
+
+    <!-- v0.6: Movie Downloads -->
+    <string name="btn_download_video">Download Video</string>
+    <string name="downloads_title">Downloaded Movies</string>
+    <string name="downloads_empty">No downloaded movies yet. Open any movie site or long-press a movie card to download.</string>
+    <string name="download_started">Download started: %1$s</string>
+    <string name="download_hls_title">Downloading Stream…</string>
+    <string name="download_hls_progress">Segments %1$d / %2$d (%3$.1f MB)</string>
+    <string name="download_complete">Download complete: %1$s</string>
+    <string name="download_failed">Download failed</string>
+    <string name="play_offline">Play Offline</string>
+    <string name="movie_action_watch">Watch Now</string>
+    <string name="movie_action_download">Download from Website</string>
+    <string name="download_ready_hint">Video detected — tap Download icon in the top bar</string>
 </resources>

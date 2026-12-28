@@ -134,6 +134,7 @@
 
         <!-- Top Smooth Gradient Header -->
         <LinearLayout
+            android:id="@+id/hudTopBar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="top"
@@ -191,6 +192,7 @@
 
         <!-- Bottom YouTube-Style Control Bar (forced LTR so < Play > stays intuitive) -->
         <LinearLayout
+            android:id="@+id/hudBottomBar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="bottom"

@@ -1,0 +1,671 @@
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const {
+  app,
+  BrowserWindow,
+  ipcMain,
+  session,
+  shell
+} = require('electron');
+const {
+  PINNED_COUNTRIES,
+  ALL_COUNTRIES,
+  parseM3u,
+  isNationalIranChannel,
+  aggregateChannels
+} = require('./src/catalog');
+const {
+  AdBlockEngine,
+  StreamSniffer,
+  buildSweetFoxServers,
+  parsePpvStreamsJson,
+  parseTmdbResultsJson,
+  parseTvSeasonsJson,
+  parseCatalogJs,
+  selectWindowsReleaseAsset,
+  isNewerVersion
+} = require('./src/portal');
+const { DownloadManagerService } = require('./src/downloader');
+
+const APP_VERSION = '0.6';
+const DEFAULT_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36';
+const DEFAULT_SWEETFOX = 'https://sweetfox.st/';
+const DEFAULT_PPV = 'https://ppv.st/';
+const GITHUB_LATEST_URL = 'https://api.github.com/repos/arshiatxd/TVZ---TvEasy/releases/latest';
+const MAX_ENTRIES_PER_SOURCE = 1200;
+
+let mainWindow = null;
+let store = null;
+let storePath = '';
+let downloader = null;
+let portalBlockedCount = 0;
+let activeStreamHeaderRule = null;
+let portalSessionConfigured = false;
+let defaultSessionConfigured = false;
+const activeExternalDownloads = new Map();
+
+function isWin11AcrylicSupported() {
+  if (process.platform !== 'win32') return false;
+  const parts = os.release().split('.').map((n) => parseInt(n, 10) || 0);
+  return parts[0] >= 10 && (parts[2] || 0) >= 22621;
+}
+
+function defaultStore() {
+  return {
+    settings: {
+      language: 'fa',
+      theme: 'dark',
+      autoFailover: true,
+      failoverTimeoutSeconds: 12,
+      dohEnabled: true,
+      sweetfoxUrl: DEFAULT_SWEETFOX,
+      ppvUrl: DEFAULT_PPV,
+      userAgent: DEFAULT_UA,
+      dismissedUpdateTag: ''
+    },
+    enabledCountries: PINNED_COUNTRIES.map((c) => c.code),
+    channelsByCountry: {},
+    lastSyncedAt: {},
+    favorites: [],
+    watchHistory: {},
+    serverMemory: {},
+    customPlaylists: [],
+    bookmarks: []
+  };
+}
+
+function loadStore() {
+  storePath = path.join(app.getPath('userData'), 'store.json');
+  try {
+    if (fs.existsSync(storePath)) {
+      const parsed = JSON.parse(fs.readFileSync(storePath, 'utf8'));
+      const def = defaultStore();
+      store = {
+        ...def,
+        ...parsed,
+        settings: { ...def.settings, ...(parsed.settings || {}) }
+      };
+    } else {
+      store = defaultStore();
+    }
+  } catch (_) {
+    store = defaultStore();
+  }
+  seedStarterIfNeeded();
+}
+
+function saveStore() {
+  try {
+    fs.mkdirSync(path.dirname(storePath), { recursive: true });
+    fs.writeFileSync(storePath, JSON.stringify(store), 'utf8');
+  } catch (_) {}
+}
+
+function loadStarterEntriesByCountry() {
+  const result = {};
+  try {
+    const file = path.join(__dirname, 'assets', 'starter_channels.json');
+    const arr = JSON.parse(fs.readFileSync(file, 'utf8'));
+    for (const obj of arr) {
+      const code = String(obj.country || '').toUpperCase();
+      if (!code) continue;
+      if (!result[code]) result[code] = [];
+      for (const s of obj.servers || []) {
+        result[code].push({
+          tvgId: obj.tvgId || '',
+          name: obj.name || 'Channel',
+          logoUrl: obj.logo || '',
+          groupTitle: obj.category || 'General',
+          url: s.url,
+          qualityHint: s.quality || '',
+          geoBlockedHint: Boolean(s.geoBlocked),
+          sourceName: s.source || 'Starter',
+          userAgent: s.userAgent || null,
+          referer: s.referer || null
+        });
+      }
+    }
+  } catch (_) {}
+  return result;
+}
+
+function seedStarterIfNeeded() {
+  const starters = loadStarterEntriesByCountry();
+  const favSet = new Set(store.favorites || []);
+  let changed = false;
+  for (const [code, entries] of Object.entries(starters)) {
+    const existing = store.channelsByCountry[code];
+    if (!Array.isArray(existing) || existing.length === 0) {
+      store.channelsByCountry[code] = aggregateChannels(entries, code, favSet, store.serverMemory, store.watchHistory);
+      changed = true;
+    }
+  }
+  if (changed) saveStore();
+}
+
+function hydrateChannels(list) {
+  const favSet = new Set(store.favorites || []);
+  return (list || []).map((ch) => ({
+    ...ch,
+    isFavorite: favSet.has(ch.id),
+    lastWorkingServerIndex: Math.max(0, Math.min(Number(store.serverMemory[ch.id] || 0), (ch.servers || []).length - 1)),
+    lastWatchedAt: Number(store.watchHistory[ch.id] || 0)
+  }));
+}
+
+function getAllCachedChannels() {
+  const map = new Map();
+  for (const list of Object.values(store.channelsByCountry || {})) {
+    for (const ch of list || []) {
+      map.set(ch.id, ch);
+    }
+  }
+  return Array.from(map.values());
+}
+
+function getChannelsForCountry(code, category = 'ALL', query = '') {
+  const upper = String(code || '').toUpperCase();
+  const q = String(query || '').trim().toLowerCase();
+  const cat = String(category || 'ALL').toUpperCase();
+
+  let list = [];
+  if (upper === 'FAV') {
+    const favSet = new Set(store.favorites || []);
+    list = getAllCachedChannels().filter((c) => favSet.has(c.id));
+  } else if (upper === 'RECENT') {
+    list = getAllCachedChannels()
+      .filter((c) => (store.watchHistory[c.id] || 0) > 0)
+      .sort((a, b) => (store.watchHistory[b.id] || 0) - (store.watchHistory[a.id] || 0))
+      .slice(0, 60);
+  } else if (upper === 'SPORTS_ALL') {
+    list = getAllCachedChannels().filter((c) => c.category === 'SPORTS' || c.countryCode === 'SPORTS');
+  } else if (upper === 'CUSTOM') {
+    for (const pl of store.customPlaylists || []) {
+      list.push(...(store.channelsByCountry[`PL_${pl.id}`] || []));
+    }
+  } else {
+    list = store.channelsByCountry[upper] || [];
+  }
+
+  list = hydrateChannels(list);
+  if (cat !== 'ALL' && !['FAV', 'RECENT', 'SPORTS_ALL'].includes(upper)) {
+    list = list.filter((c) => c.category === cat);
+  }
+  if (q) {
+    list = list.filter((c) => String(c.name || '').toLowerCase().includes(q));
+  }
+  return list;
+}
+
+async function fetchText(url, extraHeaders = {}, timeoutMs = 15000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const resp = await fetch(url, {
+      headers: {
+        'User-Agent': store.settings.userAgent || DEFAULT_UA,
+        ...extraHeaders
+      },
+      signal: controller.signal
+    });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    return await resp.text();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function syncCountry(code) {
+  const upper = String(code || '').toUpperCase();
+  const def = ALL_COUNTRIES.find((c) => c.code === upper);
+  if (!def) throw new Error(`Unknown country: ${upper}`);
+
+  const starters = loadStarterEntriesByCountry()[upper] || [];
+  const collected = [...starters];
+  let successCount = 0;
+
+  for (const url of def.playlistUrls) {
+    try {
+      const text = await fetchText(url, {}, 18000);
+      const host = AdBlockEngine.extractHost(url);
+      const label = url.includes('Free-TV') ? 'Free-TV' : (url.includes('iptv-org') ? 'iptv-org' : host);
+      let parsed = parseM3u(text, label);
+      if (upper === 'IR_SAT' && url.endsWith('/fr.m3u')) {
+        parsed = parsed.filter((e) => /persiana|4kurd|4music|iran/i.test(`${e.tvgId} ${e.name} ${e.url}`));
+      } else if (upper === 'SPORTS' && !url.includes('/categories/sports.m3u')) {
+        parsed = parsed.filter((e) => e.groupTitle.toLowerCase().includes('sport') || /spor|sport|varzesh|bein|espn/i.test(e.name));
+      }
+      collected.push(...parsed.slice(0, MAX_ENTRIES_PER_SOURCE));
+      successCount++;
+    } catch (_) {}
+  }
+
+  if (successCount === 0 && collected.length === 0) {
+    throw new Error('Failed to sync playlists');
+  }
+
+  let filtered = collected;
+  if (upper === 'IR') filtered = collected.filter((e) => isNationalIranChannel(e));
+  if (upper === 'IR_SAT') filtered = collected.filter((e) => !isNationalIranChannel(e));
+
+  const aggregated = aggregateChannels(filtered, upper, new Set(store.favorites || []), store.serverMemory, store.watchHistory);
+  store.channelsByCountry[upper] = aggregated;
+  store.lastSyncedAt[upper] = Date.now();
+  saveStore();
+  return aggregated.length;
+}
+
+function sendToRenderer(channel, payload) {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send(channel, payload);
+  }
+}
+
+function configureSessions() {
+  if (!defaultSessionConfigured) {
+    defaultSessionConfigured = true;
+    const defSess = session.defaultSession;
+
+    defSess.webRequest.onBeforeSendHeaders({ urls: ['http://*/*', 'https://*/*'] }, (details, callback) => {
+      const headers = { ...details.requestHeaders };
+      if (activeStreamHeaderRule && details.url) {
+        try {
+          const reqHost = new URL(details.url).hostname.toLowerCase();
+          if (reqHost === activeStreamHeaderRule.host || reqHost.endsWith(`.${activeStreamHeaderRule.host}`)) {
+            if (activeStreamHeaderRule.referer) headers.Referer = activeStreamHeaderRule.referer;
+            if (activeStreamHeaderRule.userAgent) headers['User-Agent'] = activeStreamHeaderRule.userAgent;
+          }
+        } catch (_) {}
+      }
+      callback({ requestHeaders: headers });
+    });
+
+    defSess.webRequest.onHeadersReceived({ urls: ['http://*/*', 'https://*/*'] }, (details, callback) => {
+      const resHeaders = { ...(details.responseHeaders || {}) };
+      const urlLower = String(details.url || '').toLowerCase();
+      const ct = Object.entries(resHeaders).find(([k]) => k.toLowerCase() === 'content-type')?.[1]?.[0] || '';
+      if (
+        urlLower.includes('.m3u8') ||
+        urlLower.includes('.ts') ||
+        urlLower.includes('.mpd') ||
+        urlLower.includes('.mp4') ||
+        urlLower.includes('/hls/') ||
+        StreamSniffer.isStreamMimeType(ct)
+      ) {
+        for (const k of Object.keys(resHeaders)) {
+          if (k.toLowerCase() === 'access-control-allow-origin' || k.toLowerCase() === 'access-control-allow-credentials') {
+            delete resHeaders[k];
+          }
+        }
+        resHeaders['Access-Control-Allow-Origin'] = ['*'];
+      }
+      callback({ responseHeaders: resHeaders });
+    });
+  }
+
+  if (!portalSessionConfigured) {
+    portalSessionConfigured = true;
+    const portalSess = session.fromPartition('persist:portal');
+
+    portalSess.webRequest.onBeforeRequest({ urls: ['*://*/*'] }, (details, callback) => {
+      if (AdBlockEngine.shouldBlock(details.url)) {
+        portalBlockedCount++;
+        sendToRenderer('portal:blocked-count', portalBlockedCount);
+        callback({ cancel: true });
+        return;
+      }
+      if (StreamSniffer.isStreamUrl(details.url)) {
+        portalSess.cookies.get({ url: details.url }).then((cookies) => {
+          const cookieHeader = cookies.map((c) => `${c.name}=${c.value}`).join('; ');
+          sendToRenderer('portal:stream-detected', {
+            url: details.url,
+            referer: details.referrer || '',
+            userAgent: store.settings.userAgent || DEFAULT_UA,
+            cookie: cookieHeader
+          });
+        }).catch(() => {
+          sendToRenderer('portal:stream-detected', {
+            url: details.url,
+            referer: details.referrer || '',
+            userAgent: store.settings.userAgent || DEFAULT_UA,
+            cookie: ''
+          });
+        });
+      }
+      callback({ cancel: false });
+    });
+
+    portalSess.webRequest.onHeadersReceived({ urls: ['http://*/*', 'https://*/*'] }, (details, callback) => {
+      const headers = { ...(details.responseHeaders || {}) };
+      for (const k of Object.keys(headers)) {
+        if (k.toLowerCase() === 'x-frame-options' || k.toLowerCase() === 'content-security-policy-report-only') {
+          delete headers[k];
+        }
+      }
+      const ct = Object.entries(headers).find(([k]) => k.toLowerCase() === 'content-type')?.[1]?.[0] || '';
+      if (StreamSniffer.isStreamMimeType(ct) && !AdBlockEngine.shouldBlock(details.url)) {
+        sendToRenderer('portal:stream-detected', {
+          url: details.url,
+          referer: details.referrer || '',
+          userAgent: store.settings.userAgent || DEFAULT_UA,
+          cookie: ''
+        });
+      }
+      callback({ responseHeaders: headers });
+    });
+
+    portalSess.on('will-download', (_event, item) => {
+      const rawName = item.getFilename() || 'TvEasy_Video.mp4';
+      const savePath = downloader.uniqueFilePath(rawName);
+      item.setSavePath(savePath);
+      const id = downloader.registerExternalDownload({
+        title: rawName,
+        fileName: path.basename(savePath),
+        filePath: savePath,
+        url: item.getURL(),
+        status: 'downloading',
+        totalBytes: item.getTotalBytes()
+      });
+      activeExternalDownloads.set(id, item);
+
+      item.on('updated', (_ev, state) => {
+        if (state === 'progressing') {
+          const received = item.getReceivedBytes();
+          const total = item.getTotalBytes();
+          const pct = total > 0 ? Math.min(99, Math.round((received * 100) / total)) : 0;
+          downloader.updateExternalDownload(id, {
+            receivedBytes: received,
+            totalBytes: total,
+            progress: pct,
+            status: 'downloading'
+          });
+        }
+      });
+
+      item.once('done', (_ev, state) => {
+        activeExternalDownloads.delete(id);
+        downloader.updateExternalDownload(id, {
+          receivedBytes: item.getReceivedBytes(),
+          totalBytes: item.getTotalBytes() || item.getReceivedBytes(),
+          progress: state === 'completed' ? 100 : 0,
+          status: state === 'completed' ? 'completed' : 'cancelled'
+        });
+      });
+    });
+  }
+}
+
+function createWindow() {
+  const acrylic = isWin11AcrylicSupported();
+  const winOptions = {
+    width: 1380,
+    height: 850,
+    minWidth: 960,
+    minHeight: 620,
+    frame: false,
+    titleBarStyle: 'hidden',
+    icon: path.join(__dirname, 'assets', 'icon.ico'),
+    backgroundColor: acrylic ? '#00000000' : '#0b1020',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      webviewTag: true,
+      spellcheck: false
+    }
+  };
+  if (acrylic) {
+    winOptions.backgroundMaterial = 'acrylic';
+  }
+
+  mainWindow = new BrowserWindow(winOptions);
+  mainWindow.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  mainWindow.on('closed', () => {
+    mainWindow = null;
+  });
+}
+
+function registerIpc() {
+  ipcMain.handle('window:control', (_e, action) => {
+    if (!mainWindow) return;
+    if (action === 'minimize') mainWindow.minimize();
+    if (action === 'maximize') mainWindow.isMaximized() ? mainWindow.unmaximize() : mainWindow.maximize();
+    if (action === 'close') mainWindow.close();
+    if (action === 'alwaysOnTop') {
+      const next = !mainWindow.isAlwaysOnTop();
+      mainWindow.setAlwaysOnTop(next);
+      return next;
+    }
+    if (action === 'miniPlayer') {
+      const isMini = mainWindow.getBounds().width <= 540;
+      if (isMini) {
+        mainWindow.setAlwaysOnTop(false);
+        mainWindow.setMinimumSize(960, 620);
+        mainWindow.setSize(1380, 850);
+        mainWindow.center();
+        return false;
+      }
+      mainWindow.setMinimumSize(380, 240);
+      mainWindow.setSize(480, 310);
+      mainWindow.setAlwaysOnTop(true);
+      return true;
+    }
+  });
+
+  ipcMain.handle('app:bootstrap', () => ({
+    version: APP_VERSION,
+    settings: store.settings,
+    countries: ALL_COUNTRIES,
+    enabledCountries: store.enabledCountries,
+    bookmarks: store.bookmarks || [],
+    customPlaylists: store.customPlaylists || [],
+    downloadsDir: downloader.downloadsDir,
+    downloads: downloader.list()
+  }));
+
+  ipcMain.handle('settings:update', (_e, patch) => {
+    store.settings = { ...store.settings, ...(patch || {}) };
+    saveStore();
+    return store.settings;
+  });
+
+  ipcMain.handle('channels:list', (_e, { countryCode, category, query }) => getChannelsForCountry(countryCode, category, query));
+  ipcMain.handle('channels:sync', async (_e, code) => {
+    const count = await syncCountry(code);
+    return { count, channels: getChannelsForCountry(code) };
+  });
+
+  ipcMain.handle('channels:toggleFavorite', (_e, channelId) => {
+    const set = new Set(store.favorites || []);
+    let nowFav = false;
+    if (set.has(channelId)) {
+      set.delete(channelId);
+    } else {
+      set.add(channelId);
+      nowFav = true;
+    }
+    store.favorites = Array.from(set);
+    saveStore();
+    return nowFav;
+  });
+
+  ipcMain.handle('channels:recordWatch', (_e, channelId) => {
+    store.watchHistory[channelId] = Date.now();
+    saveStore();
+  });
+
+  ipcMain.handle('channels:saveWorkingServer', (_e, { channelId, serverIndex }) => {
+    store.serverMemory[channelId] = serverIndex;
+    saveStore();
+  });
+
+  ipcMain.handle('countries:setEnabled', (_e, { code, enabled }) => {
+    const set = new Set(store.enabledCountries || []);
+    if (enabled) set.add(code); else set.delete(code);
+    store.enabledCountries = Array.from(set);
+    saveStore();
+    return store.enabledCountries;
+  });
+
+  ipcMain.handle('playlists:add', async (_e, { name, url }) => {
+    const text = await fetchText(url, {}, 18000);
+    const parsed = parseM3u(text, name || 'Custom');
+    const id = Date.now();
+    const code = `PL_${id}`;
+    const aggregated = aggregateChannels(parsed, code, new Set(store.favorites || []), store.serverMemory, store.watchHistory);
+    store.channelsByCountry[code] = aggregated;
+    store.customPlaylists = [{ id, name: name || 'Custom Playlist', url, channelCount: aggregated.length }, ...(store.customPlaylists || [])];
+    saveStore();
+    return { playlists: store.customPlaylists, count: aggregated.length };
+  });
+
+  ipcMain.handle('playlists:delete', (_e, id) => {
+    store.customPlaylists = (store.customPlaylists || []).filter((p) => p.id !== id);
+    delete store.channelsByCountry[`PL_${id}`];
+    saveStore();
+    return store.customPlaylists;
+  });
+
+  ipcMain.handle('bookmarks:add', (_e, { name, url }) => {
+    const cleanUrl = /^https?:\/\//i.test(url) ? url : `https://${url}`;
+    store.bookmarks = [...(store.bookmarks || []), { id: Date.now(), name, url: cleanUrl }];
+    saveStore();
+    return store.bookmarks;
+  });
+
+  ipcMain.handle('bookmarks:delete', (_e, id) => {
+    store.bookmarks = (store.bookmarks || []).filter((b) => b.id !== id);
+    saveStore();
+    return store.bookmarks;
+  });
+
+  ipcMain.handle('player:setStreamHeaders', (_e, { url, referer, userAgent }) => {
+    if (!url) {
+      activeStreamHeaderRule = null;
+      return;
+    }
+    try {
+      activeStreamHeaderRule = {
+        host: new URL(url).hostname.toLowerCase(),
+        referer: referer || '',
+        userAgent: userAgent || store.settings.userAgent || DEFAULT_UA
+      };
+    } catch (_) {
+      activeStreamHeaderRule = null;
+    }
+  });
+
+  ipcMain.handle('portal:resetBlocked', () => {
+    portalBlockedCount = 0;
+    return 0;
+  });
+
+  ipcMain.handle('ppv:fetch', async () => {
+    const ref = store.settings.ppvUrl || DEFAULT_PPV;
+    const endpoints = ['https://api.ppv.st/api/streams', 'https://api.ppv.tj/api/streams'];
+    for (const url of endpoints) {
+      try {
+        const text = await fetchText(url, { Referer: ref, Accept: 'application/json' }, 14000);
+        const events = parsePpvStreamsJson(JSON.parse(text));
+        if (events.length > 0) return events;
+      } catch (_) {}
+    }
+    throw new Error('Could not load PPV.ST events');
+  });
+
+  ipcMain.handle('sweetfox:trending', async () => {
+    const base = (store.settings.sweetfoxUrl || DEFAULT_SWEETFOX).replace(/\/+$/, '');
+    try {
+      const text = await fetchText(`${base}/tmdb/trending/all/week?language=en-US`, { Referer: `${base}/`, Accept: 'application/json' }, 14000);
+      const items = parseTmdbResultsJson(JSON.parse(text));
+      if (items.length > 0) return items;
+    } catch (_) {}
+    const js = await fetchText(`${base}/catalog.js`, { Referer: `${base}/` }, 14000);
+    return parseCatalogJs(js);
+  });
+
+  ipcMain.handle('sweetfox:search', async (_e, query) => {
+    const base = (store.settings.sweetfoxUrl || DEFAULT_SWEETFOX).replace(/\/+$/, '');
+    const text = await fetchText(`${base}/tmdb/search/multi?language=en-US&query=${encodeURIComponent(query)}`, { Referer: `${base}/`, Accept: 'application/json' }, 14000);
+    return parseTmdbResultsJson(JSON.parse(text));
+  });
+
+  ipcMain.handle('sweetfox:seasons', async (_e, tmdbId) => {
+    const base = (store.settings.sweetfoxUrl || DEFAULT_SWEETFOX).replace(/\/+$/, '');
+    const text = await fetchText(`${base}/tmdb/tv/${tmdbId}?language=en-US`, { Referer: `${base}/`, Accept: 'application/json' }, 14000);
+    return parseTvSeasonsJson(JSON.parse(text));
+  });
+
+  ipcMain.handle('sweetfox:servers', (_e, payload) => buildSweetFoxServers(payload.mediaType, payload.tmdbId, payload.season, payload.episode));
+
+  ipcMain.handle('downloads:list', () => downloader.list());
+  ipcMain.handle('downloads:start', (_e, req) => downloader.startDownload(req));
+  ipcMain.handle('downloads:cancel', (_e, id) => {
+    const extItem = activeExternalDownloads.get(id);
+    if (extItem) {
+      extItem.cancel();
+      activeExternalDownloads.delete(id);
+    }
+    downloader.cancel(id);
+    return downloader.list();
+  });
+  ipcMain.handle('downloads:remove', (_e, { id, deleteFile }) => {
+    downloader.remove(id, deleteFile !== false);
+    return downloader.list();
+  });
+  ipcMain.handle('downloads:showInFolder', (_e, filePath) => {
+    if (filePath && fs.existsSync(filePath)) {
+      shell.showItemInFolder(filePath);
+    } else {
+      shell.openPath(downloader.downloadsDir);
+    }
+  });
+  ipcMain.handle('downloads:openDir', () => shell.openPath(downloader.downloadsDir));
+
+  ipcMain.handle('shell:openExternal', (_e, url) => {
+    if (/^https?:\/\//i.test(String(url || ''))) shell.openExternal(url);
+  });
+
+  ipcMain.handle('update:check', async () => {
+    const text = await fetchText(GITHUB_LATEST_URL, { Accept: 'application/vnd.github+json', 'User-Agent': 'TvEasy-Windows-Updater' }, 12000);
+    const json = JSON.parse(text);
+    const asset = selectWindowsReleaseAsset(json.assets);
+    const hasUpdate = isNewerVersion(json.tag_name, APP_VERSION);
+    return {
+      hasUpdate,
+      tagName: json.tag_name,
+      notes: json.body || '',
+      htmlUrl: json.html_url || 'https://github.com/arshiatxd/TVZ---TvEasy/releases',
+      asset
+    };
+  });
+}
+
+app.on('web-contents-created', (_event, contents) => {
+  if (contents.getType() === 'webview') {
+    contents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  }
+});
+
+app.whenReady().then(() => {
+  loadStore();
+  downloader = new DownloadManagerService({
+    downloadsDir: path.join(app.getPath('downloads'), 'TvEasy'),
+    historyFile: path.join(app.getPath('userData'), 'downloads.json'),
+    onUpdate: (items) => sendToRenderer('downloads:updated', items)
+  });
+  configureSessions();
+  registerIpc();
+  createWindow();
+
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  });
+});
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit();
+});

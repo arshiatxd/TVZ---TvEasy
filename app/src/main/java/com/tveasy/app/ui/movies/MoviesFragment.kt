@@ -21,6 +21,7 @@ import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import com.tveasy.app.R
 import com.tveasy.app.TvEasyApp
+import com.tveasy.app.data.MovieDownloadManager
 import com.tveasy.app.data.SweetFoxEmbedBuilder
 import com.tveasy.app.data.SweetFoxItem
 import com.tveasy.app.data.SweetFoxSeason
@@ -29,11 +30,13 @@ import com.tveasy.app.databinding.ItemPortalBookmarkBinding
 import com.tveasy.app.databinding.ItemSweetfoxBinding
 import com.tveasy.app.model.WebPortalBookmark
 import com.tveasy.app.ui.player.AudioRouteFixer
+import com.tveasy.app.ui.player.PlayerActivity
 import com.tveasy.app.ui.web.WebPortalActivity
 import com.tveasy.app.util.DeviceUtils
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 class MoviesFragment : Fragment() {
 
@@ -59,6 +62,7 @@ class MoviesFragment : Fragment() {
         binding.btnOpenSweetfox.setOnClickListener {
             openPortal(getString(R.string.sweetfox_title), app.prefs.sweetfoxUrl, wrapInIframe = false)
         }
+        binding.btnMovieDownloads.setOnClickListener { showDownloadsDialog() }
         binding.btnEditSweetfox.setOnClickListener { showEditSweetfoxDialog() }
         binding.btnAddPortal.setOnClickListener { showAddBookmarkDialog() }
 
@@ -103,7 +107,10 @@ class MoviesFragment : Fragment() {
         val isLandscape = resources.configuration.screenWidthDp > resources.configuration.screenHeightDp
         val cols = if (isTv || isLandscape) 5 else 2
 
-        sweetFoxAdapter = SweetFoxAdapter { item -> onItemSelected(item) }
+        sweetFoxAdapter = SweetFoxAdapter(
+            onClick = { item -> onItemSelected(item, autoDownload = false) },
+            onLongClick = { item -> showMovieActionsDialog(item) }
+        )
         val sfLm = GridLayoutManager(requireContext(), cols)
         if (isTv || DeviceUtils.isLowRamModeActive(requireContext(), app.prefs)) {
             sfLm.isItemPrefetchEnabled = false
@@ -133,7 +140,66 @@ class MoviesFragment : Fragment() {
         _binding = null
     }
 
-    private fun onItemSelected(item: SweetFoxItem) {
+    private fun showMovieActionsDialog(item: SweetFoxItem) {
+        val options = arrayOf(
+            getString(R.string.movie_action_watch),
+            getString(R.string.movie_action_download)
+        )
+        AlertDialog.Builder(requireContext(), R.style.ThemeOverlay_TvEasy_GlassDialog)
+            .setTitle(item.title)
+            .setItems(options) { dialog, which ->
+                dialog.dismiss()
+                onItemSelected(item, autoDownload = which == 1)
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun showDownloadsDialog() {
+        val ctx = requireContext()
+        val items = MovieDownloadManager.listDownloadedMovies(ctx)
+        if (items.isEmpty()) {
+            AlertDialog.Builder(ctx, R.style.ThemeOverlay_TvEasy_GlassDialog)
+                .setTitle(R.string.downloads_title)
+                .setMessage(R.string.downloads_empty)
+                .setPositiveButton(R.string.done, null)
+                .show()
+            return
+        }
+        val labels = items.map { movie ->
+            val mb = String.format(Locale.US, "%.1f MB", movie.sizeBytes / (1024.0 * 1024.0))
+            "${movie.name} ($mb)"
+        }.toTypedArray()
+
+        AlertDialog.Builder(ctx, R.style.ThemeOverlay_TvEasy_GlassDialog)
+            .setTitle(R.string.downloads_title)
+            .setItems(labels) { dialog, which ->
+                dialog.dismiss()
+                val chosen = items[which]
+                val actions = arrayOf(getString(R.string.play_offline), getString(R.string.delete))
+                AlertDialog.Builder(ctx, R.style.ThemeOverlay_TvEasy_GlassDialog)
+                    .setTitle(chosen.name)
+                    .setItems(actions) { d2, aIdx ->
+                        d2.dismiss()
+                        if (aIdx == 0) {
+                            startActivity(
+                                Intent(ctx, PlayerActivity::class.java).apply {
+                                    putExtra(PlayerActivity.EXTRA_DIRECT_URL, chosen.uriString)
+                                    putExtra(PlayerActivity.EXTRA_DIRECT_TITLE, chosen.name)
+                                }
+                            )
+                        } else {
+                            MovieDownloadManager.deleteDownloadedMovie(ctx, chosen)
+                        }
+                    }
+                    .setNegativeButton(R.string.cancel, null)
+                    .show()
+            }
+            .setNegativeButton(R.string.done, null)
+            .show()
+    }
+
+    private fun onItemSelected(item: SweetFoxItem, autoDownload: Boolean) {
         viewLifecycleOwner.lifecycleScope.launch {
             val resolved = if (item.tmdbId != null && item.tmdbId > 0) {
                 item
@@ -154,14 +220,14 @@ class MoviesFragment : Fragment() {
             }
 
             if (resolved.mediaType.equals("tv", ignoreCase = true)) {
-                showTvSeasonPicker(resolved.title, tmdbId)
+                showTvSeasonPicker(resolved.title, tmdbId, autoDownload)
             } else {
-                openDirectMoviePlayer(resolved.title, "movie", tmdbId, 1, 1)
+                openDirectMoviePlayer(resolved.title, "movie", tmdbId, 1, 1, autoDownload)
             }
         }
     }
 
-    private fun showTvSeasonPicker(seriesTitle: String, tmdbId: Int) {
+    private fun showTvSeasonPicker(seriesTitle: String, tmdbId: Int, autoDownload: Boolean) {
         viewLifecycleOwner.lifecycleScope.launch {
             _binding?.moviesProgress?.visibility = View.VISIBLE
             val seasons = app.sweetFoxClient.fetchTvSeasons(tmdbId).getOrNull().orEmpty()
@@ -175,7 +241,7 @@ class MoviesFragment : Fragment() {
             }
 
             if (effectiveSeasons.size == 1) {
-                showEpisodePicker(seriesTitle, tmdbId, effectiveSeasons.first())
+                showEpisodePicker(seriesTitle, tmdbId, effectiveSeasons.first(), autoDownload)
                 return@launch
             }
 
@@ -187,14 +253,14 @@ class MoviesFragment : Fragment() {
                 .setTitle("$seriesTitle — ${getString(R.string.select_season)}")
                 .setItems(labels) { dialog, which ->
                     dialog.dismiss()
-                    showEpisodePicker(seriesTitle, tmdbId, effectiveSeasons[which])
+                    showEpisodePicker(seriesTitle, tmdbId, effectiveSeasons[which], autoDownload)
                 }
                 .setNegativeButton(R.string.cancel, null)
                 .show()
         }
     }
 
-    private fun showEpisodePicker(seriesTitle: String, tmdbId: Int, season: SweetFoxSeason) {
+    private fun showEpisodePicker(seriesTitle: String, tmdbId: Int, season: SweetFoxSeason, autoDownload: Boolean) {
         val count = season.episodeCount.coerceIn(1, 200)
         val labels = Array(count) { idx ->
             getString(R.string.episode_number, idx + 1)
@@ -204,7 +270,7 @@ class MoviesFragment : Fragment() {
             .setItems(labels) { dialog, which ->
                 dialog.dismiss()
                 val ep = which + 1
-                openDirectMoviePlayer("$seriesTitle (S${season.seasonNumber} E$ep)", "tv", tmdbId, season.seasonNumber, ep)
+                openDirectMoviePlayer("$seriesTitle (S${season.seasonNumber} E$ep)", "tv", tmdbId, season.seasonNumber, ep, autoDownload)
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
@@ -215,7 +281,8 @@ class MoviesFragment : Fragment() {
         mediaType: String,
         tmdbId: Int,
         season: Int,
-        episode: Int
+        episode: Int,
+        autoDownload: Boolean
     ) {
         val legacyWv = AudioRouteFixer.detectWebViewMajorVersion(requireContext()) in 1..79
         val servers = SweetFoxEmbedBuilder.buildServers(mediaType, tmdbId, season, episode, forLegacyWebView = legacyWv)
@@ -229,6 +296,7 @@ class MoviesFragment : Fragment() {
                 putExtra(WebPortalActivity.EXTRA_URL, servers.first().url)
                 putExtra(WebPortalActivity.EXTRA_REFERER, app.prefs.sweetfoxUrl)
                 putExtra(WebPortalActivity.EXTRA_WRAP_IN_IFRAME, true)
+                putExtra(WebPortalActivity.EXTRA_AUTO_DOWNLOAD, autoDownload)
                 putStringArrayListExtra(WebPortalActivity.EXTRA_ALT_URLS, altUrls)
                 putStringArrayListExtra(WebPortalActivity.EXTRA_ALT_LABELS, altLabels)
             }
@@ -378,7 +446,8 @@ class MoviesFragment : Fragment() {
     }
 
     private class SweetFoxAdapter(
-        private val onClick: (SweetFoxItem) -> Unit
+        private val onClick: (SweetFoxItem) -> Unit,
+        private val onLongClick: (SweetFoxItem) -> Unit
     ) : RecyclerView.Adapter<SweetFoxAdapter.VH>() {
 
         private var items: List<SweetFoxItem> = emptyList()
@@ -409,6 +478,10 @@ class MoviesFragment : Fragment() {
                 holder.binding.moviePoster.setImageDrawable(null)
             }
             holder.binding.root.setOnClickListener { onClick(item) }
+            holder.binding.root.setOnLongClickListener {
+                onLongClick(item)
+                true
+            }
         }
 
         class VH(val binding: ItemSweetfoxBinding) : RecyclerView.ViewHolder(binding.root)

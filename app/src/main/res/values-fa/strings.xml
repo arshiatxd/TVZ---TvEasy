@@ -260,4 +260,18 @@
     <string name="legacy_webview_notice">WebView قدیمی تلویزیون (v%1$d) — در صورت صفحه سیاه، «سرور بعدی» یا مرورگر خارجی را بزنید</string>
     <string name="credits_title">TvEasy • پروژه متن‌باز روی GitHub</string>
     <string name="credits_github_url">github.com/arshiatxd/TVZ---TvEasy</string>
+
+    <!-- v0.6: دانلود فیلم -->
+    <string name="btn_download_video">دانلود ویدیو</string>
+    <string name="downloads_title">فیلم‌های دانلودشده</string>
+    <string name="downloads_empty">هنوز فیلمی دانلود نشده است. وارد سایت فیلم شوید یا روی کارت فیلم نگه‌دارید و دانلود را انتخاب کنید.</string>
+    <string name="download_started">دانلود آغاز شد: %1$s</string>
+    <string name="download_hls_title">در حال دانلود استریم…</string>
+    <string name="download_hls_progress">بخش %1$d از %2$d (%3$.1f مگابایت)</string>
+    <string name="download_complete">دانلود کامل شد: %1$s</string>
+    <string name="download_failed">خطا در دانلود ویدیو</string>
+    <string name="play_offline">پخش آفلاین</string>
+    <string name="movie_action_watch">پخش آنلاین</string>
+    <string name="movie_action_download">دانلود از وبسایت</string>
+    <string name="download_ready_hint">ویدیو شناسایی شد — آیکون دانلود در نوار بالا را بزنید</string>
 </resources>

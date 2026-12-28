@@ -20,6 +20,8 @@ object StreamSniffer {
         ".m3u8",
         ".mpd",
         ".mp4",
+        ".mkv",
+        ".webm",
         "/hls/",
         "master.m3u8",
         "index.m3u8",
@@ -51,6 +53,11 @@ object StreamSniffer {
         return false
     }
 
+    fun isHlsUrl(url: String): Boolean {
+        val lower = url.lowercase(Locale.ROOT)
+        return lower.contains(".m3u8") || lower.contains("/hls/")
+    }
+
     fun isStreamMimeType(contentType: String?): Boolean {
         if (contentType.isNullOrBlank()) return false
         val mime = contentType.substringBefore(';').trim().lowercase(Locale.ROOT)
@@ -59,6 +66,9 @@ object StreamSniffer {
             mime == "audio/mpegurl" ||
             mime == "audio/x-mpegurl" ||
             mime == "application/dash+xml" ||
-            mime == "video/mp4"
+            mime == "video/mp4" ||
+            mime == "video/x-matroska" ||
+            mime == "video/webm" ||
+            mime == "video/quicktime"
     }
 }

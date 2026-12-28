@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="fa" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: http: data: blob: file: 'unsafe-inline'; media-src * blob: file: data:; img-src * data: blob: file:;" />
+  <title>TvEasy — Liquid Glass</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Animated Ambient Liquid Aurora Backdrop -->
+  <div class="aurora" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Custom Frameless Liquid Glass Titlebar -->
+    <header class="titlebar">
+      <div class="titlebar-brand">
+        <img src="../assets/logo.png" alt="TvEasy" class="brand-logo" />
+        <span class="brand-name">TvEasy</span>
+        <span class="version-pill" id="versionPill">v0.6</span>
+      </div>
+
+      <div class="titlebar-actions">
+        <button class="glass-pill-btn" id="btnLangQuick" title="Language / زبان">FA</button>
+        <button class="glass-icon-btn" id="btnThemeQuick" title="Theme / ظاهر">
+          <svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <button class="glass-icon-btn" id="btnMiniQuick" title="Mini-Player">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="11" y="11" width="8" height="6" rx="1.5"/></svg>
+        </button>
+        <span class="titlebar-divider"></span>
+        <button class="win-btn" id="btnWinMin" aria-label="Minimize">─</button>
+        <button class="win-btn" id="btnWinMax" aria-label="Maximize">□</button>
+        <button class="win-btn close" id="btnWinClose" aria-label="Close">✕</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <!-- Liquid Glass Sidebar -->
+      <aside class="sidebar glass-surface">
+        <nav class="nav-list">
+          <button class="nav-item active" data-tab="tv">
+            <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 21h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <span data-i18n="nav_tv">تلویزیون زنده</span>
+          </button>
+          <button class="nav-item" data-tab="sports">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7l3 2.2-1.1 3.6h-3.8L9 9.2z" fill="currentColor"/></svg>
+            <span data-i18n="nav_sports">ورزش و PPV</span>
+          </button>
+          <button class="nav-item" data-tab="movies">
+            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 9h18M8 4l2 5M14 4l2 5" stroke="currentColor" stroke-width="2"/></svg>
+            <span data-i18n="nav_movies">فیلم و سریال</span>
+          </button>
+          <button class="nav-item" data-tab="downloads">
+            <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span data-i18n="nav_downloads">دانلودها</span>
+            <span class="nav-badge hidden" id="dlBadge">0</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-footer">
+          <button class="nav-item" data-tab="settings">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.66 0-1.25.4-1.51 1z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+            <span data-i18n="nav_settings">تنظیمات</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Main Stage -->
+      <main class="stage">
+        <!-- ===== TAB: LIVE TV ===== -->
+        <section class="tab-view active" id="tab-tv">
+          <div class="country-strip glass-surface" id="countryStrip"></div>
+
+          <div class="tv-grid">
+            <!-- Channels List Panel -->
+            <div class="panel glass-surface channels-panel">
+              <div class="panel-header">
+                <h2 id="tvCountryTitle">ماهواره ایران</h2>
+                <button class="glass-icon-btn" id="btnSyncCountry" title="Sync">
+                  <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8m0-5v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+              </div>
+              <div class="search-row">
+                <input type="text" class="glass-input" id="tvSearchInput" data-i18n-placeholder="search_channels" placeholder="جستجوی کانال…" />
+              </div>
+              <div class="chip-row" id="categoryChips"></div>
+              <div class="channel-list" id="channelList"></div>
+            </div>
+
+            <!-- Liquid Glass Cinema Player -->
+            <div class="panel glass-surface player-panel" id="cinemaPanel">
+              <div class="video-shell" id="videoShell">
+                <video id="videoPlayer" playsinline></video>
+
+                <div class="video-placeholder" id="videoPlaceholder">
+                  <img src="../assets/logo.png" alt="TvEasy" />
+                  <h3 data-i18n="select_channel_hint">یک کانال را برای پخش انتخاب کنید</h3>
+                </div>
+
+                <div class="player-status-toast hidden" id="playerStatusToast"></div>
+
+                <!-- YouTube-Style Live HUD (no seekbar / no elapsed time for live) -->
+                <div class="player-hud" id="playerHud">
+                  <div class="hud-top">
+                    <div class="hud-channel-meta">
+                      <span class="live-dot-pill"><i></i><span id="hudBadgeLabel">LIVE</span></span>
+                      <span class="hud-title" id="hudChannelTitle">TvEasy</span>
+                    </div>
+                    <span class="glass-pill-btn small" id="hudServerBadge">1 / 1</span>
+                  </div>
+
+                  <div class="hud-bottom" dir="ltr">
+                    <div class="hud-live-bar"></div>
+                    <div class="hud-controls">
+                      <div class="hud-left">
+                        <button class="hud-btn" id="btnPrevCh" title="Previous">◀◀</button>
+                        <button class="hud-btn main" id="btnPlayPause" title="Play/Pause">⏸</button>
+                        <button class="hud-btn" id="btnNextCh" title="Next">▶▶</button>
+                        <button class="hud-btn" id="btnMute" title="Mute">🔊</button>
+                        <input type="range" id="volumeSlider" min="0" max="1" step="0.05" value="1" class="vol-slider" />
+                      </div>
+                      <div class="hud-right">
+                        <select id="serverSelect" class="hud-select"></select>
+                        <select id="qualitySelect" class="hud-select hidden"></select>
+                        <button class="hud-btn" id="btnFavPlayer" title="Favorite">☆</button>
+                        <button class="hud-btn" id="btnReloadStream" title="Reload">↻</button>
+                        <button class="hud-btn" id="btnFullscreen" title="Fullscreen">⛶</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="now-playing-bar">
+                <div>
+                  <strong id="nowPlayingName">—</strong>
+                  <span class="muted" id="nowPlayingMeta"></span>
+                </div>
+                <div class="server-pills" id="serverPills"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== TAB: SPORTS & PPV ===== -->
+        <section class="tab-view" id="tab-sports">
+          <div class="view-toolbar glass-surface">
+            <div class="segmented">
+              <button class="seg-btn active" data-sport-sub="events" data-i18n="ppv_events">مسابقات زنده PPV.ST</button>
+              <button class="seg-btn" data-sport-sub="channels" data-i18n="sports_channels">کانال‌های ورزشی TV</button>
+            </div>
+            <input type="text" class="glass-input toolbar-search" id="sportsSearchInput" data-i18n-placeholder="search_sports" placeholder="جستجوی مسابقه یا کانال…" />
+            <button class="glass-btn" id="btnRefreshPpv" data-i18n="refresh">بروزرسانی</button>
+            <button class="glass-btn primary" id="btnOpenPpvSite" data-i18n="open_ppv">باز کردن PPV.ST</button>
+          </div>
+          <div class="cards-grid" id="sportsGrid"></div>
+        </section>
+
+        <!-- ===== TAB: MOVIES & SWEETFOX ===== -->
+        <section class="tab-view" id="tab-movies">
+          <div class="view-toolbar glass-surface">
+            <h2 class="toolbar-title" data-i18n="movies_title">فیلم و سریال (SweetFox)</h2>
+            <input type="text" class="glass-input toolbar-search" id="movieSearchInput" data-i18n-placeholder="search_movies" placeholder="جستجوی فیلم یا سریال…" />
+            <button class="glass-btn" id="btnSearchMovies" data-i18n="search">جستجو</button>
+            <button class="glass-btn" id="btnAddMovieSite" data-i18n="add_site">+ افزودن سایت</button>
+            <button class="glass-btn primary" id="btnOpenSweetfox" data-i18n="open_sweetfox">باز کردن SweetFox</button>
+          </div>
+
+          <div class="bookmarks-strip" id="movieBookmarksStrip"></div>
+          <div class="poster-grid" id="moviesGrid"></div>
+        </section>
+
+        <!-- ===== TAB: DOWNLOADS ===== -->
+        <section class="tab-view" id="tab-downloads">
+          <div class="view-toolbar glass-surface">
+            <h2 class="toolbar-title" data-i18n="downloads_title">مدیریت دانلود فیلم‌ها</h2>
+            <span class="muted" id="downloadsPathLabel"></span>
+            <button class="glass-btn" id="btnOpenDownloadsFolder" data-i18n="open_folder">باز کردن پوشه</button>
+          </div>
+          <div class="downloads-list" id="downloadsList"></div>
+        </section>
+
+        <!-- ===== TAB: SETTINGS ===== -->
+        <section class="tab-view" id="tab-settings">
+          <div class="settings-grid">
+            <div class="settings-card glass-surface">
+              <h3 data-i18n="set_appearance">ظاهر و زبان</h3>
+              <label class="setting-row">
+                <span data-i18n="set_language">زبان برنامه</span>
+                <select id="settingLanguage" class="glass-select">
+                  <option value="fa">فارسی</option>
+                  <option value="en">English</option>
+                </select>
+              </label>
+              <label class="setting-row">
+                <span data-i18n="set_theme">تم Liquid Glass</span>
+                <select id="settingTheme" class="glass-select">
+                  <option value="dark">Dark Glass (تیره)</option>
+                  <option value="light">Light Glass (روشن)</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="settings-card glass-surface">
+              <h3 data-i18n="set_playback">پخش و سوییچ خودکار</h3>
+              <label class="setting-row">
+                <span data-i18n="set_auto_failover">سوییچ خودکار سرور خراب</span>
+                <input type="checkbox" id="settingAutoFailover" />
+              </label>
+              <label class="setting-row">
+                <span data-i18n="set_timeout">تایم‌اوت سرور (ثانیه)</span>
+                <input type="number" id="settingTimeout" min="5" max="40" class="glass-input small" />
+              </label>
+            </div>
+
+            <div class="settings-card glass-surface">
+              <h3 data-i18n="set_portals">آدرس پورتال‌ها</h3>
+              <label class="setting-row column">
+                <span>SweetFox URL</span>
+                <input type="text" id="settingSweetfoxUrl" class="glass-input" dir="ltr" />
+              </label>
+              <label class="setting-row column">
+                <span>PPV.ST URL</span>
+                <input type="text" id="settingPpvUrl" class="glass-input" dir="ltr" />
+              </label>
+              <button class="glass-btn primary" id="btnSaveUrls" data-i18n="save">ذخیره</button>
+            </div>
+
+            <div class="settings-card glass-surface">
+              <h3 data-i18n="set_playlists">لیست‌های M3U شخصی</h3>
+              <div class="inline-form">
+                <input type="text" id="playlistNameInput" class="glass-input" data-i18n-placeholder="playlist_name" placeholder="نام لیست" />
+                <input type="text" id="playlistUrlInput" class="glass-input" dir="ltr" placeholder="https://.../list.m3u" />
+                <button class="glass-btn primary" id="btnAddPlaylist" data-i18n="add">+</button>
+              </div>
+              <div id="customPlaylistsBox" class="mini-list"></div>
+            </div>
+
+            <div class="settings-card glass-surface span-2 credit-card">
+              <div>
+                <h3>TvEasy v0.6 — Liquid Glass Desktop</h3>
+                <p class="muted" id="updateStatusText" data-i18n="credit_sub">پروژه متن‌باز برای تماشای بدون تبلیغ تلویزیون، ورزش و فیلم</p>
+              </div>
+              <div class="btn-group">
+                <button class="glass-btn" id="btnCheckUpdate" data-i18n="check_update">بررسی آپدیت</button>
+                <button class="glass-btn primary" id="btnOpenGithub">GitHub ↗</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ===== EMBEDDED WEB PORTAL OVERLAY (SweetFox / PPV.ST / Custom Movie Sites) ===== -->
+  <div class="portal-overlay hidden" id="portalOverlay">
+    <div class="portal-sheet glass-surface">
+      <div class="portal-bar">
+        <button class="glass-icon-btn" id="portalBack" title="Back">←</button>
+        <button class="glass-icon-btn" id="portalReload" title="Reload">↻</button>
+        <div class="portal-meta">
+          <strong id="portalTitle">Portal</strong>
+          <span class="muted" id="portalStatus">Ad-Block ON</span>
+        </div>
+        <select id="portalServerSelect" class="glass-select hidden"></select>
+        <button class="glass-btn hidden" id="portalPlayNative" data-i18n="play_native">پخش در پلیر</button>
+        <button class="glass-btn primary hidden" id="portalDownloadBtn" data-i18n="download_video">دانلود ویدیو</button>
+        <button class="glass-btn" id="portalOpenExt" data-i18n="open_browser">مرورگر</button>
+        <button class="glass-icon-btn danger" id="portalClose" title="Close">✕</button>
+      </div>
+      <div class="portal-body">
+        <webview id="portalWebview" partition="persist:portal" allowpopups="false" allowfullscreen></webview>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== GLASS MODAL (Seasons / Add Site / Update) ===== -->
+  <div class="modal-overlay hidden" id="modalOverlay">
+    <div class="modal-card glass-surface">
+      <div class="modal-header">
+        <h3 id="modalTitle">Modal</h3>
+        <button class="glass-icon-btn" id="modalClose">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="toast-host" id="toastHost"></div>
+
+  <script src="../node_modules/hls.js/dist/hls.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

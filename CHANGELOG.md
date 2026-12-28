@@ -4,6 +4,46 @@
 
 ---
 
+## v0.6 (2026-12-28)
+
+<div dir="rtl">
+
+### فارسی (Patch Notes)
+- **رفع کامل باگ هم‌پوشانی نوار ناوبری سه‌دکمه‌ای و نوار وضعیت در اندروید (`MainActivity`، `WebPortalActivity` و `PlayerActivity`):**
+  - فعال‌سازی `WindowCompat.setDecorFitsSystemWindows(window, false)` به همراه تنظیم دقیق `WindowInsetsCompat.Type.systemBars() or displayCutout()` تا در گوشی‌های دارای نوار ناوبری سه‌دکمه‌ای (یا اندروید ۱۵ Edge-to-Edge)، تب‌های پایین، هدر بالا و کنترل‌های پلیر هرگز زیر دکمه‌های سیستم یا بریدگی دوربین نروند.
+  - تنظیم خودکار رنگ آیکون‌های نوار وضعیت و ناوبری متناسب با حالت تیره و روشن (`Light / Dark`).
+- **افزودن قابلیت دانلود فیلم از وبسایت‌ها (اندروید گوشی، تلویزیون و ویندوز):**
+  - افزودن `MovieDownloadManager`: پشتیبانی از دانلود مستقیم لینک‌های `.mp4` / `.mkv` / `.webm` از طریق `DownloadManager` (ذخیره خودکار در `Downloads/TvEasy` در اندروید ۱۰+ و حافظه داخلی اختصاصی اپ در اندروید ۸ و ۹ بدون نیاز به مجوز اضافه).
+  - افزودن **دانلودر استریم HLS (`.m3u8`) با رمزگشایی AES-128**، نوار پیشرفت شیشه‌ای، دکمه لغو و پیشنهاد پخش آفلاین بلافاصله پس از اتمام دانلود.
+  - دکمه **دانلود ویدیو** در نوار بالای `WebPortalActivity`، رهگیری خودکار دانلودهای وبسایت (`setDownloadListener`)، منوی نگه‌داشتن روی پوستر فیلم‌های SweetFox (**پخش آنلاین** / **دانلود از وبسایت**) و بخش **فیلم‌های دانلودشده** در هدر صفحه فیلم‌ها (پخش آفلاین و حذف).
+- **انتشار نسخه جدید ویندوز (`TvEasy-Windows-v0.6-Portable.exe`) با طراحی Liquid Glass:**
+  - رابط شیشه‌ای **Liquid Glass** (شفافیت Acrylic در ویندوز ۱۱، هاله‌های نوری ملایم پس‌زمینه، `backdrop-filter: blur(28px) saturate(190%)`) با دو تم **Dark Glass** و **Light Glass** و پشتیبانی کامل از فارسی راست‌به‌چپ (`RTL`) و انگلیسی (`LTR`).
+  - شامل تمام بخش‌های **تلویزیون زنده** (`hls.js` + ۵/۱۵ سرور و سوییچ خودکار)، **ورزش و `PPV.ST`**، **فیلم و سریال `SweetFox`** (جستجو، انتخاب فصل و قسمت، ۱۱ سرور)، **مرورگر داخلی با مسدودکننده تبلیغات و تشخیص استریم**، **مدیریت دانلود (لینک مستقیم و HLS با تبدیل بی‌افت `ffmpeg` به `.mp4`)**، حالت **Mini-Player** و بررسی آپدیت ویندوز از گیتهاب.
+- **اصلاح راست‌به‌چپ شدن پچ‌نوت‌های فارسی** با استفاده از `<div dir="rtl">` در مستندات و Release Notes.
+- **ارتقای نسخه به `v0.6`** (`versionCode = 7`, `versionName = "0.6"`) با حفظ کلید امضای ثابت و نادیده‌گرفتن فایل `.exe` در آپدیتر اندروید.
+
+</div>
+
+<div dir="ltr">
+
+### English (Patch Notes)
+- **Fixed Android 3-Button Navigation Bar & Status Bar Overlap (`MainActivity`, `WebPortalActivity`, `PlayerActivity`):**
+  - Enabled `WindowCompat.setDecorFitsSystemWindows(window, false)` with proper `WindowInsetsCompat.Type.systemBars() or displayCutout()` safe padding so bottom nav tabs, web portal toolbar, and player HUD controls never overlap system buttons or display cutouts on Android 15 or 3-button nav phones.
+  - Dynamically matches status/navigation bar icon contrast to Dark and Light themes.
+- **Added Movie Downloads from Websites (Android & Windows):**
+  - Added `MovieDownloadManager` supporting direct `.mp4`/`.mkv`/`.webm` downloads via Android `DownloadManager` (`MediaStore`/public `Downloads/TvEasy` on API 29+, app-scoped `Downloads/TvEasy` on API 26–28 with no storage permission prompt).
+  - Added native **HLS `.m3u8` stream downloader** with **AES-128** decryption, frosted-glass progress dialog, instant cancel, and **Play Offline** action.
+  - Added `btnDownloadStream` and `setDownloadListener` in `WebPortalActivity`, long-press Watch / Download actions on SweetFox cards, and an offline **Downloads** manager button inside `MoviesFragment`.
+- **New Windows Desktop App (`TvEasy-Windows-v0.6-Portable.exe`) with Liquid Glass UI:**
+  - Frameless **Liquid Glass** desktop UI (Windows 11 Acrylic + animated aurora backdrop + `backdrop-filter: blur(28px) saturate(190%)`) with **Dark Glass** and **Light Glass** themes and full Persian RTL / English LTR switching.
+  - Includes **Live TV** (`hls.js` + auto-failover), **Sports & `PPV.ST`**, **Movies (`SweetFox`)** with search, season/episode picker & 11 embed servers, ad-blocking WebView portal with stream sniffing, **Download Manager** (direct + HLS with lossless `ffmpeg` MP4 remux), Mini-Player, and GitHub update checks.
+- **Fixed Persian RTL Rendering** in patch notes and Persian documentation using `<div dir="rtl">`.
+- **Bumped to `v0.6`** (`versionCode = 7`, `versionName = "0.6"`) with the same Android signing key and unit tests verifying Android's updater ignores `.exe` assets.
+
+</div>
+
+---
+
 ## v0.5 (2026-12-28)
 
 ### فارسی (Patch Notes)

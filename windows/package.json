@@ -1,0 +1,47 @@
+{
+  "name": "tveasy-desktop",
+  "productName": "TvEasy",
+  "version": "0.6.0",
+  "description": "TvEasy Liquid Glass Desktop IPTV, PPV Sports & Movie Streaming App for Windows",
+  "main": "main.js",
+  "author": "arshiatxd",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/core.test.js",
+    "build:win": "electron-builder --win portable --x64"
+  },
+  "dependencies": {
+    "hls.js": "^1.5.18"
+  },
+  "devDependencies": {
+    "electron": "^35.1.5",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.tveasy.desktop",
+    "productName": "TvEasy",
+    "asar": true,
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "renderer/**/*",
+      "assets/**/*",
+      "node_modules/hls.js/**/*"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        "portable"
+      ],
+      "icon": "assets/icon.ico",
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "TvEasy-Windows-v0.6-Portable.exe"
+    }
+  }
+}

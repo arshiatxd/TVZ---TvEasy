@@ -1,60 +1,50 @@
-# TvEasy (`v0.5`)
+# TvEasy (`v0.6`)
 
 **English** | [فارسی (Persian)](README.fa.md) | [Changelog / Patch Notes](CHANGELOG.md)
 
-Lightweight, ad-free native Android TV & Android Phone IPTV/streaming app built with **Kotlin, XML Views, and Media3 ExoPlayer**. Engineered specifically for low-RAM Android 8.0 TVs (**TELENOVA TTX-V033** — Android 8.0.0, 1 GB RAM, 8 GB storage, Cortex-A35 quad-core) as well as Android phones.
+Lightweight, ad-free native **Android TV**, **Android Phone**, and **Windows Liquid Glass Desktop** IPTV/streaming app. Android is built with **Kotlin, XML Views, Media3 ExoPlayer, and embedded LibVLC 3.6.5** (engineered for low-RAM Android 8.0 TVs like **TELENOVA 40S8001 / TTX-V033** as well as modern phones); Windows is built with **Electron + `hls.js`** featuring an Apple/iOS-style **Liquid Glass** Dark & Light UI.
 
 ## Key Features
 
-- **Separate Android TV & Phone Builds**
-  - **Android TV (`tv` flavor):** Always opens in a calm, remote-friendly **3-column D-Pad layout** (slim icon rail, vertical circular-flag country selector, spacious single-column channel list with crisp white focus bar, and right spotlight panel) + built-in TV virtual mouse cursor for web portals — even on budget Android 8.0 TVs lacking `FEATURE_LEANBACK`.
-  - **Android Phone (`phone` flavor):** Always opens in a clean touch layout with horizontal circular country flags and bottom navigation bar.
-- **Built-in GitHub Releases Auto-Updater (`v0.2`)**
-  - Automatically checks `releases/latest` (every 6 hours silently on launch, or manually via **Settings → Check for Updates**).
-  - Picks the exact APK for your device flavor (`TvEasy-TV-*.apk` or `TvEasy-Phone-*.apk`), streams download with progress directly to cache, requests Android 8+ install permission once if needed, launches installer via `FileProvider`, and cleans up temporary APK files on next start to preserve 8 GB TV storage.
-- **Iran Satellite vs Iran National Split**
-  - **Iran (Satellite) (`IR_SAT`)** (Persiana group, Iran International, BBC/VOA Persian, Manoto, GEM, 4U TV, Avang, PMC, Tapesh, Afra, etc.) and **Iran (National) (`IR`)** (IRIB 1–5, Nasim, Varzesh, Namayesh, iFilm, Mostanad, Pooya, IRINN, provincial channels) appear separately — both displaying the **Lion & Sun** circular vector flag.
-- **Top-25 Popular Channels First + Accurate Filters**
-  - Each country's ~25 primary flagship channels appear immediately at the top of the list (followed alphabetically by the rest).
-  - 3-tier classification accurately separates **Movies & Series**, **Music**, **Sports**, **News**, **Entertainment**, **Kids**, and **Documentary** without false positives.
-- **Multi-Server Playback, TV Audio Fix & Anti-Lag (`v0.4`)**
-  - **3-Layer TV Audio Fix:** Prioritizes built-in Android software audio decoders (`OMX.google.*` / `c2.android.*`), forces stereo 16-bit PCM `AudioSink`, disables TV audio-focus preemption, and includes a built-in **System `MediaPlayer`** fallback engine plus **Open in External Player** (`VLC` / `MX Player`).
-  - **Anti-Lag Low-RAM Profile:** Caps TV/Low-RAM `AUTO` streams to 720p @ 2.8 Mbps / 30fps (plus manual 480p option), tunes `10s / 24s` time-prioritized buffering, enables chunkless HLS prep, and uses **`SmartFallbackDns`** (local DNS first, auto Cloudflare DoH fallback on errors or Turkish ISP sinkhole IPs).
-  - **Phone Mini-Player (PiP):** Picture-in-Picture button and auto-PiP on leaving the player/portal on phones with Play/Pause & Next Channel controls.
-  - Immediate failover on HTTP 403/404/network/decoder errors and configurable stall timeout (default 12s); remembers last working server per channel.
-- **Football / PPV.ST & SweetFox Movies (`v0.4`)**
-  - **PPV.ST:** Native live events feed from `https://api.ppv.st/api/streams` (Football prioritized, JWPlayer + Clappr fallback variants in framed WebView with DoH bridge) + **Persiana Sport / Fight**, **IRIB Varzesh**, **TRT Spor**, **TRT Spor Yildiz**, **A Spor**, **HT Spor**, **Tivibu Spor**, **beIN SPORTS XTRA**, **CBS Sports Golazo**, **FIFA+**, **Real Madrid TV HD**, **Eurosport 1 & 2**, and more.
-  - **SweetFox:** Live trending & real-time search via `https://sweetfox.st/tmdb/*`, Season/Episode picker for series, direct switching across all **11 official embed servers**, hardened `WebPortalActivity` with DoH/Proxy bridge, popunder blocking, ES2022 polyfills, Android 8.0 TLS compat, and MIME/URL stream handoff to ExoPlayer or external players.
-- **Turkey-IP Friendly Networking**
-  - Optional Cloudflare DNS-over-HTTPS (`1.1.1.1`), HTTP/SOCKS proxy support, per-stream `Referer`/`User-Agent`, and non-geoblocked mirror prioritization.
-- **Bilingual UI:** Persian (`fa`, RTL — default) and English (`en`, LTR).
+- **Cross-Platform: Android TV, Android Phone & Windows Liquid Glass (`v0.6`)**
+  - **Android TV (`tv` flavor):** Remote-friendly 3-column D-Pad layout + virtual mouse cursor for web portals.
+  - **Android Phone (`phone` flavor):** Clean touch layout with Android 15 / 3-button navigation bar & cutout safe insets (`v0.6`).
+  - **Windows Desktop (`windows/`):** Frameless **Liquid Glass** translucent UI (Windows 11 Acrylic + animated aurora orbs + `backdrop-filter: blur(28px)`), Dark & Light glass modes, Persian RTL & English LTR, Live TV (`hls.js` + YouTube-style live HUD), Sports/PPV.ST, SweetFox + 11 servers, mini-player mode, and built-in Download Manager.
+- **Movie Downloads from Websites (`v0.6`)**
+  - **Android:** Direct `.mp4`/`.mkv`/`.webm` downloads via `DownloadManager` (scoped cleanly for API 26–28 & `MediaStore` on API 29+), plus native **HLS `.m3u8` downloader** with **AES-128** decryption and offline playback inside **Movies → Downloads**. Long-press any SweetFox card or tap the download button inside `WebPortalActivity`.
+  - **Windows:** Intercepts website `will-download` links AND downloads/decrypts `.m3u8` streams (losslessly remuxed to `.mp4` via `ffmpeg` if installed), with live speed/progress, Cancel, Show in Folder, and Play Offline.
+- **Embedded LibVLC 3.6.5 & Legacy Smart TV Audio Fix (`v0.5`)**
+  - 5 selectable engines (`LibVLC OpenSL ES` default on TV, `LibVLC AudioTrack`, `ExoPlayer TV PCM`, `ExoPlayer Standard`, `System MediaPlayer`), `AudioRouteFixer` (`CONTENT_TYPE_MUSIC`), audio diagnostic & 440Hz beep tests, and WebView 61 (`Chrome 61`) optimizations.
+- **Iran Satellite vs Iran National Split + Top-25 Ranking**
+  - **Iran (Satellite) (`IR_SAT`)** and **Iran (National) (`IR`)** appear separately with the authentic **Lion & Sun** circular flag; Top-25 flagship channels per country appear first with 15-server caps and **24 verified Filbox backup mirrors** for Turkish channels.
+- **Built-in GitHub Releases Auto-Updater**
+  - Android checks `releases/latest` every 6 hours, ignores Windows `.exe` assets, picks the smaller `_arm64` / `_arm32` APK on `v0.5+`, and keeps the Universal APK alphabetically first for `v0.4.1` compatibility. Windows checks for `TvEasy-Windows-*.exe`.
 
-## Download & Publishing Releases (Auto-Updater)
+## Release Downloads (`v0.6` — 7 Files)
 
-When publishing a new GitHub Release (e.g. tag `v0.5`), attach all **6 ARM-only release APKs**:
-- `releases/android-tv/TvEasy-TV-v0.5.apk` → **Android TV Universal (`arm64-v8a` + `armeabi-v7a`, no x86)**
-- `releases/android-tv/TvEasy-TV-v0.5_arm64.apk` → **Android TV (64-bit `arm64-v8a`, smaller download)**
-- `releases/android-tv/TvEasy-TV-v0.5_arm32.apk` → **Android TV (32-bit `armeabi-v7a`, smaller download)**
-- `releases/android-phone/TvEasy-Phone-v0.5.apk` → **Android Phone Universal (`arm64-v8a` + `armeabi-v7a`, no x86)**
-- `releases/android-phone/TvEasy-Phone-v0.5_arm64.apk` → **Android Phone (64-bit `arm64-v8a`, smaller download)**
-- `releases/android-phone/TvEasy-Phone-v0.5_arm32.apk` → **Android Phone (32-bit `armeabi-v7a`, smaller download)**
+Attach all **7 files** when publishing GitHub Release `v0.6`:
+- `releases/android-tv/TvEasy-TV-v0.6.apk` — Android TV Universal (`arm64-v8a` + `armeabi-v7a`, no `x86`, **91.91 MB**)
+- `releases/android-tv/TvEasy-TV-v0.6_arm64.apk` — Android TV 64-bit (`arm64-v8a`, **54.01 MB**)
+- `releases/android-tv/TvEasy-TV-v0.6_arm32.apk` — Android TV 32-bit (`armeabi-v7a`, **41.91 MB**)
+- `releases/android-phone/TvEasy-Phone-v0.6.apk` — Android Phone Universal (`arm64-v8a` + `armeabi-v7a`, no `x86`, **91.91 MB**)
+- `releases/android-phone/TvEasy-Phone-v0.6_arm64.apk` — Android Phone 64-bit (`arm64-v8a`, **54.01 MB**)
+- `releases/android-phone/TvEasy-Phone-v0.6_arm32.apk` — Android Phone 32-bit (`armeabi-v7a`, **41.91 MB**)
+- `releases/windows/TvEasy-Windows-v0.6-Portable.exe` — Windows x64 Portable (`Liquid Glass`, **77.09 MB**)
 
-Using an underscore (`_arm64` / `_arm32`) ensures the Universal APK (`'.'` ASCII 46) always sorts alphabetically **before** the ABI splits (`'_'` ASCII 95) in GitHub Releases — so **`v0.4.1` and older auto-updaters always pick the safe Universal APK**, while **`v0.5+` clients pick the smaller exact `_arm64` or `_arm32` build**.
-
-Keep the **same signing keystore** across releases so updates install seamlessly in-place without clearing favorites or settings.
+Using `_arm64` / `_arm32` keeps the Universal APK (`'.'` ASCII 46) alphabetically **before** the ABI splits (`'_'` ASCII 95) so `v0.4.1` clients always receive the safe Universal APK. Keep the same signing keystore across Android releases for seamless in-place upgrades.
 
 ## Build Instructions
 
-Requires **JDK 21** and Android SDK Platform **35** / Build Tools **35.0.0** (`minSdk 26`, `targetSdk 35`):
-
+### Android (JDK 21, SDK Platform 35, Build Tools 35.0.0)
 ```bash
 ./gradlew testTvDebugUnitTest testPhoneDebugUnitTest assembleTvRelease assemblePhoneRelease
 ```
 
-Release APK outputs:
-- `app/build/outputs/apk/tv/release/app-tv-universal-release.apk` → `releases/android-tv/TvEasy-TV-v0.5.apk`
-- `app/build/outputs/apk/tv/release/app-tv-arm64-v8a-release.apk` → `releases/android-tv/TvEasy-TV-v0.5_arm64.apk`
-- `app/build/outputs/apk/tv/release/app-tv-armeabi-v7a-release.apk` → `releases/android-tv/TvEasy-TV-v0.5_arm32.apk`
-- `app/build/outputs/apk/phone/release/app-phone-universal-release.apk` → `releases/android-phone/TvEasy-Phone-v0.5.apk`
-- `app/build/outputs/apk/phone/release/app-phone-arm64-v8a-release.apk` → `releases/android-phone/TvEasy-Phone-v0.5_arm64.apk`
-- `app/build/outputs/apk/phone/release/app-phone-armeabi-v7a-release.apk` → `releases/android-phone/TvEasy-Phone-v0.5_arm32.apk`
+### Windows Desktop (`windows/`, Node.js 20+)
+```bash
+cd windows
+npm install
+npm test
+npm run build:win
+```
+Output: `windows/dist/TvEasy-Windows-v0.6-Portable.exe`.

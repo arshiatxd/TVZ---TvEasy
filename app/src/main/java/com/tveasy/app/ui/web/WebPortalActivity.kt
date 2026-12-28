@@ -1,11 +1,14 @@
 package com.tveasy.app.ui.web
 
 import android.annotation.SuppressLint
+import android.app.Dialog
 import android.app.PictureInPictureParams
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.net.http.SslError
 import android.os.Build
@@ -14,9 +17,11 @@ import android.os.Message
 import android.os.SystemClock
 import android.util.Rational
 import android.view.KeyEvent
+import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.webkit.CookieManager
 import android.webkit.PermissionRequest
 import android.webkit.SslErrorHandler
@@ -27,10 +32,20 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.Button
 import android.widget.FrameLayout
+import android.widget.ProgressBar
+import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.lifecycleScope
 import com.tveasy.app.R
 import com.tveasy.app.TvEasyApp
+import com.tveasy.app.data.MovieDownloadManager
 import com.tveasy.app.data.PrefsManager
 import com.tveasy.app.databinding.ActivityWebPortalBinding
 import com.tveasy.app.ui.BaseActivity
@@ -38,6 +53,10 @@ import com.tveasy.app.ui.player.AudioRouteFixer
 import com.tveasy.app.ui.player.ExternalPlayerLauncher
 import com.tveasy.app.ui.player.PlayerActivity
 import com.tveasy.app.util.DeviceUtils
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import okhttp3.Request
 import okhttp3.Response
 import java.io.ByteArrayInputStream
@@ -60,7 +79,17 @@ class WebPortalActivity : BaseActivity() {
     private var blockedCount: Int = 0
     private var detectedStream: SniffedStream? = null
     private var autoHandedOffForCurrentUrl: Boolean = false
+    private var autoDownloadMode: Boolean = false
     private var webViewMajorVersion: Int = 0
+
+    private var lastSysBarsLeft = 0
+    private var lastSysBarsTop = 0
+    private var lastSysBarsRight = 0
+    private var lastSysBarsBottom = 0
+    private var topBarBaseLeft = 0
+    private var topBarBaseTop = 0
+    private var topBarBaseRight = 0
+    private var topBarBaseBottom = 0
 
     private var cursorModeEnabled: Boolean = false
     private var pipSupported: Boolean = false
@@ -80,7 +109,29 @@ class WebPortalActivity : BaseActivity() {
         initialUrl = intent.getStringExtra(EXTRA_URL).orEmpty().ifBlank { app.prefs.sweetfoxUrl }
         customReferer = intent.getStringExtra(EXTRA_REFERER)?.takeIf { it.isNotBlank() }
         wrapInIframe = intent.getBooleanExtra(EXTRA_WRAP_IN_IFRAME, false)
+        autoDownloadMode = intent.getBooleanExtra(EXTRA_AUTO_DOWNLOAD, false)
         portalTitle = intent.getStringExtra(EXTRA_TITLE).orEmpty().ifBlank { initialUrl }
+
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        val isNight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !isNight
+            isAppearanceLightNavigationBars = !isNight
+        }
+        topBarBaseLeft = binding.webTopBar.paddingLeft
+        topBarBaseTop = binding.webTopBar.paddingTop
+        topBarBaseRight = binding.webTopBar.paddingRight
+        topBarBaseBottom = binding.webTopBar.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            lastSysBarsLeft = bars.left
+            lastSysBarsTop = bars.top
+            lastSysBarsRight = bars.right
+            lastSysBarsBottom = bars.bottom
+            applySafeInsets()
+            insets
+        }
+        ViewCompat.requestApplyInsets(binding.root)
 
         val altUrls = intent.getStringArrayListExtra(EXTRA_ALT_URLS).orEmpty()
         val altLabels = intent.getStringArrayListExtra(EXTRA_ALT_LABELS).orEmpty()
@@ -175,6 +226,7 @@ class WebPortalActivity : BaseActivity() {
             autoHandedOffForCurrentUrl = false
             binding.btnPlayDetectedStream.visibility = View.GONE
             binding.btnExternalStream.visibility = View.GONE
+            binding.btnDownloadStream.visibility = View.GONE
             val nextUrl = portalUrls[currentUrlIndex]
             val nextLabel = portalLabels.getOrNull(currentUrlIndex).orEmpty().ifBlank { "Server ${currentUrlIndex + 1}" }
             binding.webTitle.text = "$portalTitle • $nextLabel"
@@ -214,6 +266,11 @@ class WebPortalActivity : BaseActivity() {
             )
         }
 
+        binding.btnDownloadStream.setOnClickListener {
+            val stream = detectedStream ?: return@setOnClickListener
+            startDownloadForStream(stream)
+        }
+
         binding.btnWebErrorRetry.setOnClickListener {
             binding.webErrorBox.visibility = View.GONE
             loadPortalUrl(portalUrls.getOrElse(currentUrlIndex) { initialUrl })
@@ -248,6 +305,128 @@ class WebPortalActivity : BaseActivity() {
             }
             updateCursorVisibility()
         }
+        applySafeInsets()
+    }
+
+    private fun applySafeInsets() {
+        if (customFullscreenView == null && !isInPictureInPictureMode) {
+            binding.webTopBar.setPadding(
+                topBarBaseLeft + lastSysBarsLeft,
+                topBarBaseTop + lastSysBarsTop,
+                topBarBaseRight + lastSysBarsRight,
+                topBarBaseBottom
+            )
+            binding.webContainer.setPadding(lastSysBarsLeft, 0, lastSysBarsRight, lastSysBarsBottom)
+        } else {
+            binding.webTopBar.setPadding(topBarBaseLeft, topBarBaseTop, topBarBaseRight, topBarBaseBottom)
+            binding.webContainer.setPadding(0, 0, 0, 0)
+        }
+    }
+
+    private fun startDownloadForStream(stream: SniffedStream) {
+        val referer = stream.referer ?: customReferer ?: initialUrl
+        val ua = stream.userAgent ?: app.prefs.customUserAgent
+        if (StreamSniffer.isHlsUrl(stream.url)) {
+            startHlsDownloadDialog(stream, ua, referer)
+        } else {
+            val res = MovieDownloadManager.enqueueDirectDownload(
+                context = this,
+                url = stream.url,
+                title = portalTitle,
+                userAgent = ua,
+                referer = referer,
+                cookie = stream.cookie
+            )
+            res.onSuccess { fileName ->
+                Toast.makeText(this, getString(R.string.download_started, fileName), Toast.LENGTH_LONG).show()
+            }.onFailure {
+                Toast.makeText(this, R.string.download_failed, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun startHlsDownloadDialog(stream: SniffedStream, userAgent: String, referer: String) {
+        val view = LayoutInflater.from(this).inflate(R.layout.dialog_update_progress_glass, null, false)
+        val titleView = view.findViewById<TextView>(R.id.updateProgressTitle)
+        val statusText = view.findViewById<TextView>(R.id.updateProgressStatus)
+        val progressBar = view.findViewById<ProgressBar>(R.id.updateProgressBar)
+        val btnCancel = view.findViewById<Button>(R.id.btnCancelDownload)
+
+        titleView.text = getString(R.string.download_hls_title)
+        statusText.text = getString(R.string.download_hls_progress, 0, 0, 0.0)
+        progressBar.max = 100
+        progressBar.progress = 0
+        progressBar.isIndeterminate = true
+
+        var job: Job? = null
+        val dialog = AlertDialog.Builder(this, R.style.ThemeOverlay_TvEasy_GlassDialog)
+            .setView(view)
+            .setCancelable(false)
+            .create()
+        applyGlassDialogWindow(dialog)
+
+        btnCancel.setOnClickListener {
+            job?.cancel()
+            dialog.dismiss()
+        }
+        dialog.show()
+
+        job = lifecycleScope.launch {
+            val res = MovieDownloadManager.downloadHlsStream(
+                context = this@WebPortalActivity,
+                network = app.network,
+                streamUrl = stream.url,
+                title = portalTitle,
+                userAgent = userAgent,
+                referer = referer,
+                cookie = stream.cookie
+            ) { done, total, bytes ->
+                val pct = if (total > 0) ((done * 100) / total).coerceIn(0, 100) else 0
+                val mb = bytes / (1024.0 * 1024.0)
+                runOnUiThread {
+                    if (dialog.isShowing) {
+                        progressBar.isIndeterminate = total <= 0
+                        progressBar.progress = pct
+                        statusText.text = getString(R.string.download_hls_progress, done, total, mb)
+                    }
+                }
+            }
+            withContext(Dispatchers.Main) {
+                if (dialog.isShowing) dialog.dismiss()
+                if (isFinishing || isDestroyed) return@withContext
+                res.onSuccess { movie ->
+                    AlertDialog.Builder(this@WebPortalActivity, R.style.ThemeOverlay_TvEasy_GlassDialog)
+                        .setTitle(R.string.downloads_title)
+                        .setMessage(getString(R.string.download_complete, movie.name))
+                        .setPositiveButton(R.string.play_offline) { _, _ ->
+                            startActivity(
+                                Intent(this@WebPortalActivity, PlayerActivity::class.java).apply {
+                                    putExtra(PlayerActivity.EXTRA_DIRECT_URL, movie.uriString)
+                                    putExtra(PlayerActivity.EXTRA_DIRECT_TITLE, movie.name)
+                                }
+                            )
+                        }
+                        .setNegativeButton(R.string.done, null)
+                        .show()
+                }.onFailure {
+                    Toast.makeText(this@WebPortalActivity, R.string.download_failed, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    private fun applyGlassDialogWindow(dialog: Dialog) {
+        val window = dialog.window ?: return
+        window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        val marginPx = (20 * resources.displayMetrics.density).toInt()
+        window.decorView.setPadding(marginPx, marginPx, marginPx, marginPx)
+        window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+            val attrs = window.attributes
+            attrs.blurBehindRadius = 32
+            window.attributes = attrs
+        }
     }
 
     private fun updateCursorVisibility() {
@@ -277,7 +456,17 @@ class WebPortalActivity : BaseActivity() {
             runOnUiThread {
                 binding.btnPlayDetectedStream.visibility = View.VISIBLE
                 binding.btnExternalStream.visibility = View.VISIBLE
-                binding.webStatus.text = getString(R.string.stream_detected)
+                binding.btnDownloadStream.visibility = View.VISIBLE
+                binding.webStatus.text = getString(
+                    if (autoDownloadMode) R.string.download_ready_hint else R.string.stream_detected
+                )
+
+                if (autoDownloadMode) {
+                    autoDownloadMode = false
+                    Toast.makeText(this, R.string.download_ready_hint, Toast.LENGTH_SHORT).show()
+                    startDownloadForStream(stream)
+                    return@runOnUiThread
+                }
 
                 if (app.prefs.tvAutoHandoffStream && !autoHandedOffForCurrentUrl && !isFinishing) {
                     autoHandedOffForCurrentUrl = true
@@ -475,6 +664,30 @@ class WebPortalActivity : BaseActivity() {
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
 
+        webView.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
+            val cookie = try {
+                CookieManager.getInstance().getCookie(url)
+                    ?: CookieManager.getInstance().getCookie(initialUrl)
+            } catch (_: Exception) {
+                null
+            }
+            val res = MovieDownloadManager.enqueueDirectDownload(
+                context = this,
+                url = url,
+                title = portalTitle,
+                userAgent = userAgent.ifBlank { app.prefs.customUserAgent },
+                referer = webView.url ?: customReferer ?: initialUrl,
+                cookie = cookie,
+                mimeType = mimeType,
+                contentDisposition = contentDisposition
+            )
+            res.onSuccess { fileName ->
+                Toast.makeText(this, getString(R.string.download_started, fileName), Toast.LENGTH_LONG).show()
+            }.onFailure {
+                Toast.makeText(this, R.string.download_failed, Toast.LENGTH_LONG).show()
+            }
+        }
+
         webView.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
                 val reqUrl = request?.url?.toString().orEmpty()
@@ -604,6 +817,7 @@ class WebPortalActivity : BaseActivity() {
                 binding.fullscreenVideoContainer.visibility = View.VISIBLE
                 binding.webTopBar.visibility = View.GONE
                 binding.virtualMouse.visibility = View.GONE
+                applySafeInsets()
             }
 
             override fun onHideCustomView() {
@@ -629,6 +843,7 @@ class WebPortalActivity : BaseActivity() {
         if (!isInPictureInPictureMode) {
             binding.webTopBar.visibility = View.VISIBLE
         }
+        applySafeInsets()
         updateCursorVisibility()
     }
 
@@ -750,6 +965,7 @@ class WebPortalActivity : BaseActivity() {
         const val EXTRA_ALT_URLS = "portal_alt_urls"
         const val EXTRA_ALT_LABELS = "portal_alt_labels"
         const val EXTRA_WRAP_IN_IFRAME = "wrap_in_iframe"
+        const val EXTRA_AUTO_DOWNLOAD = "auto_download"
 
         private val ANTI_POPUP_AND_POLYFILL_JS = """
             (function(){

@@ -116,4 +116,17 @@ class AppUpdaterTest {
         assertEquals("TvEasy-TV-v0.5.apk", AppUpdater.selectAssetForFlavor(universalOnly, isTvFlavor = true, preferArm64 = true)?.name)
         assertEquals("TvEasy-Phone-v0.5.apk", AppUpdater.selectAssetForFlavor(universalOnly, isTvFlavor = false, preferArm64 = false)?.name)
     }
+
+    @Test
+    fun ignoresWindowsExeAssetsWhenSelectingAndroidApk() {
+        val mixedAssets = listOf(
+            ReleaseAsset("TvEasy-Phone-v0.6.apk", "https://ex/ph-uni.apk", 92_000_000),
+            ReleaseAsset("TvEasy-Phone-v0.6_arm64.apk", "https://ex/ph64.apk", 54_000_000),
+            ReleaseAsset("TvEasy-TV-v0.6.apk", "https://ex/tv-uni.apk", 92_000_000),
+            ReleaseAsset("TvEasy-TV-v0.6_arm32.apk", "https://ex/tv32.apk", 42_000_000),
+            ReleaseAsset("TvEasy-Windows-v0.6-Portable.exe", "https://ex/win.exe", 85_000_000)
+        )
+        assertEquals("TvEasy-TV-v0.6_arm32.apk", AppUpdater.selectAssetForFlavor(mixedAssets, isTvFlavor = true, preferArm64 = false)?.name)
+        assertEquals("TvEasy-Phone-v0.6_arm64.apk", AppUpdater.selectAssetForFlavor(mixedAssets, isTvFlavor = false, preferArm64 = true)?.name)
+    }
 }

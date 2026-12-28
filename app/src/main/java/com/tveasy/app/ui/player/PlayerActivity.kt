@@ -27,6 +27,7 @@ import android.widget.Toast
 import androidx.annotation.OptIn
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -177,6 +178,31 @@ class PlayerActivity : BaseActivity() {
         binding = ActivityPlayerBinding.inflate(layoutInflater)
         setContentView(binding.root)
         hideSystemBars()
+        val hudTopBaseLeft = binding.hudTopBar.paddingLeft
+        val hudTopBaseTop = binding.hudTopBar.paddingTop
+        val hudTopBaseRight = binding.hudTopBar.paddingRight
+        val hudTopBaseBottom = binding.hudTopBar.paddingBottom
+        val hudBotBaseLeft = binding.hudBottomBar.paddingLeft
+        val hudBotBaseTop = binding.hudBottomBar.paddingTop
+        val hudBotBaseRight = binding.hudBottomBar.paddingRight
+        val hudBotBaseBottom = binding.hudBottomBar.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(binding.hudOverlay) { _, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            binding.hudTopBar.setPadding(
+                hudTopBaseLeft + bars.left,
+                hudTopBaseTop + bars.top,
+                hudTopBaseRight + bars.right,
+                hudTopBaseBottom
+            )
+            binding.hudBottomBar.setPadding(
+                hudBotBaseLeft + bars.left,
+                hudBotBaseTop,
+                hudBotBaseRight + bars.right,
+                hudBotBaseBottom + bars.bottom
+            )
+            insets
+        }
+        ViewCompat.requestApplyInsets(binding.hudOverlay)
         ViewUtils.applyCircleClip(binding.hudFlag)
 
         app = application as TvEasyApp

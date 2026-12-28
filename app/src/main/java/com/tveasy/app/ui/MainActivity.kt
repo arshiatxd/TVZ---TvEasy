@@ -1,7 +1,12 @@
 package com.tveasy.app.ui
 
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.View
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.tveasy.app.BuildConfig
@@ -26,6 +31,13 @@ class MainActivity : BaseActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        val isNight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !isNight
+            isAppearanceLightNavigationBars = !isNight
+        }
+
         val app = application as TvEasyApp
         lifecycleScope.launch {
             app.repository.ensureStarterSeeded()
@@ -45,6 +57,28 @@ class MainActivity : BaseActivity() {
 
         binding.tvNavRail.visibility = if (isTv) View.VISIBLE else View.GONE
         binding.phoneBottomNav.visibility = if (isTv) View.GONE else View.VISIBLE
+
+        val bottomNavBaseTop = binding.phoneBottomNav.paddingTop
+        val bottomNavBaseBottom = binding.phoneBottomNav.paddingBottom
+        val bottomNavBaseStart = binding.phoneBottomNav.paddingStart
+        val bottomNavBaseEnd = binding.phoneBottomNav.paddingEnd
+        ViewCompat.setOnApplyWindowInsetsListener(binding.rootContainer) { _, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            if (!isTv) {
+                binding.rootContainer.setPadding(bars.left, 0, bars.right, 0)
+                binding.fragmentContainer.setPadding(0, bars.top, 0, 0)
+                binding.phoneBottomNav.setPaddingRelative(
+                    bottomNavBaseStart,
+                    bottomNavBaseTop,
+                    bottomNavBaseEnd,
+                    bottomNavBaseBottom + bars.bottom
+                )
+            } else {
+                binding.rootContainer.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            }
+            insets
+        }
+        ViewCompat.requestApplyInsets(binding.rootContainer)
 
         bindNavClicks()
 

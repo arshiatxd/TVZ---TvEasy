@@ -1,0 +1,105 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {
+  parseM3u,
+  isNationalIranChannel,
+  classifyCategory,
+  rankChannel,
+  aggregateChannels
+} = require('../src/catalog');
+const {
+  AdBlockEngine,
+  StreamSniffer,
+  buildSweetFoxServers,
+  parsePpvStreamsJson,
+  parseTmdbResultsJson,
+  selectWindowsReleaseAsset,
+  isNewerVersion
+} = require('../src/portal');
+const {
+  sanitizeFileName,
+  guessExtension,
+  parseHlsMasterBestVariant,
+  parseHlsMediaSegments
+} = require('../src/downloader');
+
+test('parses M3U and splits Iran national vs satellite channels', () => {
+  const m3u = `
+#EXTM3U
+#EXTINF:-1 tvg-id="IRIBTV3.ir" group-title="Sports",IRIB TV3 (HD)
+https://live.telewebion.ir/irib3/master.m3u8
+#EXTINF:-1 tvg-id="PersianaCinema.fr" group-title="Movies",Persiana Cinema
+https://cinehls.persiana.live/hls/stream.m3u8
+`;
+  const entries = parseM3u(m3u, 'Test');
+  assert.equal(entries.length, 2);
+  assert.equal(isNationalIranChannel(entries[0]), true);
+  assert.equal(isNationalIranChannel(entries[1]), false);
+  assert.equal(classifyCategory('Sports', 'IRIB TV3'), 'SPORTS');
+  assert.equal(classifyCategory('Movies', 'Persiana Cinema'), 'MOVIES');
+});
+
+test('ranks Top-25 channels and prioritizes Filbox mirrors for Turkey', () => {
+  assert.equal(rankChannel('TR', 'trt1', 'TRT 1'), 1);
+  assert.equal(rankChannel('IR_SAT', 'iraninternational', 'Iran International'), 1);
+  const agg = aggregateChannels([
+    { tvgId: 'StarTV.tr', name: 'Star TV', groupTitle: 'General', url: 'https://dogus.daioncdn.net/startv/startv.m3u8', sourceName: 'daion' },
+    { tvgId: 'StarTV.tr', name: 'Star TV', groupTitle: 'General', url: 'https://example.com/filbox/startv.m3u8', sourceName: 'filbox' }
+  ], 'TR');
+  assert.equal(agg.length, 1);
+  assert.equal(agg[0].servers.length, 2);
+  assert.ok(agg[0].servers[0].url.includes('filbox/'));
+});
+
+test('AdBlockEngine, StreamSniffer, SweetFox embeds and Windows updater asset selection', () => {
+  assert.equal(AdBlockEngine.shouldBlock('https://wpnxiswpuyrfn.icu/ad.js'), true);
+  assert.equal(AdBlockEngine.shouldBlock('https://player.vidqueen.st/embed/movie/550'), false);
+  assert.equal(StreamSniffer.isStreamUrl('https://cdn.test/video/master.m3u8'), true);
+  assert.equal(StreamSniffer.isStreamUrl('https://cdn.test/movie.mkv'), true);
+  assert.equal(StreamSniffer.isHlsUrl('https://cdn.test/live/index.m3u8'), true);
+  assert.equal(StreamSniffer.isStreamMimeType('video/webm'), true);
+
+  const servers = buildSweetFoxServers('tv', 1396, 2, 4);
+  assert.equal(servers.length, 11);
+  assert.ok(servers[0].url.includes('tv/1396/2/4'));
+
+  const ppv = parsePpvStreamsJson({
+    streams: [
+      { category: 'Tennis', streams: [{ name: 'Match A', iframe: 'https://streamer.st/a', viewers: '100' }] },
+      { category: 'Football', streams: [{ name: 'Match B', iframe: 'https://streamer.st/b', viewers: '50' }] }
+    ]
+  });
+  assert.equal(ppv[0].category, 'Football');
+
+  const tmdb = parseTmdbResultsJson({
+    results: [{ id: 550, media_type: 'movie', title: 'Fight Club', release_date: '1999-10-15', vote_average: 8.4, poster_path: '/abc.jpg' }]
+  });
+  assert.equal(tmdb.length, 1);
+  assert.equal(tmdb[0].year, '1999');
+
+  const chosen = selectWindowsReleaseAsset([
+    { name: 'TvEasy-TV-v0.6.apk' },
+    { name: 'TvEasy-Windows-v0.6-Portable.exe' }
+  ]);
+  assert.equal(chosen.name, 'TvEasy-Windows-v0.6-Portable.exe');
+  assert.equal(isNewerVersion('v0.7', '0.6.0'), true);
+  assert.equal(isNewerVersion('v0.6', '0.6.0'), false);
+});
+
+test('downloader helpers sanitize names, guess extensions and parse HLS playlists', () => {
+  assert.equal(sanitizeFileName('Dune: Part Two?.mp4', 'mp4'), 'Dune Part Two.mp4');
+  assert.equal(guessExtension('https://cdn.test/f?id=1', 'video/x-matroska', 'attachment; filename="clip.mkv"'), 'mkv');
+  assert.equal(guessExtension('https://cdn.test/hls/master.m3u8', '', ''), 'ts');
+
+  const master = '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=900000\n480/i.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=4200000\n1080/i.m3u8';
+  assert.equal(parseHlsMasterBestVariant(master, 'https://cdn.test/v/master.m3u8'), 'https://cdn.test/v/1080/i.m3u8');
+
+  const media = '#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:5\n#EXT-X-KEY:METHOD=AES-128,URI="k.key",IV=0x05\nseg5.ts\nseg6.ts';
+  const parsed = parseHlsMediaSegments(media, 'https://cdn.test/v/1080/i.m3u8');
+  assert.equal(parsed.segments.length, 2);
+  assert.equal(parsed.segments[0].url, 'https://cdn.test/v/1080/seg5.ts');
+  assert.equal(parsed.segments[0].keyUri, 'https://cdn.test/v/1080/k.key');
+  assert.equal(parsed.segments[1].sequence, 6);
+});

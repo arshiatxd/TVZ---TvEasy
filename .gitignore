@@ -18,9 +18,15 @@ local.properties
 *.iws
 .vscode/
 
-# Compiled APK outputs (publish via GitHub Releases)
+# Compiled APK & Windows EXE outputs (publish via GitHub Releases)
 *.apk
+*.exe
 releases/**/*.apk
+releases/**/*.exe
+
+# Windows Electron build artifacts
+windows/node_modules/
+windows/dist/
 
 # OS files
 .DS_Store
