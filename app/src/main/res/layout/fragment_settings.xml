@@ -343,20 +343,6 @@
                 android:textStyle="bold" />
 
             <TextView
-                android:id="@+id/rowAudioDiagnostic"
-                android:layout_width="match_parent"
-                android:layout_height="46dp"
-                android:background="@drawable/bg_focusable_nav"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:text="@string/settings_audio_diag"
-                android:textColor="@color/text_primary"
-                android:textSize="14sp" />
-
-            <TextView
                 android:id="@+id/rowMaxQuality"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
@@ -381,46 +367,6 @@
                 android:paddingEnd="12dp"
                 android:textColor="@color/text_primary"
                 android:textSize="14sp" />
-
-            <LinearLayout
-                android:id="@+id/rowAutoNativeMovies"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_focusable_nav"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:padding="12dp">
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/settings_auto_native_movies"
-                        android:textColor="@color/text_primary"
-                        android:textSize="14sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/settings_auto_native_movies_sub"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="11sp" />
-                </LinearLayout>
-
-                <Switch
-                    android:id="@+id/switchAutoNativeMovies"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:clickable="false"
-                    android:focusable="false" />
-            </LinearLayout>
 
             <TextView
                 android:id="@+id/rowClearCache"
@@ -503,21 +449,6 @@
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp" />
         </LinearLayout>
-
-        <TextView
-            android:id="@+id/rowCredits"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_focusable_nav"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:minHeight="48dp"
-            android:padding="12dp"
-            android:text="@string/settings_credits"
-            android:textColor="@color/text_primary"
-            android:textSize="14sp" />
 
         <View
             android:layout_width="match_parent"

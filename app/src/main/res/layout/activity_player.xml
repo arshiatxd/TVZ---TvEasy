@@ -23,14 +23,6 @@
         android:layout_gravity="center"
         android:visibility="gone" />
 
-    <!-- LibVLC surface (OpenSL ES / AudioTrack native output for legacy Android 8.0 TVs) -->
-    <org.videolan.libvlc.util.VLCVideoLayout
-        android:id="@+id/vlcVideoLayout"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_gravity="center"
-        android:visibility="gone" />
-
     <!-- Buffering / Switching Indicator -->
     <LinearLayout
         android:id="@+id/loadingOverlay"

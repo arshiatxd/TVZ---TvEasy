@@ -38,8 +38,7 @@ object SweetFoxEmbedBuilder {
         mediaType: String,
         tmdbId: Int,
         season: Int = 1,
-        episode: Int = 1,
-        legacyWebView: Boolean = false
+        episode: Int = 1
     ): List<SweetFoxEmbedServer> {
         if (tmdbId <= 0) return emptyList()
         val isTv = mediaType.equals("tv", ignoreCase = true) || mediaType.equals("series", ignoreCase = true)
@@ -48,23 +47,19 @@ object SweetFoxEmbedBuilder {
         val path = if (isTv) "tv/$tmdbId/$s/$e" else "movie/$tmdbId"
         val vidBoltExtra = if (isTv) "&nextEpisodeButton=false&episodesButton=false" else ""
 
-        val vidQueen = SweetFoxEmbedServer("VidQueen", "https://player.vidqueen.st/embed/$path?autoplay=true")
-        val vidGold = SweetFoxEmbedServer("VidGold", "https://player.vidgold.net/embed/$path?autoplay=true")
-        val vidRift = SweetFoxEmbedServer("VidRift", "https://embed.vidrift.net/embed/$path?brandColor=ffffff&hide=next,episodes")
-        val cinezo = SweetFoxEmbedServer("Cinezo", "https://player.cinezo.live/embed/$path")
-        val vidCine = SweetFoxEmbedServer("VidCine", "https://player.vidcine.net/embed/$path?autoplay=true&color=ffffff")
-        val vidMario = SweetFoxEmbedServer("VidMario", "https://player.vidmario.net/embed/$path?autoplay=true")
-        val vidBolt = SweetFoxEmbedServer("VidBolt", "https://vidbolt.pro/$path?autoPlay=true&theme=ffffff$vidBoltExtra")
-        val vidora = SweetFoxEmbedServer("Vidora", "https://vidora.ac/$path?autoplay=true")
-        val vidLinkPro = SweetFoxEmbedServer("VidLink Pro", "https://vidlink.pro/$path?autoplay=true")
-        val vidUp = SweetFoxEmbedServer("VidUp", "https://vidup.to/$path?autoPlay=true")
-        val vsEmbed = SweetFoxEmbedServer("VsEmbed", "https://vsembed.ru/embed/$path")
-
-        return if (legacyWebView) {
-            listOf(vsEmbed, vidora, vidRift, vidCine, cinezo, vidLinkPro, vidBolt, vidQueen, vidGold, vidMario, vidUp)
-        } else {
-            listOf(vidQueen, vidGold, vidRift, cinezo, vidCine, vidMario, vidBolt, vidora, vidLinkPro, vidUp, vsEmbed)
-        }
+        return listOf(
+            SweetFoxEmbedServer("VidQueen", "https://player.vidqueen.st/embed/$path?autoplay=true"),
+            SweetFoxEmbedServer("VidGold", "https://player.vidgold.net/embed/$path?autoplay=true"),
+            SweetFoxEmbedServer("VidRift", "https://embed.vidrift.net/embed/$path?brandColor=ffffff&hide=next,episodes"),
+            SweetFoxEmbedServer("Cinezo", "https://player.cinezo.live/embed/$path"),
+            SweetFoxEmbedServer("VidCine", "https://player.vidcine.net/embed/$path?autoplay=true&color=ffffff"),
+            SweetFoxEmbedServer("VidMario", "https://player.vidmario.net/embed/$path?autoplay=true"),
+            SweetFoxEmbedServer("VidBolt", "https://vidbolt.pro/$path?autoPlay=true&theme=ffffff$vidBoltExtra"),
+            SweetFoxEmbedServer("Vidora", "https://vidora.ac/$path?autoplay=true"),
+            SweetFoxEmbedServer("VidLink Pro", "https://vidlink.pro/$path?autoplay=true"),
+            SweetFoxEmbedServer("VidUp", "https://vidup.to/$path?autoPlay=true"),
+            SweetFoxEmbedServer("VsEmbed", "https://vsembed.ru/embed/$path")
+        )
     }
 }
 

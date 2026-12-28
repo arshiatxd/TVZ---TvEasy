@@ -6,7 +6,6 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import com.tveasy.app.R
-import com.tveasy.app.network.StreamHeaderResolver
 
 object ExternalPlayerLauncher {
 
@@ -25,9 +24,9 @@ object ExternalPlayerLauncher {
             headersList.add("User-Agent")
             headersList.add(userAgent)
         }
-        StreamHeaderResolver.resolveDefaultHeaders(url, referer).forEach { (k, v) ->
-            headersList.add(k)
-            headersList.add(v)
+        if (!referer.isNullOrBlank()) {
+            headersList.add("Referer")
+            headersList.add(referer)
         }
         if (!cookie.isNullOrBlank()) {
             headersList.add("Cookie")

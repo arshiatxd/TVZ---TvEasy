@@ -4,16 +4,9 @@
 # App models
 -keep class com.tveasy.app.model.** { *; }
 
-# Media3 / ExoPlayer & FFmpeg software audio decoder
+# Media3 / ExoPlayer
 -keep class androidx.media3.** { *; }
--keep class androidx.media3.decoder.ffmpeg.** { *; }
--keep class org.jellyfin.media3.** { *; }
 -dontwarn androidx.media3.**
--dontwarn org.jellyfin.media3.**
-
-# LibVLC native JNI callbacks
--keep class org.videolan.libvlc.** { *; }
--dontwarn org.videolan.libvlc.**
 
 # OkHttp & DoH
 -dontwarn okhttp3.**

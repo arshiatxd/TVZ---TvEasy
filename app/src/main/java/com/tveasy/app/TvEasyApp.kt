@@ -1,9 +1,7 @@
 package com.tveasy.app
 
 import android.app.Application
-import android.content.ComponentCallbacks2
 import android.graphics.Bitmap
-import coil.Coil
 import coil.ImageLoader
 import coil.ImageLoaderFactory
 import coil.disk.DiskCache
@@ -48,35 +46,6 @@ class TvEasyApp : Application(), ImageLoaderFactory {
         AppUpdater.cleanupInstalledUpdates(this, prefs, BuildConfig.VERSION_NAME)
     }
 
-    override fun onTrimMemory(level: Int) {
-        super.onTrimMemory(level)
-        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
-            level == ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN
-        ) {
-            clearCoilMemoryCache()
-        }
-    }
-
-    override fun onLowMemory() {
-        super.onLowMemory()
-        clearCoilMemoryCache()
-    }
-
-    /** Frees UI bitmap cache before launching heavy native video or WebView screens on 1GB TVs. */
-    fun releaseUiMemoryForPlayback() {
-        if (DeviceUtils.isLowRamModeActive(this, prefs) || DeviceUtils.isTv(this)) {
-            clearCoilMemoryCache()
-        }
-    }
-
-    private fun clearCoilMemoryCache() {
-        try {
-            Coil.imageLoader(this).memoryCache?.clear()
-        } catch (_: Throwable) {
-            // Safe cleanup
-        }
-    }
-
     override fun newImageLoader(): ImageLoader {
         val lowRam = DeviceUtils.isLowRamModeActive(this, prefs)
         val isTv = DeviceUtils.isTv(this)
@@ -88,13 +57,13 @@ class TvEasyApp : Application(), ImageLoaderFactory {
             .crossfade(!isTv && !lowRam)
             .memoryCache {
                 MemoryCache.Builder(this)
-                    .maxSizePercent(if (lowRam) 0.04 else 0.12)
+                    .maxSizePercent(if (lowRam) 0.06 else 0.12)
                     .build()
             }
             .diskCache {
                 DiskCache.Builder()
                     .directory(cacheDir.resolve("coil_logos"))
-                    .maxSizeBytes(15L * 1024L * 1024L) // 15 MB cap for 8GB storage TVs
+                    .maxSizeBytes(20L * 1024L * 1024L) // 20 MB cap for 8GB storage TVs
                     .build()
             }
             .build()

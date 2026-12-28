@@ -24,7 +24,7 @@ class ChannelRepository(
     private val network: NetworkModule
 ) {
     private val syncTtlMs = 12L * 60L * 60L * 1000L // 12 hours
-    private val starterVersion = 6
+    private val starterVersion = 5
 
     suspend fun ensureStarterSeeded() = withContext(Dispatchers.IO) {
         if (prefs.starterSeededVersion >= starterVersion && db.hasChannelsForCountry("IR_SAT")) {
@@ -39,26 +39,6 @@ class ChannelRepository(
             if (!db.hasChannelsForCountry(country)) {
                 val aggregated = ChannelAggregator.aggregate(entries, country, favs, mem, hist)
                 db.replaceCountryChannels(country, aggregated, updateSyncTime = false)
-            } else if (country in setOf("IR_SAT", "IR", "TR", "SPORTS")) {
-                // Merge refreshed starter backup servers with existing DB entries on starterVersion bump
-                val existing = db.getChannels(country).flatMap { ch ->
-                    ch.servers.map { srv ->
-                        RawM3uEntry(
-                            tvgId = "",
-                            name = ch.name,
-                            logoUrl = ch.logoUrl,
-                            groupTitle = ch.category.name,
-                            url = srv.url,
-                            qualityHint = srv.qualityHint,
-                            geoBlockedHint = srv.geoBlockedHint,
-                            sourceName = srv.sourceName,
-                            userAgent = srv.userAgent,
-                            referer = srv.referer
-                        )
-                    }
-                }
-                val merged = ChannelAggregator.aggregate(entries + existing, country, favs, mem, hist)
-                db.replaceCountryChannels(country, merged, updateSyncTime = false)
             }
         }
         prefs.starterSeededVersion = starterVersion

@@ -25,8 +25,6 @@ object CountryCatalog {
             nameRes = R.string.country_ir_sat,
             flagRes = R.drawable.ic_flag_ir,
             playlistUrls = listOf(
-                "https://raw.githubusercontent.com/shayanline/iptv-iran/main/playlists/iran-all-streams.m3u",
-                "https://raw.githubusercontent.com/shayanline/iptv-iran/main/playlists/iran-compat.m3u",
                 "https://iptv-org.github.io/iptv/languages/fas.m3u",
                 "https://iptv-org.github.io/iptv/countries/ir.m3u",
                 "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/ir.m3u",
@@ -39,8 +37,6 @@ object CountryCatalog {
             nameRes = R.string.country_ir,
             flagRes = R.drawable.ic_flag_ir,
             playlistUrls = listOf(
-                "https://raw.githubusercontent.com/shayanline/iptv-iran/main/playlists/iran-all-streams.m3u",
-                "https://raw.githubusercontent.com/shayanline/iptv-iran/main/playlists/iran-compat.m3u",
                 "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_iran.m3u8",
                 "https://iptv-org.github.io/iptv/countries/ir.m3u",
                 "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/ir.m3u",
@@ -66,7 +62,6 @@ object CountryCatalog {
             flagRes = R.drawable.ic_flag_sports,
             playlistUrls = listOf(
                 "https://iptv-org.github.io/iptv/categories/sports.m3u",
-                "https://raw.githubusercontent.com/shayanline/iptv-iran/main/playlists/iran-all-streams.m3u",
                 "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8",
                 "https://iptv-org.github.io/iptv/countries/tr.m3u",
                 "https://iptv-org.github.io/iptv/countries/ir.m3u"

@@ -4,43 +4,6 @@
 
 ---
 
-## v0.5 (2026-12-28)
-
-### فارسی (Patch Notes)
-- **دیکودر نرم‌افزاری FFmpeg و رفع عمیق مشکل قطع صدا روی تلویزیون (`TELENOVA TTX-V033` / اندروید ۸):**
-  - افزودن کتابخانه **`org.jellyfin.media3:media3-ffmpeg-decoder:1.5.0+1`** (`armeabi-v7a` و `arm64-v8a`) برای رمزگشایی نرم‌افزاری AAC / HE-AAC / MP2 / AC3 / EAC3 / Opus به خروجی استاندارد ۱۶ بیت PCM استریو.
-  - افزودن موتور پخش جدید **`ExoPlayer + FFmpeg (صدای تلویزیون)`** به‌عنوان پیش‌فرض نسخه TV (در کنار `ExoPlayer (TV Safe)`، `ExoPlayer (استاندارد)` و `پلیر سیستم (MediaPlayer)`).
-  - افزودن `TvAudioFocusController` با درخواست صریح `STREAM_MUSIC` + `AUDIOFOCUS_GAIN` و رفع میوت سیستمی، غیرفعال‌سازی کامل Audio Tunneling و تغییر نوع محتوا به `AUDIO_CONTENT_TYPE_MUSIC` برای عبور از باگ‌های HAL بردهای MStar/Realtek/CVTE.
-  - استفاده از `setAudioStreamType(AudioManager.STREAM_MUSIC)` در `System MediaPlayer` و تنظیم مجدد ولوم پس از `start()`.
-  - افزودن دیالوگ **تست صدا و عیب‌یابی تلویزیون** (در تنظیمات برنامه و داخل منوی `⚙` پلیر) با ۳ تست زنده: بوق `AudioTrack PCM 48kHz`، بوق `ToneGenerator` و بازنشانی `Audio Focus` + نمایش وضعیت حجم صدا، میوت و دستگاه‌های خروجی.
-- **سازگاری با WebView 61 روی تلویزیون برای `SweetFox` و `PPV.ST`:**
-  - افزودن `PortalHtmlSanitizer` برای حذف اسکریپت‌های تبلیغاتی سنگین `streamer.st` (حاوی سینتکس `#privateFields` کروم ۷۴+ که روی WebView 61 باعث صفحه سیاه می‌شد) با حفظ پخش‌کننده `JWPlayer` / `Clappr`.
-  - تشخیص هوشمند نسخه WebView (`WebViewCompatHelper`) و اولویت دادن خودکار به سرورهای سازگار با کروم ۶۱ (`VsEmbed`, `Vidora`, `VidRift`, `VidCine`) در نسخه فیلم روی تلویزیون.
-  - افزودن polyfillهای کروم ۶۱ (`globalThis`, `Promise.prototype.finally`, `Object.fromEntries`, `Array.flat`/`flatMap`, `AbortController`) و هشدار مفید برای صفحه سیاه/نسخه WebView قدیمی.
-- **سرورهای زاپاس گسترده برای تمام کانال‌های ایران (ملی و ماهواره) و ترکیه + اصلاح هدرهای Star TV:**
-  - افزودن منابع **`shayanline/iptv-iran`** (۶۴۱ استریم زنده ملی و ماهواره ایران + ۱۲۵ استریم سازگار با TV) به `IR`، `IR_SAT` و `SPORTS`.
-  - افزایش حداکثر سرورهای هر کانال از ۱۲ به ۱۶، اصلاح آدرس‌های منقضی‌شده (`sid=` روی `daioncdn.net` و `tv.ensonhaber.com`) و ارتقای خودکار لیست داخلی (`starterVersion = 6`) — هم‌اکنون کانال‌های اصلی ملی ایران ۷ تا ۱۰ سرور، `Iran International` ۵ سرور و `Star TV`/`Show TV`/`ATV`/`TV8` سرورهای اصلی و زاپاس بدون توکن منقضی دارند.
-  - افزودن **`StreamHeaderResolver`** برای ارسال خودکار `Referer` و `Origin` رسمی شبکه‌های ترکیه (`Star TV`, `Kanal D`, `Show TV`, `TV8`, `TRT`, `NTV`, `TLC`, `DMAX`, `Kanal 7`, `Halk TV`, `Beyaz TV`) در ExoPlayer، `MediaPlayer` و پلیر خارجی.
-- **افزودن بخش Credits با لینک مستقیم گیتهاب** در پایین صفحه تنظیمات (`github.com/arshiatxd/TVZ---TvEasy`) و نمایش نسخه WebView در اطلاعات دستگاه.
-
-### English (Patch Notes)
-- **Bundled FFmpeg Software Audio Decoder & Deep TV Audio Fix (`TELENOVA TTX-V033` / Android 8.0):**
-  - Bundled **`org.jellyfin.media3:media3-ffmpeg-decoder:1.5.0+1`** (`armeabi-v7a`, `arm64-v8a`) to decode AAC/HE-AAC/MP2/AC3/EAC3/Opus directly to stereo 16-bit PCM.
-  - Added **`ExoPlayer + FFmpeg Audio (TV)`** as the new default TV engine alongside `ExoPlayer (TV Audio Fix)`, `ExoPlayer (Standard)`, and `System MediaPlayer`.
-  - Added `TvAudioFocusController` acquiring legacy `STREAM_MUSIC` `AUDIOFOCUS_GAIN` + unmuting TV streams, disabled audio tunneling explicitly, switched ExoPlayer content type to `AUDIO_CONTENT_TYPE_MUSIC`, and updated `System MediaPlayer` to use `setAudioStreamType(STREAM_MUSIC)`.
-  - Added **`TV Audio Test & Diagnostics`** dialog (in Settings and inside the player `⚙` menu) with `AudioTrack` 48kHz PCM beep test, `ToneGenerator` test, focus reset & unmute action, and live volume/mute/output-device telemetry.
-- **WebView 61 Compatibility for `SweetFox` & `PPV.ST`:**
-  - Added `PortalHtmlSanitizer` to strip `streamer.st`'s ~265 KB adware inline scripts containing Chrome 74+ `#privateFields` (which caused SyntaxError/blank screens on WebView 61) while preserving `bundle-jw.js`/`bundle.js`.
-  - Added `WebViewCompatHelper` to detect WebView `< 80` and automatically prioritize Chrome 61-compatible SweetFox embed servers (`VsEmbed`, `Vidora`, `VidRift`, `VidCine`) first.
-  - Added Chrome 61 JS polyfills (`globalThis`, `Promise.prototype.finally`, `Object.fromEntries`, `Array.flat`/`flatMap`, `AbortController`) and legacy WebView status guidance.
-- **Extensive Backup Servers for ALL Iran (National & Satellite) & Turkey Channels + Broadcaster Headers:**
-  - Integrated **`shayanline/iptv-iran`** (641 live Iran National + Satellite streams + 125 TV-compat streams) into `IR`, `IR_SAT`, and `SPORTS`.
-  - Increased max servers per channel to 16, deprioritized expired `daioncdn.net` `sid=` links and dead `tv.ensonhaber.com` URLs, and bumped `starterVersion = 6` to merge fresh Star TV, Show TV, ATV, TV8, and Iranian backup mirrors automatically on upgrade.
-  - Added **`StreamHeaderResolver`** to supply official broadcaster `Referer` & `Origin` headers for Turkish `daioncdn.net`/`medya.trt.com.tr` streams across ExoPlayer, `MediaPlayer`, and External Player.
-- **Added Credits row with clickable GitHub hyperlink** at the bottom of Settings plus WebView version in device diagnostics.
-
----
-
 ## v0.4.1 (2026-12-28)
 
 ### فارسی (Patch Notes)

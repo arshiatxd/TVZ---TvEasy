@@ -1,4 +1,4 @@
-﻿[
+[
     {
         "country":  "IR_SAT",
         "tvgId":  "PersianaCinema.fr",
@@ -146,30 +146,6 @@
                             "quality":  "1080P",
                             "source":  "Starter",
                             "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live.playstop.me/LS-63503-4/index.m3u8",
-                            "quality":  "HD",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live.playstop.me/1816184091/index.m3u8",
-                            "quality":  "HD",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live.livetvstream.co.uk/LS-63503-4/index.m3u8",
-                            "quality":  "HD",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://dev-live.livetvstream.co.uk/LS-63503-4/index.m3u8",
-                            "quality":  "HD",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
                         }
                     ]
     },
@@ -245,12 +221,6 @@
                             "quality":  "720P",
                             "source":  "Starter",
                             "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://hls.tapeshtv.live/hls/stream.m3u8",
-                            "quality":  "HD",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
                         }
                     ]
     },
@@ -296,42 +266,6 @@
                             "quality":  "HD",
                             "source":  "Starter",
                             "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1108.telewebion.ir/ek/varzesh/live/108050p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1108.telewebion.ir/ek/varzesh/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1106.telewebion.ir/ek/varzesh/live/108050p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1106.telewebion.ir/ek/varzesh/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://ncdn.telewebion.ir/varzesh/live/108050p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://ncdn.telewebion.ir/varzesh/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
                         }
                     ]
     },
@@ -346,42 +280,6 @@
                             "url":  "https://ncdn.telewebion.ir/tv3/live/playlist.m3u8",
                             "quality":  "HD",
                             "source":  "Starter",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1112.telewebion.ir/ek/tv3/live/108050p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1107.telewebion.ir/ek/tv3/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1109.telewebion.ir/ek/tv3/live/108050p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1109.telewebion.ir/ek/tv3/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://ncdn.telewebion.ir/tv3/live/108050p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://ncdn.telewebion.ir/tv3/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
                             "geoBlocked":  false
                         }
                     ]
@@ -398,60 +296,6 @@
                             "quality":  "HD",
                             "source":  "Starter",
                             "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1108.telewebion.ir/ek/tv1/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1108.telewebion.ir/ek/tv1/live/720p/index.m3u8",
-                            "quality":  "720P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1107.telewebion.ir/ek/tv1/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1107.telewebion.ir/ek/tv1/live/720p/index.m3u8",
-                            "quality":  "720P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://ncdn.telewebion.ir/tv1/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://ncdn.telewebion.ir/tv1/live/720p/index.m3u8",
-                            "quality":  "720P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1111.telewebion.ir/ek/tv1plus/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1111.telewebion.ir/ek/tv1plus/live/720p/index.m3u8",
-                            "quality":  "720P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://ncdn.telewebion.ir/tv1plus/live/playlist.m3u8",
-                            "quality":  "HD",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
                         }
                     ]
     },
@@ -466,42 +310,6 @@
                             "url":  "https://ncdn.telewebion.ir/tv2/live/playlist.m3u8",
                             "quality":  "HD",
                             "source":  "Starter",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1111.telewebion.ir/ek/tv2/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1105.telewebion.ir/ek/tv2/live/720p/index.m3u8",
-                            "quality":  "720P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1110.telewebion.ir/ek/tv2/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1110.telewebion.ir/ek/tv2/live/720p/index.m3u8",
-                            "quality":  "720P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://ncdn.telewebion.ir/tv2/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://ncdn.telewebion.ir/tv2/live/720p/index.m3u8",
-                            "quality":  "720P",
-                            "source":  "shayanline",
                             "geoBlocked":  false
                         }
                     ]
@@ -518,42 +326,6 @@
                             "quality":  "HD",
                             "source":  "Starter",
                             "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1109.telewebion.ir/ek/tv4/live/576p/index.m3u8",
-                            "quality":  "SD",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1109.telewebion.ir/ek/tv4/live/240p/index.m3u8",
-                            "quality":  "HD",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1110.telewebion.ir/ek/tv4/live/576p/index.m3u8",
-                            "quality":  "SD",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1110.telewebion.ir/ek/tv4/live/240p/index.m3u8",
-                            "quality":  "HD",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://ncdn.telewebion.ir/tv4/live/576p/index.m3u8",
-                            "quality":  "SD",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://ncdn.telewebion.ir/tv4/live/240p/index.m3u8",
-                            "quality":  "HD",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
                         }
                     ]
     },
@@ -568,42 +340,6 @@
                             "url":  "https://ncdn.telewebion.ir/tehran/live/playlist.m3u8",
                             "quality":  "HD",
                             "source":  "Starter",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1108.telewebion.ir/ek/tehran/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1103.telewebion.ir/ek/tehran/live/720p/index.m3u8",
-                            "quality":  "720P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1104.telewebion.ir/ek/tehran/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1104.telewebion.ir/ek/tehran/live/720p/index.m3u8",
-                            "quality":  "720P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://ncdn.telewebion.ir/tehran/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://ncdn.telewebion.ir/tehran/live/720p/index.m3u8",
-                            "quality":  "720P",
-                            "source":  "shayanline",
                             "geoBlocked":  false
                         }
                     ]
@@ -620,48 +356,6 @@
                             "quality":  "1080P",
                             "source":  "Starter",
                             "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1113.telewebion.ir/ek/ifilm/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live.presstv.co.uk/hls/ifilmfa_4_482/index.m3u8",
-                            "quality":  "HD",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1111.telewebion.ir/ek/ifilm/live/720p/index.m3u8",
-                            "quality":  "720P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1109.telewebion.ir/ek/ifilm/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1109.telewebion.ir/ek/ifilm/live/720p/index.m3u8",
-                            "quality":  "720P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://ncdn.telewebion.ir/ifilm/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://ncdn.telewebion.ir/ifilm/live/720p/index.m3u8",
-                            "quality":  "720P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
                         }
                     ]
     },
@@ -676,48 +370,6 @@
                             "url":  "http://185.9.2.18/chid_926/index.m3u8",
                             "quality":  "HD",
                             "source":  "Starter",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1111.telewebion.ir/ek/irinn/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1106.telewebion.ir/ek/irinn/live/720p/index.m3u8",
-                            "quality":  "720P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1102.telewebion.ir/ek/irinn/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1102.telewebion.ir/ek/irinn/live/720p/index.m3u8",
-                            "quality":  "720P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://ncdn.telewebion.ir/irinn/live/playlist.m3u8",
-                            "quality":  "HD",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://ncdn.telewebion.ir/irinn/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://ncdn.telewebion.ir/irinn/live/720p/index.m3u8",
-                            "quality":  "720P",
-                            "source":  "shayanline",
                             "geoBlocked":  false
                         }
                     ]
@@ -734,42 +386,6 @@
                             "quality":  "1080P",
                             "source":  "Starter",
                             "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1110.telewebion.ir/ek/nasim/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1111.telewebion.ir/ek/nasim/live/720p/index.m3u8",
-                            "quality":  "720P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1113.telewebion.ir/ek/nasim/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1113.telewebion.ir/ek/nasim/live/720p/index.m3u8",
-                            "quality":  "720P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://ncdn.telewebion.ir/nasim/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://ncdn.telewebion.ir/nasim/live/720p/index.m3u8",
-                            "quality":  "720P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
                         }
                     ]
     },
@@ -784,42 +400,6 @@
                             "url":  "https://ncdn.telewebion.ir/namayesh/live/playlist.m3u8",
                             "quality":  "1080P",
                             "source":  "Starter",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1105.telewebion.ir/ek/namayesh/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1107.telewebion.ir/ek/namayesh/live/720p/index.m3u8",
-                            "quality":  "720P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1108.telewebion.ir/ek/namayesh/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1108.telewebion.ir/ek/namayesh/live/720p/index.m3u8",
-                            "quality":  "720P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://ncdn.telewebion.ir/namayesh/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://ncdn.telewebion.ir/namayesh/live/720p/index.m3u8",
-                            "quality":  "720P",
-                            "source":  "shayanline",
                             "geoBlocked":  false
                         }
                     ]
@@ -836,42 +416,6 @@
                             "quality":  "1080P",
                             "source":  "Starter",
                             "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1104.telewebion.ir/ek/mostanad/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1104.telewebion.ir/ek/mostanad/live/720p/index.m3u8",
-                            "quality":  "720P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1102.telewebion.ir/ek/mostanad/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1102.telewebion.ir/ek/mostanad/live/720p/index.m3u8",
-                            "quality":  "720P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://ncdn.telewebion.ir/mostanad/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://ncdn.telewebion.ir/mostanad/live/720p/index.m3u8",
-                            "quality":  "720P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
                         }
                     ]
     },
@@ -887,48 +431,6 @@
                             "quality":  "HD",
                             "source":  "Starter",
                             "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1112.telewebion.ir/ek/pooya/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1106.telewebion.ir/ek/pooya/live/720p/index.m3u8",
-                            "quality":  "720P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1111.telewebion.ir/ek/pooya/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1111.telewebion.ir/ek/pooya/live/720p/index.m3u8",
-                            "quality":  "720P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://ncdn.telewebion.ir/pooya/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://ncdn.telewebion.ir/pooya/live/720p/index.m3u8",
-                            "quality":  "720P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://tgn.bozztv.com/eshgtv-dvrfl05/gin-iribpooya/tracks-v1a1/mono.m3u8",
-                            "quality":  "HD",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
                         }
                     ]
     },
@@ -941,7 +443,7 @@
         "servers":  [
                         {
                             "url":  "https://tv-trt1.medya.trt.com.tr/master.m3u8",
-                            "quality":  "HD",
+                            "quality":  "1080P",
                             "source":  "Starter",
                             "geoBlocked":  false
                         }
@@ -956,19 +458,7 @@
         "servers":  [
                         {
                             "url":  "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv.m3u8",
-                            "quality":  "HD",
-                            "source":  "Starter",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv_1080p.m3u8",
-                            "quality":  "HD",
-                            "source":  "Starter",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "http://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv_360p.m3u8",
-                            "quality":  "HD",
+                            "quality":  "1080P",
                             "source":  "Starter",
                             "geoBlocked":  false
                         }
@@ -998,7 +488,7 @@
         "servers":  [
                         {
                             "url":  "https://tv-trtspor1.medya.trt.com.tr/master.m3u8",
-                            "quality":  "HD",
+                            "quality":  "1080P",
                             "source":  "Starter",
                             "geoBlocked":  false
                         }
@@ -1012,13 +502,13 @@
         "logo":  "https://i.imgur.com/ysKteM8.png",
         "servers":  [
                         {
-                            "url":  "https://tv-trtspor2.medya.trt.com.tr/master.m3u8",
-                            "quality":  "HD",
+                            "url":  "https://trt.daioncdn.net/trtspor-yildiz/master.m3u8?app=web\u0026platform=trtspor",
+                            "quality":  "1080P",
                             "source":  "Starter",
                             "geoBlocked":  false
                         },
                         {
-                            "url":  "https://trt.daioncdn.net/trtspor-yildiz/master.m3u8?app=web\u0026platform=trtspor",
+                            "url":  "https://tv-trtspor2.medya.trt.com.tr/master.m3u8",
                             "quality":  "HD",
                             "source":  "Starter",
                             "geoBlocked":  false
@@ -1034,7 +524,7 @@
         "servers":  [
                         {
                             "url":  "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/aspor/aspor.m3u8",
-                            "quality":  "HD",
+                            "quality":  "1080P",
                             "source":  "Starter",
                             "geoBlocked":  false
                         }
@@ -1049,7 +539,7 @@
         "servers":  [
                         {
                             "url":  "https://ciner.daioncdn.net/ht-spor/ht-spor.m3u8?app=web",
-                            "quality":  "HD",
+                            "quality":  "1080P",
                             "source":  "Starter",
                             "geoBlocked":  false
                         }
@@ -1079,7 +569,7 @@
         "servers":  [
                         {
                             "url":  "https://tv-trthaber.medya.trt.com.tr/master.m3u8",
-                            "quality":  "HD",
+                            "quality":  "720P",
                             "source":  "Starter",
                             "geoBlocked":  false
                         }
@@ -1094,7 +584,7 @@
         "servers":  [
                         {
                             "url":  "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/ahaber/ahaber.m3u8",
-                            "quality":  "HD",
+                            "quality":  "1080P",
                             "source":  "Starter",
                             "geoBlocked":  false
                         }
@@ -1109,7 +599,7 @@
         "servers":  [
                         {
                             "url":  "https://demiroren.daioncdn.net/kanald/kanald.m3u8?app=kanald_web\u0026ce=3",
-                            "quality":  "HD",
+                            "quality":  "1080P",
                             "source":  "Starter",
                             "geoBlocked":  false
                         }
@@ -1123,20 +613,8 @@
         "logo":  "https://i.imgur.com/1l7SCCu.png",
         "servers":  [
                         {
-                            "url":  "https://ciner.daioncdn.net/showtv/showtv.m3u8?app=showtv_web",
-                            "quality":  "HD",
-                            "source":  "Starter",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://rmtftbjlne.turknet.ercdn.net/bpeytmnqyp/showtv/showtv.m3u8",
-                            "quality":  "HD",
-                            "source":  "Starter",
-                            "geoBlocked":  false
-                        },
-                        {
                             "url":  "https://rmtftbjlne.turknet.ercdn.net/bpeytmnqyp/showtv/showtv_1080p.m3u8",
-                            "quality":  "HD",
+                            "quality":  "1080P",
                             "source":  "Starter",
                             "geoBlocked":  false
                         }
@@ -1150,14 +628,8 @@
         "logo":  "https://i.imgur.com/9O3DHRB.png",
         "servers":  [
                         {
-                            "url":  "https://dogus.daioncdn.net/startv/startv.m3u8?app=startv_web",
-                            "quality":  "HD",
-                            "source":  "Starter",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://dogus.daioncdn.net/startv/startv.m3u8?app=startv_web\u0026ce=3",
-                            "quality":  "HD",
+                            "url":  "https://dogus.daioncdn.net/startv/startv_720p.m3u8?app=a20ac41e-bdc3-4aa1-934d-26b484480ac9\u0026ce=3\u0026sid=8l4w3lst4co5",
+                            "quality":  "720P",
                             "source":  "Starter",
                             "geoBlocked":  false
                         }
@@ -1172,13 +644,7 @@
         "servers":  [
                         {
                             "url":  "https://tv8.daioncdn.net/tv8/tv8.m3u8?app=7ddc255a-ef47-4e81-ab14-c0e5f2949788\u0026ce=3",
-                            "quality":  "HD",
-                            "source":  "Starter",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://tv8.daioncdn.net/tv8/tv8.m3u8?app=tv8_web",
-                            "quality":  "HD",
+                            "quality":  "1080P",
                             "source":  "Starter",
                             "geoBlocked":  false
                         }
@@ -1193,7 +659,7 @@
         "servers":  [
                         {
                             "url":  "https://dogus.daioncdn.net/ntv/ntv.m3u8?app=ntv_web",
-                            "quality":  "HD",
+                            "quality":  "1080P",
                             "source":  "Starter",
                             "geoBlocked":  false
                         }
@@ -1208,7 +674,7 @@
         "servers":  [
                         {
                             "url":  "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/a2tv/a2tv.m3u8",
-                            "quality":  "HD",
+                            "quality":  "1080P",
                             "source":  "Starter",
                             "geoBlocked":  false
                         }
@@ -1225,12 +691,6 @@
                             "url":  "https://tv-trtbelgesel-dai.medya.trt.com.tr/master.m3u8",
                             "quality":  "HD",
                             "source":  "Starter",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://tv-trtbelgesel.medya.trt.com.tr/master.m3u8",
-                            "quality":  "HD",
-                            "source":  "iptv-org",
                             "geoBlocked":  false
                         }
                     ]
@@ -1352,42 +812,6 @@
                             "quality":  "HD",
                             "source":  "Starter",
                             "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1108.telewebion.ir/ek/varzesh/live/108050p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1108.telewebion.ir/ek/varzesh/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1106.telewebion.ir/ek/varzesh/live/108050p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1106.telewebion.ir/ek/varzesh/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://ncdn.telewebion.ir/varzesh/live/108050p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://ncdn.telewebion.ir/varzesh/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
                         }
                     ]
     },
@@ -1403,42 +827,6 @@
                             "quality":  "HD",
                             "source":  "Starter",
                             "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1112.telewebion.ir/ek/tv3/live/108050p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1107.telewebion.ir/ek/tv3/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1109.telewebion.ir/ek/tv3/live/108050p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://live-aburayhan1109.telewebion.ir/ek/tv3/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://ncdn.telewebion.ir/tv3/live/108050p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
-                        },
-                        {
-                            "url":  "https://ncdn.telewebion.ir/tv3/live/1080p/index.m3u8",
-                            "quality":  "1080P",
-                            "source":  "shayanline",
-                            "geoBlocked":  false
                         }
                     ]
     },
@@ -1451,7 +839,7 @@
         "servers":  [
                         {
                             "url":  "https://tv-trtspor1.medya.trt.com.tr/master.m3u8",
-                            "quality":  "HD",
+                            "quality":  "1080P",
                             "source":  "Starter",
                             "geoBlocked":  false
                         }
@@ -1465,13 +853,13 @@
         "logo":  "https://i.imgur.com/ysKteM8.png",
         "servers":  [
                         {
-                            "url":  "https://tv-trtspor2.medya.trt.com.tr/master.m3u8",
-                            "quality":  "HD",
+                            "url":  "https://trt.daioncdn.net/trtspor-yildiz/master.m3u8?app=web\u0026platform=trtspor",
+                            "quality":  "1080P",
                             "source":  "Starter",
                             "geoBlocked":  false
                         },
                         {
-                            "url":  "https://trt.daioncdn.net/trtspor-yildiz/master.m3u8?app=web\u0026platform=trtspor",
+                            "url":  "https://tv-trtspor2.medya.trt.com.tr/master.m3u8",
                             "quality":  "HD",
                             "source":  "Starter",
                             "geoBlocked":  false
@@ -1487,7 +875,7 @@
         "servers":  [
                         {
                             "url":  "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/aspor/aspor.m3u8",
-                            "quality":  "HD",
+                            "quality":  "1080P",
                             "source":  "Starter",
                             "geoBlocked":  false
                         }
@@ -1502,7 +890,7 @@
         "servers":  [
                         {
                             "url":  "https://ciner.daioncdn.net/ht-spor/ht-spor.m3u8?app=web",
-                            "quality":  "HD",
+                            "quality":  "1080P",
                             "source":  "Starter",
                             "geoBlocked":  false
                         }

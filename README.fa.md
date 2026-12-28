@@ -1,4 +1,4 @@
-# TvEasy (`v0.5`)
+# TvEasy (`v0.4.1`)
 
 **فارسی** | [English](README.md) | [تغییرات نسخه‌ها (Patch Notes)](CHANGELOG.md)
 
@@ -33,18 +33,18 @@
 ## دانلود و انتشار نسخه‌ها
 
 در بخش **Releases** گیتهاب، دو فایل زیر را در هر نسخه آپلود کنید تا آپدیت خودکار اپ کار کند:
-- `releases/android-tv/TvEasy-TV-v0.5.apk` ← **مخصوص اندروید تیوی**
-- `releases/android-phone/TvEasy-Phone-v0.5.apk` ← **مخصوص گوشی اندروید**
+- `releases/android-tv/TvEasy-TV-v0.4.1.apk` ← **مخصوص اندروید تیوی**
+- `releases/android-phone/TvEasy-Phone-v0.4.1.apk` ← **مخصوص گوشی اندروید**
 
 *(برای اینکه آپدیت روی نسخه قبلی بدون حذف علاقه‌مندی‌ها نصب شود، همه نسخه‌ها باید با یک کلید امضای ثابت بیلد شوند.)*
 
 ## نصب روی تلویزیون TELENOVA TTX-V033
 
-- **از طریق فلش USB:** فایل `TvEasy-TV-v0.5.apk` را روی فلش کپی کنید و با File Manager تلویزیون نصب کنید.
+- **از طریق فلش USB:** فایل `TvEasy-TV-v0.4.1.apk` را روی فلش کپی کنید و با File Manager تلویزیون نصب کنید.
 - **از طریق ADB:**
   ```powershell
   adb connect <TV_IP>:5555
-  adb install -r releases/android-tv/TvEasy-TV-v0.5.apk
+  adb install -r releases/android-tv/TvEasy-TV-v0.4.1.apk
   ```
 
 ## بیلد از سورس

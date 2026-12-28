@@ -67,10 +67,6 @@ class SportsFragment : Fragment() {
         }
         binding.ppvList.adapter = ppvAdapter
         binding.ppvList.itemAnimator = null
-        val lowRam = DeviceUtils.isLowRamModeActive(requireContext(), app.prefs)
-        if (lowRam) {
-            binding.ppvList.setItemViewCacheSize(2)
-        }
 
         channelAdapter = ChannelRowAdapter(
             onClick = { ch ->
@@ -97,9 +93,6 @@ class SportsFragment : Fragment() {
         binding.sportsList.layoutManager = LinearLayoutManager(requireContext())
         binding.sportsList.adapter = channelAdapter
         binding.sportsList.itemAnimator = null
-        if (lowRam) {
-            binding.sportsList.setItemViewCacheSize(2)
-        }
 
         binding.tabPpvEvents.setOnClickListener { switchTab(true) }
         binding.tabSportsChannels.setOnClickListener { switchTab(false) }

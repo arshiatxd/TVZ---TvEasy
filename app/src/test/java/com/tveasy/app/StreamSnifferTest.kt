@@ -13,8 +13,6 @@ class StreamSnifferTest {
         assertTrue(StreamSniffer.isStreamUrl("https://edge.example.com/manifest.mpd"))
         assertTrue(StreamSniffer.isStreamUrl("https://vod.example.com/movie/1080p.mp4"))
         assertTrue(StreamSniffer.isStreamUrl("https://stream.example.com/hls/channel1"))
-        assertTrue(StreamSniffer.isStreamUrl("https://cdn.vidora.example/hls/abc/master.txt?token=1"))
-        assertFalse(StreamSniffer.isStreamUrl("https://example.com/docs/master.txt"))
     }
 
     @Test

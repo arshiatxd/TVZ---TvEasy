@@ -10,7 +10,6 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.drawable.Icon
-import android.media.AudioManager
 import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Bundle
@@ -34,7 +33,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
-import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
@@ -53,7 +51,6 @@ import com.tveasy.app.databinding.ActivityPlayerBinding
 import com.tveasy.app.model.Channel
 import com.tveasy.app.model.CountryCatalog
 import com.tveasy.app.model.ServerStream
-import com.tveasy.app.network.StreamHeaderResolver
 import com.tveasy.app.ui.BaseActivity
 import com.tveasy.app.util.DeviceUtils
 import com.tveasy.app.util.ViewUtils
@@ -68,16 +65,11 @@ class PlayerActivity : BaseActivity() {
     private var player: ExoPlayer? = null
     private var trackSelector: DefaultTrackSelector? = null
     private var systemPlayer: MediaPlayer? = null
-    private var vlcController: VlcPlayerController? = null
-    private val tvReport by lazy { if (DeviceUtils.isTv(this)) TvAudioReport() else null }
-    private var started = false
-    private var systemPrepared = false
     private var systemSurfaceReady = false
     private var pendingSystemStart: Pair<ServerStream, String?>? = null
     private var systemVideoWidth = 0
     private var systemVideoHeight = 0
 
-    private lateinit var audioFocusController: TvAudioFocusController
     private var activeEngine: PrefsManager.PlayerEngine = PrefsManager.PlayerEngine.EXO_DEFAULT
     private var pipSupported = false
     private var directCookieGlobal: String? = null
@@ -175,10 +167,6 @@ class PlayerActivity : BaseActivity() {
         ViewUtils.applyCircleClip(binding.hudFlag)
 
         app = application as TvEasyApp
-        app.releaseUiMemoryForPlayback()
-        audioFocusController = TvAudioFocusController(this)
-        volumeControlStream = AudioManager.STREAM_MUSIC
-        audioFocusController.acquire(this)
         activeEngine = app.prefs.playerEngine
         pipSupported = !DeviceUtils.isTv(this) &&
             packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
@@ -241,35 +229,25 @@ class PlayerActivity : BaseActivity() {
 
     override fun onStart() {
         super.onStart()
-        started = true
-        audioFocusController.acquire(this)
         if (!isUserPaused) {
-            if (isVlcEngine()) {
-                vlcController?.setPaused(false)
-            }
-            if (systemPrepared) {
+            if (activeEngine == PrefsManager.PlayerEngine.SYSTEM_MEDIA_PLAYER) {
                 try {
                     systemPlayer?.start()
-                } catch (_: IllegalStateException) {
-                    systemPrepared = false
-                    failover?.let { playServerAt(it.currentIndex) }
+                } catch (_: Exception) {
+                    // Wait for prepared callback
                 }
+            } else {
+                player?.playWhenReady = true
             }
-            player?.playWhenReady = true
         }
     }
 
     override fun onStop() {
-        started = false
-        tvReport?.releaseTone()
         super.onStop()
         cancelTimers()
         player?.playWhenReady = false
-        if (isVlcEngine()) {
-            vlcController?.setPaused(true)
-        }
         try {
-            if (systemPrepared && systemPlayer?.isPlaying == true) systemPlayer?.pause()
+            if (systemPlayer?.isPlaying == true) systemPlayer?.pause()
         } catch (_: Exception) {
             // Safe pause
         }
@@ -284,7 +262,6 @@ class PlayerActivity : BaseActivity() {
             // Already unregistered
         }
         binding.systemSurfaceView.holder.removeCallback(surfaceCallback)
-        audioFocusController.release()
         releaseAllPlayers()
     }
 
@@ -392,93 +369,27 @@ class PlayerActivity : BaseActivity() {
         }
     }
 
-    private fun isVlcEngine(engine: PrefsManager.PlayerEngine = activeEngine): Boolean {
-        return engine == PrefsManager.PlayerEngine.LIBVLC_OPENSL ||
-            engine == PrefsManager.PlayerEngine.LIBVLC_AUDIOTRACK
-    }
-
     private fun initActivePlayer() {
         releaseAllPlayers()
         activeEngine = app.prefs.playerEngine
-        when (activeEngine) {
-            PrefsManager.PlayerEngine.LIBVLC_OPENSL,
-            PrefsManager.PlayerEngine.LIBVLC_AUDIOTRACK -> {
-                binding.playerView.visibility = View.GONE
-                binding.systemSurfaceView.visibility = View.GONE
-                binding.vlcVideoLayout.visibility = View.VISIBLE
-                val lowRam = DeviceUtils.isLowRamModeActive(this, app.prefs)
-                val useOpenSlEs = activeEngine == PrefsManager.PlayerEngine.LIBVLC_OPENSL
-                val ctrl = VlcPlayerController(
-                    context = this,
-                    onBuffering = {
-                        if (!isUserPaused && !isInPictureInPictureMode) {
-                            binding.loadingOverlay.visibility = View.VISIBLE
-                            scheduleBufferingTimeout()
-                        }
-                    },
-                    onPlaying = {
-                        binding.loadingOverlay.visibility = View.GONE
-                        binding.errorOverlay.visibility = View.GONE
-                        handler.removeCallbacks(bufferingTimeoutRunnable)
-                        if (!isUserPaused) {
-                            handler.removeCallbacks(markWorkingRunnable)
-                            handler.postDelayed(markWorkingRunnable, 3_000L)
-                        }
-                        updatePlayPauseIcon()
-                    },
-                    onError = {
-                        handler.removeCallbacks(bufferingTimeoutRunnable)
-                        handler.removeCallbacks(markWorkingRunnable)
-                        if (!isUserPaused) {
-                            triggerFailover(isImmediate = true)
-                        }
-                    },
-                    onEnded = {
-                        if (!isUserPaused) {
-                            triggerFailover(isImmediate = true)
-                        }
-                    }
-                )
-                if (ctrl.init(binding.vlcVideoLayout, useOpenSlEs = useOpenSlEs, lowRam = lowRam)) {
-                    vlcController = ctrl
-                    ctrl.setAspectMode(aspectIndex)
-                } else {
-                    // Clean fallback to ExoPlayer + FFmpeg if native LibVLC cannot initialize
-                    activeEngine = PrefsManager.PlayerEngine.EXO_FFMPEG_TV
-                    binding.vlcVideoLayout.visibility = View.GONE
-                    binding.playerView.visibility = View.VISIBLE
-                    initExoPlayer(TvSafeRenderersFactory.Mode.FFMPEG_PCM)
-                }
-            }
-            PrefsManager.PlayerEngine.SYSTEM_MEDIA_PLAYER -> {
-                binding.playerView.visibility = View.GONE
-                binding.vlcVideoLayout.visibility = View.GONE
-                binding.systemSurfaceView.visibility = View.VISIBLE
-            }
-            else -> {
-                binding.systemSurfaceView.visibility = View.GONE
-                binding.vlcVideoLayout.visibility = View.GONE
-                binding.playerView.visibility = View.VISIBLE
-                val factoryMode = when (activeEngine) {
-                    PrefsManager.PlayerEngine.EXO_FFMPEG_TV -> TvSafeRenderersFactory.Mode.FFMPEG_PCM
-                    PrefsManager.PlayerEngine.EXO_TV_SAFE -> TvSafeRenderersFactory.Mode.SOFTWARE_CODEC_PCM
-                    else -> TvSafeRenderersFactory.Mode.DEFAULT
-                }
-                initExoPlayer(factoryMode)
-            }
+        if (activeEngine == PrefsManager.PlayerEngine.SYSTEM_MEDIA_PLAYER) {
+            binding.playerView.visibility = View.GONE
+            binding.systemSurfaceView.visibility = View.VISIBLE
+        } else {
+            binding.systemSurfaceView.visibility = View.GONE
+            binding.playerView.visibility = View.VISIBLE
+            initExoPlayer(preferSoftwareAudio = activeEngine == PrefsManager.PlayerEngine.EXO_TV_SAFE)
         }
     }
 
-    private fun initExoPlayer(factoryMode: TvSafeRenderersFactory.Mode) {
-        val lowRam = DeviceUtils.isLowRamModeActive(this, app.prefs)
-        val isTvSafe = factoryMode != TvSafeRenderersFactory.Mode.DEFAULT
+    private fun initExoPlayer(preferSoftwareAudio: Boolean) {
+        val lowRam = DeviceUtils.isLowRamModeActive(this, app.prefs) || DeviceUtils.isTv(this)
 
-        val renderersFactory = TvSafeRenderersFactory(this, mode = factoryMode)
+        val renderersFactory = TvSafeRenderersFactory(this, preferSoftwareAudio = preferSoftwareAudio)
 
         val loadControl = if (lowRam) {
             DefaultLoadControl.Builder()
-                .setBufferDurationsMs(8_000, 18_000, 2_000, 4_000)
-                .setTargetBufferBytes(12 * 1024 * 1024)
+                .setBufferDurationsMs(10_000, 24_000, 2_500, 5_000)
                 .setBackBuffer(0, false)
                 .setPrioritizeTimeOverSizeThresholds(true)
                 .build()
@@ -491,14 +402,6 @@ class PlayerActivity : BaseActivity() {
         val selector = DefaultTrackSelector(this)
         selector.setParameters(
             selector.buildUponParameters()
-                .setTunnelingEnabled(false)
-                .apply {
-                    if (isTvSafe) {
-                        setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false)
-                        setMaxAudioChannelCount(2)
-                        setPreferredAudioMimeTypes(MimeTypes.AUDIO_AAC, MimeTypes.AUDIO_MPEG)
-                    }
-                }
                 .setExceedAudioConstraintsIfNecessary(true)
                 .setExceedRendererCapabilitiesIfNecessary(true)
                 .setAllowAudioMixedMimeTypeAdaptiveness(true)
@@ -510,12 +413,11 @@ class PlayerActivity : BaseActivity() {
 
         val audioAttributes = AudioAttributes.Builder()
             .setUsage(C.USAGE_MEDIA)
-            .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+            .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
             .build()
 
-        // TvAudioFocusController holds legacy STREAM_MUSIC AUDIOFOCUS_GAIN for Android 8.0 TV HALs,
-        // so ExoPlayer's internal AudioFocusManager does not duck/mute to 0f on TV-safe engines.
-        val handleAudioFocus = factoryMode == TvSafeRenderersFactory.Mode.DEFAULT
+        // On Android 8.0 TV boxes, TV tuner/system services often steal audio focus and mute ExoPlayer.
+        val handleAudioFocus = !preferSoftwareAudio
 
         val exo = ExoPlayer.Builder(this, renderersFactory)
             .setLoadControl(loadControl)
@@ -524,7 +426,6 @@ class PlayerActivity : BaseActivity() {
             .build()
         exo.volume = if (isMuted) 0f else 1.0f
 
-        tvReport?.let { exo.addAnalyticsListener(it) }
         exo.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
                 when (playbackState) {
@@ -593,7 +494,7 @@ class PlayerActivity : BaseActivity() {
                 if (lowRam) {
                     builder
                         .setMaxVideoSize(1280, 720)
-                        .setMaxVideoBitrate(2_200_000)
+                        .setMaxVideoBitrate(2_800_000)
                         .setMaxVideoFrameRate(30)
                         .setExceedVideoConstraintsIfNecessary(true)
                 } else {
@@ -622,7 +523,6 @@ class PlayerActivity : BaseActivity() {
     private fun playChannel(channel: Channel, directCookie: String? = null) {
         isUserPaused = false
         currentChannel = channel
-        trackSelector?.let { it.setParameters(it.buildUponParameters().clearOverridesOfType(C.TRACK_TYPE_AUDIO)) }
         val ctrl = ServerFailoverController(
             serverCount = channel.servers.size,
             initialIndex = channel.lastWorkingServerIndex,
@@ -642,7 +542,6 @@ class PlayerActivity : BaseActivity() {
     private fun playServerAt(index: Int, directCookie: String? = directCookieGlobal) {
         val ch = currentChannel ?: return
         val stream = ch.servers.getOrNull(index) ?: return
-        tvReport?.reset()
 
         isUserPaused = false
         handler.removeCallbacks(bufferingTimeoutRunnable)
@@ -656,29 +555,6 @@ class PlayerActivity : BaseActivity() {
         updateHudInfo()
         updatePlayPauseIcon()
 
-        if (isVlcEngine()) {
-            audioFocusController.acquire(this)
-            val ctrl = vlcController ?: return
-            val ua = stream.userAgent?.takeIf { it.isNotBlank() && !it.contains("TvEasy/") }
-                ?: app.prefs.customUserAgent
-            val resolvedHeaders = StreamHeaderResolver.resolveDefaultHeaders(stream.url, stream.referer)
-            val effectiveRef = stream.referer?.takeIf { it.isNotBlank() } ?: resolvedHeaders["Referer"]
-            val ok = ctrl.play(
-                url = stream.url,
-                userAgent = ua,
-                referer = effectiveRef,
-                cookie = directCookie,
-                muted = isMuted
-            )
-            if (ok) {
-                if (!started) ctrl.setPaused(true)
-                scheduleBufferingTimeout()
-            } else if (!isUserPaused) {
-                triggerFailover(isImmediate = true)
-            }
-            return
-        }
-
         if (activeEngine == PrefsManager.PlayerEngine.SYSTEM_MEDIA_PLAYER) {
             if (!systemSurfaceReady) {
                 pendingSystemStart = stream to directCookie
@@ -689,20 +565,17 @@ class PlayerActivity : BaseActivity() {
             return
         }
 
-        audioFocusController.acquire(this)
         val exo = player ?: return
         val dsFactory = app.network.createExoPlayerDataSourceFactory(
             userAgent = stream.userAgent,
             referer = stream.referer,
-            cookie = directCookie,
-            streamUrl = stream.url
+            cookie = directCookie
         )
         val mediaItem = MediaItem.fromUri(stream.url)
         val lowerUrl = stream.url.lowercase()
         val mediaSource = if (lowerUrl.contains(".m3u8") || lowerUrl.contains("/hls/")) {
             HlsMediaSource.Factory(dsFactory)
-                // Some IPTV master playlists omit the audio codec. Inspect a real segment on TV.
-                .setAllowChunklessPreparation(!DeviceUtils.isTv(this))
+                .setAllowChunklessPreparation(true)
                 .createMediaSource(mediaItem)
         } else {
             DefaultMediaSourceFactory(dsFactory).createMediaSource(mediaItem)
@@ -712,23 +585,26 @@ class PlayerActivity : BaseActivity() {
         exo.volume = if (isMuted) 0f else 1f
         exo.setMediaSource(mediaSource)
         exo.prepare()
-        exo.playWhenReady = started
+        exo.playWhenReady = true
         scheduleBufferingTimeout()
     }
 
-    @Suppress("DEPRECATION")
     private fun startSystemMediaPlayer(stream: ServerStream, directCookie: String?) {
-        audioFocusController.acquire(this)
         releaseSystemPlayer()
         val mp = MediaPlayer()
         systemPlayer = mp
         try {
-            mp.setAudioStreamType(AudioManager.STREAM_MUSIC)
+            mp.setAudioAttributes(
+                android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MOVIE)
+                    .build()
+            )
             val headers = HashMap<String, String>()
             val ua = stream.userAgent?.takeIf { it.isNotBlank() && !it.contains("TvEasy/") }
                 ?: app.prefs.customUserAgent
             headers["User-Agent"] = ua
-            headers.putAll(StreamHeaderResolver.resolveDefaultHeaders(stream.url, stream.referer))
+            if (!stream.referer.isNullOrBlank()) headers["Referer"] = stream.referer
             if (!directCookie.isNullOrBlank()) headers["Cookie"] = directCookie
 
             mp.setDisplay(binding.systemSurfaceView.holder)
@@ -741,16 +617,13 @@ class PlayerActivity : BaseActivity() {
             }
             mp.setOnPreparedListener { readyMp ->
                 if (systemPlayer !== readyMp) return@setOnPreparedListener
-                systemPrepared = true
-                if (DeviceUtils.isTv(this)) selectSystemAudioIfMissing(readyMp)
                 binding.loadingOverlay.visibility = View.GONE
                 binding.errorOverlay.visibility = View.GONE
                 handler.removeCallbacks(bufferingTimeoutRunnable)
                 val vol = if (isMuted) 0f else 1f
                 readyMp.setVolume(vol, vol)
-                if (started && !isUserPaused) {
+                if (!isUserPaused) {
                     readyMp.start()
-                    readyMp.setVolume(vol, vol)
                     handler.removeCallbacks(markWorkingRunnable)
                     handler.postDelayed(markWorkingRunnable, 3_000L)
                 }
@@ -772,9 +645,7 @@ class PlayerActivity : BaseActivity() {
                 }
                 false
             }
-            mp.setOnErrorListener { failed, _, _ ->
-                if (systemPlayer !== failed) return@setOnErrorListener true
-                systemPrepared = false
+            mp.setOnErrorListener { _, _, _ ->
                 handler.removeCallbacks(bufferingTimeoutRunnable)
                 handler.removeCallbacks(markWorkingRunnable)
                 if (!isUserPaused) {
@@ -782,8 +653,7 @@ class PlayerActivity : BaseActivity() {
                 }
                 true
             }
-            mp.setOnCompletionListener { completed ->
-                if (systemPlayer !== completed) return@setOnCompletionListener
+            mp.setOnCompletionListener {
                 if (!isUserPaused) {
                     triggerFailover(isImmediate = true)
                 }
@@ -795,18 +665,6 @@ class PlayerActivity : BaseActivity() {
             if (!isUserPaused) {
                 triggerFailover(isImmediate = true)
             }
-        }
-    }
-
-    private fun selectSystemAudioIfMissing(mp: MediaPlayer) {
-        try {
-            val audio = MediaPlayer.TrackInfo.MEDIA_TRACK_TYPE_AUDIO
-            if (mp.getSelectedTrack(audio) >= 0) return
-            val first = mp.trackInfo.indexOfFirst { it.trackType == audio }
-            if (first >= 0) mp.selectTrack(first)
-        } catch (_: RuntimeException) {
-            // Some vendor HLS players cannot enumerate tracks; keep video and native selection.
-            Toast.makeText(this, R.string.tv_audio_not_selected, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -945,11 +803,8 @@ class PlayerActivity : BaseActivity() {
     private fun pauseForExternalPlayback() {
         isUserPaused = true
         player?.playWhenReady = false
-        if (isVlcEngine()) {
-            vlcController?.setPaused(true)
-        }
         try {
-            if (systemPrepared && systemPlayer?.isPlaying == true) systemPlayer?.pause()
+            if (systemPlayer?.isPlaying == true) systemPlayer?.pause()
         } catch (_: Exception) {
             // Safe pause
         }
@@ -960,34 +815,25 @@ class PlayerActivity : BaseActivity() {
 
     private fun togglePlayPause() {
         isUserPaused = !isUserPaused
-        when {
-            isVlcEngine() -> {
-                vlcController?.setPaused(isUserPaused)
-                if (!isUserPaused) {
-                    vlcController?.setMuted(isMuted)
-                }
-            }
-            activeEngine == PrefsManager.PlayerEngine.SYSTEM_MEDIA_PLAYER -> {
-                try {
-                    if (isUserPaused) {
-                        if (systemPrepared && systemPlayer?.isPlaying == true) systemPlayer?.pause()
-                    } else {
-                        if (systemPrepared && started) systemPlayer?.start()
-                        val vol = if (isMuted) 0f else 1f
-                        systemPlayer?.setVolume(vol, vol)
-                    }
-                } catch (_: Exception) {
-                    // Safe toggle
-                }
-            }
-            else -> {
-                val exo = player ?: return
+        if (activeEngine == PrefsManager.PlayerEngine.SYSTEM_MEDIA_PLAYER) {
+            try {
                 if (isUserPaused) {
-                    exo.playWhenReady = false
+                    if (systemPlayer?.isPlaying == true) systemPlayer?.pause()
                 } else {
-                    exo.playWhenReady = true
-                    exo.volume = if (isMuted) 0f else 1f
+                    systemPlayer?.start()
+                    val vol = if (isMuted) 0f else 1f
+                    systemPlayer?.setVolume(vol, vol)
                 }
+            } catch (_: Exception) {
+                // Safe toggle
+            }
+        } else {
+            val exo = player ?: return
+            if (isUserPaused) {
+                exo.playWhenReady = false
+            } else {
+                exo.playWhenReady = true
+                exo.volume = if (isMuted) 0f else 1f
             }
         }
 
@@ -1013,7 +859,6 @@ class PlayerActivity : BaseActivity() {
         isMuted = !isMuted
         val vol = if (isMuted) 0f else 1f
         player?.volume = vol
-        vlcController?.setMuted(isMuted)
         try {
             systemPlayer?.setVolume(vol, vol)
         } catch (_: Exception) {
@@ -1095,21 +940,12 @@ class PlayerActivity : BaseActivity() {
         )
 
         val engineValues = arrayOf(
-            PrefsManager.PlayerEngine.LIBVLC_OPENSL,
-            PrefsManager.PlayerEngine.LIBVLC_AUDIOTRACK,
-            PrefsManager.PlayerEngine.EXO_FFMPEG_TV,
             PrefsManager.PlayerEngine.EXO_TV_SAFE,
             PrefsManager.PlayerEngine.EXO_DEFAULT,
             PrefsManager.PlayerEngine.SYSTEM_MEDIA_PLAYER
         )
         val enginePrefix = getString(R.string.settings_player_engine)
         val engineLabels = listOf(
-            "$enginePrefix: ${getString(R.string.engine_libvlc_opensl)}" +
-                if (activeEngine == PrefsManager.PlayerEngine.LIBVLC_OPENSL) " ✓" else "",
-            "$enginePrefix: ${getString(R.string.engine_libvlc_audiotrack)}" +
-                if (activeEngine == PrefsManager.PlayerEngine.LIBVLC_AUDIOTRACK) " ✓" else "",
-            "$enginePrefix: ${getString(R.string.engine_exo_ffmpeg)}" +
-                if (activeEngine == PrefsManager.PlayerEngine.EXO_FFMPEG_TV) " ✓" else "",
             "$enginePrefix: ${getString(R.string.engine_exo_tv_safe)}" +
                 if (activeEngine == PrefsManager.PlayerEngine.EXO_TV_SAFE) " ✓" else "",
             "$enginePrefix: ${getString(R.string.engine_exo_default)}" +
@@ -1125,23 +961,8 @@ class PlayerActivity : BaseActivity() {
         items.addAll(engineLabels)
 
         val audioGroups = mutableListOf<Pair<Tracks.Group, Int>>()
-        val vlcAudioTracks = mutableListOf<Int>()
         val exo = player
-        var currentAudioSummary: String? = null
-        if (isVlcEngine()) {
-            val ctrl = vlcController
-            currentAudioSummary = ctrl?.getCurrentAudioSummary()
-            val activeId = ctrl?.getCurrentAudioTrackId() ?: -1
-            ctrl?.getAudioTracks()?.forEach { (id, name) ->
-                val selectedMark = if (id == activeId) " ✓" else ""
-                items.add("${getString(R.string.audio_track_label)}: $name$selectedMark")
-                vlcAudioTracks.add(id)
-            }
-        } else if (exo != null) {
-            val af = exo.audioFormat
-            if (af != null) {
-                currentAudioSummary = "${af.sampleMimeType ?: "?"} ${af.sampleRate}Hz ${af.channelCount}ch"
-            }
+        if (exo != null) {
             for (group in exo.currentTracks.groups) {
                 if (group.type == C.TRACK_TYPE_AUDIO) {
                     for (i in 0 until group.length) {
@@ -1158,21 +979,13 @@ class PlayerActivity : BaseActivity() {
             }
         }
 
-        items.add(0, getString(R.string.settings_audio_diag))
         val qualityCount = qualityKeys.size
         val engineEnd = qualityCount + engineValues.size
 
         AlertDialog.Builder(this)
             .setTitle(R.string.playback_settings_title)
-            .setItems(items.toTypedArray()) { dialog, position ->
-                val which = position - 1
+            .setItems(items.toTypedArray()) { dialog, which ->
                 when {
-                    which < 0 -> AudioDiagnosticDialog.show(
-                        context = this,
-                        scope = lifecycleScope,
-                        activeEngine = activeEngine,
-                        currentAudioSummary = currentAudioSummary
-                    )
                     which < qualityCount -> {
                         val chosen = qualityKeys[which]
                         app.prefs.maxQuality = chosen
@@ -1180,7 +993,7 @@ class PlayerActivity : BaseActivity() {
                             applyQualityCap(
                                 it,
                                 chosen,
-                                DeviceUtils.isLowRamModeActive(this, app.prefs)
+                                DeviceUtils.isLowRamModeActive(this, app.prefs) || DeviceUtils.isTv(this)
                             )
                         }
                         Toast.makeText(this, qualityLabels[which], Toast.LENGTH_SHORT).show()
@@ -1195,13 +1008,6 @@ class PlayerActivity : BaseActivity() {
                         }
                         Toast.makeText(this, engineLabels[which - qualityCount].replace(" ✓", ""), Toast.LENGTH_SHORT).show()
                     }
-                    isVlcEngine() -> {
-                        val audioIdx = which - engineEnd
-                        if (audioIdx in vlcAudioTracks.indices) {
-                            vlcController?.selectAudioTrack(vlcAudioTracks[audioIdx])
-                            Toast.makeText(this, items[position], Toast.LENGTH_SHORT).show()
-                        }
-                    }
                     else -> {
                         val selector = trackSelector
                         val audioIdx = which - engineEnd
@@ -1211,7 +1017,7 @@ class PlayerActivity : BaseActivity() {
                                 selector.buildUponParameters()
                                     .setOverrideForType(TrackSelectionOverride(grp.mediaTrackGroup, trackIdx))
                             )
-                            Toast.makeText(this, items[position], Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this, items[which], Toast.LENGTH_SHORT).show()
                         }
                     }
                 }
@@ -1225,7 +1031,6 @@ class PlayerActivity : BaseActivity() {
     private fun cycleAspectRatio() {
         aspectIndex = (aspectIndex + 1) % aspectModes.size
         binding.playerView.resizeMode = aspectModes[aspectIndex]
-        vlcController?.setAspectMode(aspectIndex)
         applySystemSurfaceAspect()
         Toast.makeText(this, aspectLabelRes[aspectIndex], Toast.LENGTH_SHORT).show()
         resetHudTimer()
@@ -1319,7 +1124,6 @@ class PlayerActivity : BaseActivity() {
     }
 
     private fun releaseSystemPlayer() {
-        systemPrepared = false
         val mp = systemPlayer ?: return
         systemPlayer = null
         try {
@@ -1331,15 +1135,10 @@ class PlayerActivity : BaseActivity() {
     }
 
     private fun releaseAllPlayers() {
-        pendingSystemStart = null
-        tvReport?.reset()
-        tvReport?.let { player?.removeAnalyticsListener(it) }
         binding.playerView.player = null
         player?.release()
         player = null
         trackSelector = null
-        vlcController?.release()
-        vlcController = null
         releaseSystemPlayer()
     }
 
