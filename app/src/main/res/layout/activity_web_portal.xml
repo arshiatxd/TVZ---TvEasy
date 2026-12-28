@@ -64,7 +64,7 @@
         </LinearLayout>
 
         <!-- Appears & glows emerald when a real stream (.m3u8/.mpd/.mp4) is detected -->
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnPlayDetectedStream"
             android:layout_width="wrap_content"
             android:layout_height="34dp"
@@ -77,12 +77,12 @@
             android:paddingEnd="10dp"
             android:text="@string/play_in_exoplayer"
             android:textAllCaps="false"
-            android:textColor="@color/accent_sports"
+            android:textColor="@color/focus_button_text"
             android:textSize="11sp"
             android:textStyle="bold"
             android:visibility="gone" />
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnNextServer"
             android:layout_width="wrap_content"
             android:layout_height="34dp"
@@ -92,7 +92,7 @@
             android:paddingEnd="10dp"
             android:text="@string/next_server"
             android:textAllCaps="false"
-            android:textColor="@color/text_primary"
+            android:textColor="@color/focus_button_text"
             android:textSize="11sp"
             android:visibility="gone" />
 
@@ -186,24 +186,28 @@
                 android:layout_marginTop="14dp"
                 android:orientation="horizontal">
 
-                <Button
+                <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnWebErrorRetry"
                     android:layout_width="wrap_content"
                     android:layout_height="40dp"
                     android:layout_marginEnd="10dp"
                     android:background="@drawable/bg_focusable_button"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
                     android:text="@string/refresh"
                     android:textAllCaps="false"
-                    android:textColor="@color/text_primary" />
+                    android:textColor="@color/focus_button_text" />
 
-                <Button
+                <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnWebErrorBrowser"
                     android:layout_width="wrap_content"
                     android:layout_height="40dp"
                     android:background="@drawable/bg_focusable_button"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
                     android:text="@string/open_external"
                     android:textAllCaps="false"
-                    android:textColor="@color/text_primary" />
+                    android:textColor="@color/focus_button_text" />
             </LinearLayout>
         </LinearLayout>
     </FrameLayout>

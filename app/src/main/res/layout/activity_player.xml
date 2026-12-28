@@ -12,8 +12,8 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:background="@color/black"
-        app:use_controller="false"
-        app:surface_type="surface_view" />
+        app:surface_type="surface_view"
+        app:use_controller="false" />
 
     <!-- Buffering / Switching Indicator -->
     <LinearLayout
@@ -30,7 +30,7 @@
         <ProgressBar
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:indeterminateTint="@color/accent_primary" />
+            android:indeterminateTint="#00E5B8" />
 
         <TextView
             android:id="@+id/loadingText"
@@ -77,7 +77,7 @@
             android:layout_marginTop="16dp"
             android:orientation="horizontal">
 
-            <Button
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnErrorRetry"
                 android:layout_width="wrap_content"
                 android:layout_height="42dp"
@@ -87,9 +87,10 @@
                 android:paddingEnd="16dp"
                 android:text="@string/retry_all"
                 android:textAllCaps="false"
-                android:textColor="@color/text_primary" />
+                android:textColor="@color/focus_button_text"
+                android:textStyle="bold" />
 
-            <Button
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnErrorPickServer"
                 android:layout_width="wrap_content"
                 android:layout_height="42dp"
@@ -99,9 +100,10 @@
                 android:paddingEnd="16dp"
                 android:text="@string/pick_server"
                 android:textAllCaps="false"
-                android:textColor="@color/text_primary" />
+                android:textColor="@color/focus_button_text"
+                android:textStyle="bold" />
 
-            <Button
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnErrorBack"
                 android:layout_width="wrap_content"
                 android:layout_height="42dp"
@@ -110,99 +112,60 @@
                 android:paddingEnd="16dp"
                 android:text="@string/go_back"
                 android:textAllCaps="false"
-                android:textColor="@color/text_primary" />
+                android:textColor="@color/focus_button_text"
+                android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Translucent HUD Overlay -->
+    <!-- YouTube-Style Live HUD Overlay (NO timestamp / NO seekbar) -->
     <FrameLayout
         android:id="@+id/hudOverlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:visibility="gone">
 
-        <!-- Top Info Bar -->
+        <!-- Top Smooth Gradient Header -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="top"
-            android:background="@color/bg_overlay"
+            android:background="@drawable/bg_player_top_gradient"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="20dp"
+            android:paddingStart="18dp"
             android:paddingTop="14dp"
-            android:paddingEnd="20dp"
-            android:paddingBottom="14dp">
+            android:paddingEnd="18dp"
+            android:paddingBottom="28dp">
 
             <ImageButton
                 android:id="@+id/btnBackHud"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
                 android:layout_marginEnd="12dp"
-                android:background="@drawable/bg_focusable_nav"
+                android:background="@drawable/bg_player_icon_btn"
                 android:contentDescription="@string/go_back"
+                android:nextFocusDown="@+id/btnPlayPause"
                 android:src="@drawable/ic_back"
-                app:tint="@color/text_primary" />
+                app:tint="@color/focus_icon_tint" />
 
             <ImageView
                 android:id="@+id/hudFlag"
                 android:layout_width="34dp"
-                android:layout_height="22dp"
+                android:layout_height="34dp"
                 android:layout_marginEnd="12dp"
                 android:contentDescription="@null"
-                android:scaleType="fitXY" />
+                android:scaleType="centerCrop" />
 
-            <LinearLayout
+            <TextView
+                android:id="@+id/hudChannelName"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/hudChannelName"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:textColor="@color/text_primary"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/hudHintText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/player_hint"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="11sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="10dp"
-                android:background="@drawable/bg_badge"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingStart="10dp"
-                android:paddingTop="4dp"
-                android:paddingEnd="10dp"
-                android:paddingBottom="4dp">
-
-                <View
-                    android:layout_width="8dp"
-                    android:layout_height="8dp"
-                    android:layout_marginEnd="6dp"
-                    android:background="@drawable/bg_live_dot" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/live_badge"
-                    android:textColor="@color/text_primary"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/white"
+                android:textSize="20sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/hudServerBadge"
@@ -213,97 +176,189 @@
                 android:paddingTop="4dp"
                 android:paddingEnd="10dp"
                 android:paddingBottom="4dp"
-                android:textColor="@color/accent_primary"
+                android:textColor="#00E5B8"
                 android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Bottom Action Bar -->
+        <!-- Bottom YouTube-Style Control Bar (forced LTR so < Play > stays intuitive) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="bottom"
-            android:background="@color/bg_overlay"
-            android:gravity="center"
-            android:orientation="horizontal"
-            android:paddingStart="16dp"
-            android:paddingTop="12dp"
-            android:paddingEnd="16dp"
-            android:paddingBottom="16dp">
+            android:background="@drawable/bg_player_bottom_gradient"
+            android:layoutDirection="ltr"
+            android:orientation="vertical"
+            android:paddingTop="30dp"
+            android:paddingBottom="12dp">
 
-            <Button
-                android:id="@+id/btnHudServers"
-                android:layout_width="wrap_content"
-                android:layout_height="44dp"
-                android:layout_marginEnd="10dp"
-                android:background="@drawable/bg_focusable_button"
-                android:drawableStart="@drawable/ic_servers"
-                android:drawablePadding="8dp"
-                android:drawableTint="@color/text_primary"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
-                android:text="@string/btn_servers"
-                android:textAllCaps="false"
-                android:textColor="@color/text_primary" />
+            <!-- Signature crisp red LIVE bar (NO seekbar, NO elapsed time) -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="3dp"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
+                android:layout_marginBottom="10dp"
+                android:background="#EF4444" />
 
-            <Button
-                android:id="@+id/btnHudQuality"
-                android:layout_width="wrap_content"
-                android:layout_height="44dp"
-                android:layout_marginEnd="10dp"
-                android:background="@drawable/bg_focusable_button"
-                android:drawableStart="@drawable/ic_hd"
-                android:drawablePadding="8dp"
-                android:drawableTint="@color/text_primary"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
-                android:text="@string/btn_quality"
-                android:textAllCaps="false"
-                android:textColor="@color/text_primary" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp">
 
-            <Button
-                android:id="@+id/btnHudAspect"
-                android:layout_width="wrap_content"
-                android:layout_height="44dp"
-                android:layout_marginEnd="10dp"
-                android:background="@drawable/bg_focusable_button"
-                android:drawableStart="@drawable/ic_aspect"
-                android:drawablePadding="8dp"
-                android:drawableTint="@color/text_primary"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
-                android:text="@string/aspect_fit"
-                android:textAllCaps="false"
-                android:textColor="@color/text_primary" />
+                <!-- LEFT CLUSTER: <  ⏸/▶  >  🔊  ● LIVE -->
+                <ImageButton
+                    android:id="@+id/btnPrevChannel"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_player_icon_btn"
+                    android:contentDescription="@string/prev_channel"
+                    android:nextFocusLeft="@+id/btnHudReload"
+                    android:nextFocusRight="@+id/btnPlayPause"
+                    android:nextFocusUp="@+id/btnBackHud"
+                    android:src="@drawable/ic_skip_previous"
+                    app:tint="@color/focus_icon_tint" />
 
-            <Button
-                android:id="@+id/btnHudFav"
-                android:layout_width="wrap_content"
-                android:layout_height="44dp"
-                android:layout_marginEnd="10dp"
-                android:background="@drawable/bg_focusable_button"
-                android:drawableStart="@drawable/ic_star_outline"
-                android:drawablePadding="8dp"
-                android:drawableTint="@color/accent_movies"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
-                android:text="@string/btn_favorite"
-                android:textAllCaps="false"
-                android:textColor="@color/text_primary" />
+                <ImageButton
+                    android:id="@+id/btnPlayPause"
+                    android:layout_width="46dp"
+                    android:layout_height="46dp"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_player_icon_btn"
+                    android:contentDescription="@string/play_pause"
+                    android:nextFocusLeft="@+id/btnPrevChannel"
+                    android:nextFocusRight="@+id/btnNextChannel"
+                    android:nextFocusUp="@+id/btnBackHud"
+                    android:src="@drawable/ic_pause"
+                    app:tint="@color/focus_icon_tint" />
 
-            <Button
-                android:id="@+id/btnHudReload"
-                android:layout_width="wrap_content"
-                android:layout_height="44dp"
-                android:background="@drawable/bg_focusable_button"
-                android:drawableStart="@drawable/ic_refresh"
-                android:drawablePadding="8dp"
-                android:drawableTint="@color/text_primary"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
-                android:text="@string/btn_reload"
-                android:textAllCaps="false"
-                android:textColor="@color/text_primary" />
+                <ImageButton
+                    android:id="@+id/btnNextChannel"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/bg_player_icon_btn"
+                    android:contentDescription="@string/next_channel"
+                    android:nextFocusLeft="@+id/btnPlayPause"
+                    android:nextFocusRight="@+id/btnMute"
+                    android:nextFocusUp="@+id/btnBackHud"
+                    android:src="@drawable/ic_skip_next"
+                    app:tint="@color/focus_icon_tint" />
+
+                <ImageButton
+                    android:id="@+id/btnMute"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:layout_marginEnd="10dp"
+                    android:background="@drawable/bg_player_icon_btn"
+                    android:contentDescription="@string/mute_toggle"
+                    android:nextFocusLeft="@+id/btnNextChannel"
+                    android:nextFocusRight="@+id/btnHudServers"
+                    android:nextFocusUp="@+id/btnBackHud"
+                    android:src="@drawable/ic_volume_up"
+                    app:tint="@color/focus_icon_tint" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="26dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="8dp">
+
+                    <View
+                        android:layout_width="8dp"
+                        android:layout_height="8dp"
+                        android:layout_marginEnd="6dp"
+                        android:background="@drawable/bg_live_dot" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/live_badge"
+                        android:textColor="@color/white"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <!-- RIGHT CLUSTER: Servers Pill  ⚙  ⛶  ★  ↻ -->
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnHudServers"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/bg_player_pill_btn"
+                    android:nextFocusLeft="@+id/btnMute"
+                    android:nextFocusRight="@+id/btnHudQuality"
+                    android:nextFocusUp="@+id/btnBackHud"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:text="@string/btn_servers"
+                    android:textAllCaps="false"
+                    android:textColor="@color/focus_button_text"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <ImageButton
+                    android:id="@+id/btnHudQuality"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_player_icon_btn"
+                    android:contentDescription="@string/btn_quality"
+                    android:nextFocusLeft="@+id/btnHudServers"
+                    android:nextFocusRight="@+id/btnHudAspect"
+                    android:nextFocusUp="@+id/btnBackHud"
+                    android:src="@drawable/ic_settings_gear"
+                    app:tint="@color/focus_icon_tint" />
+
+                <ImageButton
+                    android:id="@+id/btnHudAspect"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_player_icon_btn"
+                    android:contentDescription="@string/btn_aspect"
+                    android:nextFocusLeft="@+id/btnHudQuality"
+                    android:nextFocusRight="@+id/btnHudFav"
+                    android:nextFocusUp="@+id/btnBackHud"
+                    android:src="@drawable/ic_aspect"
+                    app:tint="@color/focus_icon_tint" />
+
+                <ImageButton
+                    android:id="@+id/btnHudFav"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_player_icon_btn"
+                    android:contentDescription="@string/btn_favorite"
+                    android:nextFocusLeft="@+id/btnHudAspect"
+                    android:nextFocusRight="@+id/btnHudReload"
+                    android:nextFocusUp="@+id/btnBackHud"
+                    android:src="@drawable/ic_star_outline"
+                    app:tint="@color/accent_movies" />
+
+                <ImageButton
+                    android:id="@+id/btnHudReload"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:background="@drawable/bg_player_icon_btn"
+                    android:contentDescription="@string/btn_reload"
+                    android:nextFocusLeft="@+id/btnHudFav"
+                    android:nextFocusRight="@+id/btnPrevChannel"
+                    android:nextFocusUp="@+id/btnBackHud"
+                    android:src="@drawable/ic_refresh"
+                    app:tint="@color/focus_icon_tint" />
+            </LinearLayout>
         </LinearLayout>
     </FrameLayout>
 </FrameLayout>

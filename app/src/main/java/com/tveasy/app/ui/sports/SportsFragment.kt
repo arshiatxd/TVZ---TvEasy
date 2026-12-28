@@ -2,6 +2,8 @@ package com.tveasy.app.ui.sports
 
 import android.content.Intent
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -25,6 +27,8 @@ import com.tveasy.app.ui.player.PlayerActivity
 import com.tveasy.app.ui.tv.ChannelRowAdapter
 import com.tveasy.app.ui.web.WebPortalActivity
 import com.tveasy.app.util.DeviceUtils
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class SportsFragment : Fragment() {
@@ -37,8 +41,11 @@ class SportsFragment : Fragment() {
     private lateinit var channelAdapter: ChannelRowAdapter
 
     private var showingPpvEvents = true
+    private var allPpvEvents: List<PpvEvent> = emptyList()
+    private var filteredPpvEvents: List<PpvEvent> = emptyList()
     private var currentChannels: List<Channel> = emptyList()
-    private var ppvEvents: List<PpvEvent> = emptyList()
+    private var currentQuery: String = ""
+    private var searchJob: Job? = null
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentSportsBinding.inflate(inflater, container, false)
@@ -90,6 +97,28 @@ class SportsFragment : Fragment() {
         binding.tabPpvEvents.setOnClickListener { switchTab(true) }
         binding.tabSportsChannels.setOnClickListener { switchTab(false) }
 
+        binding.btnToggleSportsSearch.setOnClickListener {
+            binding.sportsSearchInput.requestFocus()
+        }
+        binding.btnClearSportsSearch.setOnClickListener {
+            binding.sportsSearchInput.setText("")
+        }
+        binding.sportsSearchInput.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                val q = s?.toString().orEmpty()
+                binding.btnClearSportsSearch.visibility = if (q.isNotEmpty()) View.VISIBLE else View.GONE
+                searchJob?.cancel()
+                searchJob = viewLifecycleOwner.lifecycleScope.launch {
+                    delay(180)
+                    currentQuery = q.trim()
+                    applyPpvFilter()
+                    loadChannels()
+                }
+            }
+        })
+
         binding.btnOpenPpvSite.setOnClickListener {
             startActivity(
                 Intent(requireContext(), WebPortalActivity::class.java).apply {
@@ -114,6 +143,7 @@ class SportsFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        searchJob?.cancel()
         _binding = null
     }
 
@@ -129,14 +159,36 @@ class SportsFragment : Fragment() {
         }
     }
 
+    private fun applyPpvFilter() {
+        val q = currentQuery.lowercase()
+        filteredPpvEvents = if (q.isBlank()) {
+            allPpvEvents
+        } else {
+            allPpvEvents.filter { ev ->
+                ev.name.lowercase().contains(q) ||
+                    ev.category.lowercase().contains(q) ||
+                    ev.tag.lowercase().contains(q) ||
+                    ev.sourceTag.lowercase().contains(q)
+            }
+        }
+        ppvAdapter.submit(filteredPpvEvents)
+        updateEmptyState()
+    }
+
     private fun updateEmptyState() {
-        val isEmpty = if (showingPpvEvents) ppvEvents.isEmpty() else currentChannels.isEmpty()
+        if (_binding == null) return
+        val isEmpty = if (showingPpvEvents) filteredPpvEvents.isEmpty() else currentChannels.isEmpty()
         binding.sportsEmptyText.visibility = if (isEmpty && binding.sportsProgress.visibility != View.VISIBLE) {
             View.VISIBLE
         } else {
             View.GONE
         }
-        binding.sportsEmptyText.setText(if (showingPpvEvents) R.string.ppv_empty else R.string.empty_channels)
+        val msg = when {
+            showingPpvEvents && currentQuery.isNotBlank() -> R.string.ppv_no_search_results
+            showingPpvEvents -> R.string.ppv_empty
+            else -> R.string.empty_channels
+        }
+        binding.sportsEmptyText.setText(msg)
     }
 
     private fun loadPpvEvents() {
@@ -147,8 +199,8 @@ class SportsFragment : Fragment() {
             if (_binding == null) return@launch
             binding.sportsProgress.visibility = View.INVISIBLE
             res.onSuccess { list ->
-                ppvEvents = list
-                ppvAdapter.submit(list)
+                allPpvEvents = list
+                applyPpvFilter()
             }
             updateEmptyState()
         }
@@ -156,7 +208,7 @@ class SportsFragment : Fragment() {
 
     private fun loadChannels() {
         viewLifecycleOwner.lifecycleScope.launch {
-            val list = app.repository.getSportsChannels("")
+            val list = app.repository.getSportsChannels(currentQuery)
             currentChannels = list
             if (_binding != null) {
                 channelAdapter.submitList(list)

@@ -4,6 +4,47 @@
 
 ---
 
+## v0.3 (2026-12-28)
+
+### فارسی (Patch Notes)
+- **اصلاح پرچم ترکیه (`ic_flag_tr.xml`):** رسم دقیق هلال سفید و ستاره روی زمینه قرمز (قبلاً هلال در Android VectorDrawable نمایش داده نمی‌شد).
+- **رفع کامل مشکل قطع صدا در کانال‌ها:**
+  - افزودن `DefaultRenderersFactory` با `setEnableDecoderFallback(true)` و `EXTENSION_RENDERER_MODE_PREFER` برای پخش روان کدک‌های AAC/HE-AAC/AC3 روی اندروید ۸ و پردازنده Cortex-A35.
+  - تنظیم صریح `AudioAttributes` (`USAGE_MEDIA` / `AUDIO_CONTENT_TYPE_MOVIE`)، `handleAudioFocus = true` و انتخابگر صوتی منعطف در `DefaultTrackSelector`.
+  - افزودن دکمه **قطع/وصل صدا** (`🔊 / 🔇`) و امکان انتخاب **ترک صوتی (Audio Track)** داخل منوی تنظیمات پلیر.
+- **طراحی جدید پلیر پخش زنده به سبک YouTube (بدون تایم و نوار زمان):**
+  - نوار قرمز باریک `LIVE`، دکمه‌های `<` (کانال قبلی)، `⏸ / ▶` (توقف/پخش زنده)، `>` (کانال بعدی)، `🔊 / 🔇` (صدا)، نشانگر `● LIVE`، دکمه انتخاب **سرورها**، **کیفیت و ترک صوتی**، **نسبت تصویر**، **علاقه‌مندی** و **بارگذاری مجدد**.
+  - فوکوس خودکار روی دکمه‌ها و حرکت روان بین تمام کنترل‌ها با دکمه‌های چپ/راست ریموت تلویزیون.
+- **اصلاح رنگ‌بندی و هایلایت فوکوس در کل برنامه:**
+  - جایگزینی تمام `<Button>`ها با `AppCompatButton` تا Material3 پس‌زمینه فوکوس را خنثی نکند.
+  - رنگ فوکوس واضح سبز-فیروزه‌ای (`#00E5B8`) با حاشیه سفید، متن/آیکون تیره روی دکمه فعال، بزرگ‌نمایی ملایم کارت کانال و تفکیک شفاف بین حالت عادی، انتخاب‌شده و فوکوس‌شده.
+- **افزودن جستجو به PPV.ST و SweetFox:**
+  - جستجوی لحظه‌ای در **مسابقات زنده PPV.ST** و کانال‌های ورزشی در تب ورزش.
+  - جستجو در لیست ترند **SweetFox** + دکمه **«جستجو»** برای جستجوی مستقیم هر فیلم و سریال در سایت `sweetfox.st/search/...`.
+- **افزایش سرورها و منابع پشتیبان کانال‌ها:**
+  - حذف پسوند کشور (`.tr`, `.ir`, ...) و همسان‌سازی نام‌های معادل (`IRIB TV1`/`IRIB1`، `Varzesh TV`/`IRIB Varzesh`، `TRT Spor 1`/`TRT Spor` و غیره) در `ChannelAggregator` برای ادغام واقعی تمام سرورهای یک کانال.
+  - افزودن لیست‌های کمکی `iptv-org/streams/*`، `languages/tur.m3u` و `Free-TV` برای ایران، ترکیه، ورزش، آمریکا، انگلیس، آلمان، فرانسه، امارات، اسپانیا و ایتالیا.
+
+### English (Patch Notes)
+- **Fixed Turkey Flag (`ic_flag_tr.xml`):** Corrected crescent geometry using centered outer white and inner red circles so the full crescent & star render properly inside circular clips.
+- **Fixed Missing Audio on Live Channels:**
+  - Configured `DefaultRenderersFactory` with `setEnableDecoderFallback(true)` and `EXTENSION_RENDERER_MODE_PREFER` for reliable AAC/HE-AAC/AC3 decoding on Android 8.0 Cortex-A35 TVs.
+  - Added explicit `AudioAttributes` (`USAGE_MEDIA` / `AUDIO_CONTENT_TYPE_MOVIE`) with audio focus handling, permissive audio track constraints, a **Mute/Unmute** button, and an **Audio Track** picker inside Player Settings.
+- **YouTube-Style Live Player UI (No Timestamp / No Seekbar):**
+  - Crisp red `LIVE` bar, `<` (previous channel), `⏸ / ▶` (pause/resume live), `>` (next channel), `🔊 / 🔇` (mute), `● LIVE` badge, **Servers**, **Quality & Audio**, **Aspect Ratio**, **Favorite**, and **Reload** controls.
+  - Automatic D-Pad focus with clear left/right navigation across every control.
+- **High-Contrast Focus & Selection Fixes Across App:**
+  - Replaced `<Button>` with `AppCompatButton` so Material3 no longer overrides focusable selector drawables.
+  - Applied unmistakable `#00E5B8` focus highlights, white borders, dark-on-accent text/icon ColorStateLists, and clear visual separation between idle, selected, and focused states.
+- **Added Search for PPV.ST & SweetFox:**
+  - Live search bar filtering both **PPV.ST events** and Sports TV channels.
+  - SweetFox search bar filtering trending titles locally plus a **Search** button opening `sweetfox.st/search/<query>` directly.
+- **Expanded Multi-Server Merging & Backup Sources:**
+  - Normalized `tvg-id` country TLDs (`.tr`, `.ir`, etc.) and canonical channel aliases so streams from multiple playlists merge into single multi-server channels.
+  - Added extra verified backup M3U feeds (`iptv-org/streams/*`, `languages/tur.m3u`, and `Free-TV` country/global playlists).
+
+---
+
 ## v0.2 (2026-12-28)
 
 ### فارسی (Patch Notes)

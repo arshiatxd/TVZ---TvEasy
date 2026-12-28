@@ -60,7 +60,7 @@
                 android:textSize="18sp"
                 android:textStyle="bold" />
 
-            <Button
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnCategoryFilter"
                 android:layout_width="wrap_content"
                 android:layout_height="38dp"
@@ -69,8 +69,9 @@
                 android:paddingStart="12dp"
                 android:paddingEnd="12dp"
                 android:textAllCaps="false"
-                android:textColor="@color/text_primary"
-                android:textSize="12sp" />
+                android:textColor="@color/focus_button_text"
+                android:textSize="12sp"
+                android:textStyle="bold" />
 
             <ImageButton
                 android:id="@+id/btnToggleSearch"
@@ -80,7 +81,7 @@
                 android:background="@drawable/bg_circle_button"
                 android:contentDescription="@string/search_hint"
                 android:src="@drawable/ic_search"
-                app:tint="@color/text_primary" />
+                app:tint="@color/focus_icon_tint" />
 
             <ImageButton
                 android:id="@+id/btnRefresh"
@@ -89,7 +90,7 @@
                 android:background="@drawable/bg_circle_button"
                 android:contentDescription="@string/refresh"
                 android:src="@drawable/ic_refresh"
-                app:tint="@color/text_primary" />
+                app:tint="@color/focus_icon_tint" />
         </LinearLayout>
 
         <!-- Collapsible Search Bar (hidden by default for zero clutter!) -->
@@ -244,7 +245,7 @@
             android:layout_height="0dp"
             android:layout_weight="1" />
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnSpotlightWatch"
             android:layout_width="match_parent"
             android:layout_height="46dp"
@@ -252,14 +253,16 @@
             android:background="@drawable/bg_focusable_button"
             android:drawableStart="@drawable/ic_play"
             android:drawablePadding="6dp"
-            android:drawableTint="@color/text_primary"
+            android:drawableTint="@color/focus_icon_tint"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
             android:text="@string/watch_now"
             android:textAllCaps="false"
-            android:textColor="@color/text_primary"
+            android:textColor="@color/focus_button_text"
             android:textSize="14sp"
             android:textStyle="bold" />
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnSpotlightFav"
             android:layout_width="match_parent"
             android:layout_height="42dp"
@@ -267,9 +270,12 @@
             android:drawableStart="@drawable/ic_star_outline"
             android:drawablePadding="6dp"
             android:drawableTint="@color/accent_movies"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
             android:text="@string/btn_favorite"
             android:textAllCaps="false"
-            android:textColor="@color/text_primary"
-            android:textSize="13sp" />
+            android:textColor="@color/focus_button_text"
+            android:textSize="13sp"
+            android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>

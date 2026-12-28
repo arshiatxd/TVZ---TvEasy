@@ -13,12 +13,16 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
+import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
@@ -31,6 +35,7 @@ import com.tveasy.app.model.CountryCatalog
 import com.tveasy.app.model.ServerStream
 import com.tveasy.app.ui.BaseActivity
 import com.tveasy.app.util.DeviceUtils
+import com.tveasy.app.util.ViewUtils
 import kotlinx.coroutines.launch
 
 @OptIn(UnstableApi::class)
@@ -48,6 +53,8 @@ class PlayerActivity : BaseActivity() {
     private var isDirectStream: Boolean = false
     private var failover: ServerFailoverController? = null
 
+    private var isUserPaused: Boolean = false
+    private var isMuted: Boolean = false
     private val handler = Handler(Looper.getMainLooper())
     private var aspectIndex = 0
     private val aspectModes = intArrayOf(
@@ -64,11 +71,15 @@ class PlayerActivity : BaseActivity() {
     )
 
     private val hideHudRunnable = Runnable {
-        binding.hudOverlay.visibility = View.GONE
+        if (!isUserPaused) {
+            binding.hudOverlay.visibility = View.GONE
+        }
     }
 
     private val bufferingTimeoutRunnable = Runnable {
-        triggerFailover(isImmediate = false)
+        if (!isUserPaused) {
+            triggerFailover(isImmediate = false)
+        }
     }
 
     private val markWorkingRunnable = Runnable {
@@ -88,6 +99,7 @@ class PlayerActivity : BaseActivity() {
         binding = ActivityPlayerBinding.inflate(layoutInflater)
         setContentView(binding.root)
         hideSystemBars()
+        ViewUtils.applyCircleClip(binding.hudFlag)
 
         app = application as TvEasyApp
         bindControls()
@@ -113,6 +125,8 @@ class PlayerActivity : BaseActivity() {
                 )
             )
             binding.btnHudFav.visibility = View.GONE
+            binding.btnPrevChannel.visibility = View.GONE
+            binding.btnNextChannel.visibility = View.GONE
             playChannel(directChannel, directCookie = intent.getStringExtra(EXTRA_COOKIE))
         } else {
             val channelId = intent.getStringExtra(EXTRA_CHANNEL_ID) ?: run {
@@ -127,7 +141,9 @@ class PlayerActivity : BaseActivity() {
 
     override fun onStart() {
         super.onStart()
-        player?.playWhenReady = true
+        if (!isUserPaused) {
+            player?.playWhenReady = true
+        }
     }
 
     override fun onStop() {
@@ -153,8 +169,12 @@ class PlayerActivity : BaseActivity() {
     private fun initPlayer() {
         val lowRam = DeviceUtils.isLowRamModeActive(this, app.prefs)
 
+        // Enable decoder fallback so Android 8.0 Cortex-A35 TVs decode AAC/HE-AAC/AC3 audio reliably
+        val renderersFactory = DefaultRenderersFactory(this)
+            .setEnableDecoderFallback(true)
+            .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER)
+
         val loadControl = if (lowRam) {
-            // Tuned strictly for 1GB RAM TELENOVA TTX-V033
             DefaultLoadControl.Builder()
                 .setBufferDurationsMs(4_000, 12_000, 1_500, 3_000)
                 .setTargetBufferBytes(12 * 1024 * 1024)
@@ -167,39 +187,66 @@ class PlayerActivity : BaseActivity() {
         }
 
         val selector = DefaultTrackSelector(this)
+        selector.setParameters(
+            selector.buildUponParameters()
+                .setExceedAudioConstraintsIfNecessary(true)
+                .setExceedRendererCapabilitiesIfNecessary(true)
+                .setAllowAudioMixedMimeTypeAdaptiveness(true)
+                .setAllowAudioMixedSampleRateAdaptiveness(true)
+                .setAllowAudioMixedChannelCountAdaptiveness(true)
+        )
         applyQualityCap(selector, app.prefs.maxQuality, lowRam)
         trackSelector = selector
 
-        val exo = ExoPlayer.Builder(this)
+        val audioAttributes = AudioAttributes.Builder()
+            .setUsage(C.USAGE_MEDIA)
+            .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+            .build()
+
+        val exo = ExoPlayer.Builder(this, renderersFactory)
             .setLoadControl(loadControl)
             .setTrackSelector(selector)
+            .setAudioAttributes(audioAttributes, true)
             .build()
+        exo.volume = 1.0f
 
         exo.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
                 when (playbackState) {
                     Player.STATE_BUFFERING -> {
-                        binding.loadingOverlay.visibility = View.VISIBLE
-                        scheduleBufferingTimeout()
+                        if (!isUserPaused) {
+                            binding.loadingOverlay.visibility = View.VISIBLE
+                            scheduleBufferingTimeout()
+                        }
                     }
                     Player.STATE_READY -> {
                         binding.loadingOverlay.visibility = View.GONE
                         binding.errorOverlay.visibility = View.GONE
                         handler.removeCallbacks(bufferingTimeoutRunnable)
-                        handler.removeCallbacks(markWorkingRunnable)
-                        handler.postDelayed(markWorkingRunnable, 3_000L)
+                        if (!isUserPaused) {
+                            handler.removeCallbacks(markWorkingRunnable)
+                            handler.postDelayed(markWorkingRunnable, 3_000L)
+                        }
                     }
                     Player.STATE_ENDED -> {
-                        triggerFailover(isImmediate = true)
+                        if (!isUserPaused) {
+                            triggerFailover(isImmediate = true)
+                        }
                     }
                     Player.STATE_IDLE -> Unit
                 }
             }
 
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                updatePlayPauseIcon()
+            }
+
             override fun onPlayerError(error: PlaybackException) {
                 handler.removeCallbacks(bufferingTimeoutRunnable)
                 handler.removeCallbacks(markWorkingRunnable)
-                triggerFailover(isImmediate = true)
+                if (!isUserPaused) {
+                    triggerFailover(isImmediate = true)
+                }
             }
         })
 
@@ -233,6 +280,7 @@ class PlayerActivity : BaseActivity() {
     }
 
     private fun playChannel(channel: Channel, directCookie: String? = null) {
+        isUserPaused = false
         currentChannel = channel
         val ctrl = ServerFailoverController(
             serverCount = channel.servers.size,
@@ -242,9 +290,10 @@ class PlayerActivity : BaseActivity() {
         failover = ctrl
 
         updateHudInfo()
+        updatePlayPauseIcon()
         binding.errorOverlay.visibility = View.GONE
         playServerAt(ctrl.currentIndex, directCookie)
-        showHud()
+        showHud(focusControls = true)
     }
 
     private fun playServerAt(index: Int, directCookie: String? = null) {
@@ -252,6 +301,7 @@ class PlayerActivity : BaseActivity() {
         val exo = player ?: return
         val stream = ch.servers.getOrNull(index) ?: return
 
+        isUserPaused = false
         handler.removeCallbacks(bufferingTimeoutRunnable)
         handler.removeCallbacks(markWorkingRunnable)
 
@@ -259,6 +309,7 @@ class PlayerActivity : BaseActivity() {
         binding.loadingOverlay.visibility = View.VISIBLE
         binding.loadingText.text = getString(R.string.server_switching, index + 1, ch.servers.size)
         updateHudInfo()
+        updatePlayPauseIcon()
 
         val dsFactory = app.network.createExoPlayerDataSourceFactory(
             userAgent = stream.userAgent,
@@ -270,6 +321,7 @@ class PlayerActivity : BaseActivity() {
         val mediaSource = mediaSourceFactory.createMediaSource(mediaItem)
 
         exo.stop()
+        exo.volume = if (isMuted) 0f else 1f
         exo.setMediaSource(mediaSource)
         exo.prepare()
         exo.playWhenReady = true
@@ -278,7 +330,7 @@ class PlayerActivity : BaseActivity() {
 
     private fun scheduleBufferingTimeout() {
         handler.removeCallbacks(bufferingTimeoutRunnable)
-        if (app.prefs.autoFailover && (currentChannel?.servers?.size ?: 0) > 1) {
+        if (!isUserPaused && app.prefs.autoFailover && (currentChannel?.servers?.size ?: 0) > 1) {
             handler.postDelayed(bufferingTimeoutRunnable, app.prefs.failoverTimeoutSeconds * 1000L)
         }
     }
@@ -302,8 +354,24 @@ class PlayerActivity : BaseActivity() {
         binding.playerRoot.setOnClickListener { toggleHud() }
         binding.btnBackHud.setOnClickListener { finish() }
 
+        binding.btnPrevChannel.setOnClickListener {
+            zapChannel(-1)
+            resetHudTimer()
+        }
+        binding.btnPlayPause.setOnClickListener {
+            togglePlayPause()
+        }
+        binding.btnNextChannel.setOnClickListener {
+            zapChannel(1)
+            resetHudTimer()
+        }
+        binding.btnMute.setOnClickListener {
+            toggleMute()
+            resetHudTimer()
+        }
+
         binding.btnHudServers.setOnClickListener { showServersDialog() }
-        binding.btnHudQuality.setOnClickListener { showQualityDialog() }
+        binding.btnHudQuality.setOnClickListener { showQualityAndAudioDialog() }
         binding.btnHudAspect.setOnClickListener { cycleAspectRatio() }
         binding.btnHudFav.setOnClickListener { toggleFavorite() }
         binding.btnHudReload.setOnClickListener {
@@ -317,24 +385,59 @@ class PlayerActivity : BaseActivity() {
         binding.btnErrorBack.setOnClickListener { finish() }
     }
 
-    private fun showHud() {
+    private fun togglePlayPause() {
+        val exo = player ?: return
+        isUserPaused = !isUserPaused
+        if (isUserPaused) {
+            exo.playWhenReady = false
+            handler.removeCallbacks(bufferingTimeoutRunnable)
+            handler.removeCallbacks(hideHudRunnable)
+            binding.loadingOverlay.visibility = View.GONE
+            binding.hudOverlay.visibility = View.VISIBLE
+        } else {
+            exo.playWhenReady = true
+            exo.volume = if (isMuted) 0f else 1f
+            resetHudTimer()
+        }
+        updatePlayPauseIcon()
+    }
+
+    private fun updatePlayPauseIcon() {
+        binding.btnPlayPause.setImageResource(
+            if (isUserPaused) R.drawable.ic_play else R.drawable.ic_pause
+        )
+    }
+
+    private fun toggleMute() {
+        isMuted = !isMuted
+        player?.volume = if (isMuted) 0f else 1f
+        binding.btnMute.setImageResource(
+            if (isMuted) R.drawable.ic_volume_off else R.drawable.ic_volume_up
+        )
+    }
+
+    private fun showHud(focusControls: Boolean) {
         binding.hudOverlay.visibility = View.VISIBLE
+        if (focusControls) {
+            binding.btnPlayPause.post { binding.btnPlayPause.requestFocus() }
+        }
         resetHudTimer()
     }
 
     private fun toggleHud() {
-        if (binding.hudOverlay.visibility == View.VISIBLE) {
+        if (binding.hudOverlay.visibility == View.VISIBLE && !isUserPaused) {
             binding.hudOverlay.visibility = View.GONE
             handler.removeCallbacks(hideHudRunnable)
         } else {
-            showHud()
-            binding.btnHudServers.requestFocus()
+            showHud(focusControls = true)
         }
     }
 
     private fun resetHudTimer() {
         handler.removeCallbacks(hideHudRunnable)
-        handler.postDelayed(hideHudRunnable, 5_000L)
+        if (!isUserPaused) {
+            handler.postDelayed(hideHudRunnable, 6_000L)
+        }
     }
 
     private fun updateHudInfo() {
@@ -342,10 +445,11 @@ class PlayerActivity : BaseActivity() {
         val ctrl = failover ?: return
         binding.hudChannelName.text = ch.name
         binding.hudFlag.setImageResource(CountryCatalog.flagResFor(ch.countryCode))
-        binding.hudServerBadge.text = getString(R.string.server_label, ctrl.currentIndex + 1, ch.servers.size)
-        binding.btnHudFav.setCompoundDrawablesRelativeWithIntrinsicBounds(
-            if (ch.isFavorite) R.drawable.ic_star_filled else R.drawable.ic_star_outline,
-            0, 0, 0
+        val srvText = getString(R.string.server_label, ctrl.currentIndex + 1, ch.servers.size)
+        binding.hudServerBadge.text = srvText
+        binding.btnHudServers.text = "${ctrl.currentIndex + 1}/${ch.servers.size}"
+        binding.btnHudFav.setImageResource(
+            if (ch.isFavorite) R.drawable.ic_star_filled else R.drawable.ic_star_outline
         )
     }
 
@@ -370,32 +474,60 @@ class PlayerActivity : BaseActivity() {
             .show()
     }
 
-    private fun showQualityDialog() {
+    private fun showQualityAndAudioDialog() {
         val selector = trackSelector ?: return
-        val options = arrayOf(
-            getString(R.string.quality_auto),
-            getString(R.string.quality_720),
-            getString(R.string.quality_1080),
-            getString(R.string.quality_max)
+        val exo = player ?: return
+
+        val items = mutableListOf(
+            "${getString(R.string.btn_quality)}: ${getString(R.string.quality_auto)}",
+            "${getString(R.string.btn_quality)}: ${getString(R.string.quality_720)}",
+            "${getString(R.string.btn_quality)}: ${getString(R.string.quality_1080)}",
+            "${getString(R.string.btn_quality)}: ${getString(R.string.quality_max)}"
         )
+        val audioGroups = mutableListOf<Pair<Tracks.Group, Int>>()
+        for (group in exo.currentTracks.groups) {
+            if (group.type == C.TRACK_TYPE_AUDIO) {
+                for (i in 0 until group.length) {
+                    if (group.isTrackSupported(i)) {
+                        val fmt = group.getTrackFormat(i)
+                        val lang = fmt.language ?: "Track"
+                        val label = fmt.label ?: lang
+                        val selectedMark = if (group.isTrackSelected(i)) " ✓" else ""
+                        items.add("${getString(R.string.audio_track_label)}: $label$selectedMark")
+                        audioGroups.add(group to i)
+                    }
+                }
+            }
+        }
+
         val keys = arrayOf("AUTO", "720p", "1080p", "MAX")
-        val currentIdx = keys.indexOf(app.prefs.maxQuality).coerceAtLeast(0)
         AlertDialog.Builder(this)
             .setTitle(R.string.btn_quality)
-            .setSingleChoiceItems(options, currentIdx) { dialog, which ->
-                val chosen = keys[which]
-                app.prefs.maxQuality = chosen
-                applyQualityCap(selector, chosen, DeviceUtils.isLowRamModeActive(this, app.prefs))
+            .setItems(items.toTypedArray()) { dialog, which ->
+                if (which < 4) {
+                    val chosen = keys[which]
+                    app.prefs.maxQuality = chosen
+                    applyQualityCap(selector, chosen, DeviceUtils.isLowRamModeActive(this, app.prefs))
+                    Toast.makeText(this, items[which], Toast.LENGTH_SHORT).show()
+                } else {
+                    val (grp, trackIdx) = audioGroups[which - 4]
+                    selector.setParameters(
+                        selector.buildUponParameters()
+                            .setOverrideForType(TrackSelectionOverride(grp.mediaTrackGroup, trackIdx))
+                    )
+                    Toast.makeText(this, items[which], Toast.LENGTH_SHORT).show()
+                }
                 dialog.dismiss()
                 resetHudTimer()
             }
+            .setNegativeButton(R.string.cancel, null)
             .show()
     }
 
     private fun cycleAspectRatio() {
         aspectIndex = (aspectIndex + 1) % aspectModes.size
         binding.playerView.resizeMode = aspectModes[aspectIndex]
-        binding.btnHudAspect.setText(aspectLabelRes[aspectIndex])
+        Toast.makeText(this, aspectLabelRes[aspectIndex], Toast.LENGTH_SHORT).show()
         resetHudTimer()
     }
 
@@ -429,10 +561,12 @@ class PlayerActivity : BaseActivity() {
             if (hudVisible) resetHudTimer()
 
             when (event.keyCode) {
+                KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_SPACE -> {
+                    togglePlayPause(); return true
+                }
                 KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
                     if (!hudVisible && !errorVisible) {
-                        showHud()
-                        binding.btnHudServers.requestFocus()
+                        showHud(focusControls = true)
                         return true
                     }
                 }
@@ -468,7 +602,7 @@ class PlayerActivity : BaseActivity() {
                     showServersDialog(); return true
                 }
                 KeyEvent.KEYCODE_BACK -> {
-                    if (hudVisible) {
+                    if (hudVisible && !isUserPaused) {
                         binding.hudOverlay.visibility = View.GONE
                         return true
                     }

@@ -619,6 +619,6 @@ class TvEasyDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, null
 
     companion object {
         private const val DB_NAME = "tveasy.db"
-        private const val DB_VERSION = 2
+        private const val DB_VERSION = 3
     }
 }

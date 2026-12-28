@@ -206,4 +206,16 @@
     <string name="update_open_settings">Open Settings</string>
     <string name="update_install_now">Install Now</string>
     <string name="update_size_mb">Size: %1$.1f MB</string>
+
+    <!-- Player YouTube-Style Live Controls & Search -->
+    <string name="prev_channel">Previous Channel</string>
+    <string name="next_channel">Next Channel</string>
+    <string name="play_pause">Play / Pause</string>
+    <string name="mute_toggle">Mute / Unmute</string>
+    <string name="audio_track_label">Audio</string>
+    <string name="search_ppv_hint">Search matches, teams, leagues…</string>
+    <string name="search_sweetfox_hint">Search movies or series on SweetFox…</string>
+    <string name="search_btn">Search</string>
+    <string name="ppv_no_search_results">No live events match your search.</string>
+    <string name="sweetfox_no_local_results">No match in trending list — tap Search to search all of SweetFox.</string>
 </resources>

@@ -24,7 +24,7 @@ class ChannelRepository(
     private val network: NetworkModule
 ) {
     private val syncTtlMs = 12L * 60L * 60L * 1000L // 12 hours
-    private val starterVersion = 4
+    private val starterVersion = 5
 
     suspend fun ensureStarterSeeded() = withContext(Dispatchers.IO) {
         if (prefs.starterSeededVersion >= starterVersion && db.hasChannelsForCountry("IR_SAT")) {
@@ -109,8 +109,19 @@ class ChannelRepository(
                         val hostLabel = sourceHostLabel(url)
                         BufferedReader(InputStreamReader(body.byteStream(), Charsets.UTF_8), 16 * 1024).use { reader ->
                             val parsed = M3uParser.parse(reader, sourceName = hostLabel)
+                            // Filter noisy secondary global sources cleanly BEFORE capping/collecting
+                            val preFiltered = when {
+                                source.code.equals(CountryCatalog.CODE_IR_SAT, true) && url.endsWith("/fr.m3u", true) ->
+                                    parsed.filter { entry ->
+                                        val hay = "${entry.tvgId} ${entry.name} ${entry.url}".lowercase()
+                                        hay.contains("persiana") || hay.contains("4kurd") || hay.contains("4music") || hay.contains("iran")
+                                    }
+                                source.code.equals(CountryCatalog.CODE_SPORTS, true) && !url.contains("/categories/sports.m3u", true) ->
+                                    parsed.filter { ChannelCategory.classify(it.groupTitle, it.name) == ChannelCategory.SPORTS }
+                                else -> parsed
+                            }
                             // Cap huge playlists (e.g., US ~3000 entries) mildly to keep 1GB TV snappy
-                            collected.addAll(parsed.take(MAX_ENTRIES_PER_SOURCE))
+                            collected.addAll(preFiltered.take(MAX_ENTRIES_PER_SOURCE))
                             successCount++
                         }
                     } else {
@@ -129,6 +140,7 @@ class ChannelRepository(
         val filtered = when (source.code.uppercase()) {
             CountryCatalog.CODE_IR -> collected.filter { IranChannelClassifier.isNationalIranChannel(it) }
             CountryCatalog.CODE_IR_SAT -> collected.filter { !IranChannelClassifier.isNationalIranChannel(it) }
+            CountryCatalog.CODE_SPORTS -> collected.filter { ChannelCategory.classify(it.groupTitle, it.name) == ChannelCategory.SPORTS }
             else -> collected
         }
 

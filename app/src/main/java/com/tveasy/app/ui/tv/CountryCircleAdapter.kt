@@ -81,6 +81,22 @@ class CountryCircleAdapter(
                 b.chipCount.visibility = View.GONE
             }
             b.root.isSelected = isActive
+            b.root.setOnFocusChangeListener { _, hasFocus ->
+                if (hasFocus) {
+                    b.flagRing.setBackgroundResource(R.drawable.bg_flag_circle_selected)
+                    b.chipLabel.setTextColor(ContextCompat.getColor(b.root.context, R.color.accent_primary))
+                } else {
+                    b.flagRing.setBackgroundResource(
+                        if (isActive) R.drawable.bg_flag_circle_selected else R.drawable.bg_flag_circle
+                    )
+                    b.chipLabel.setTextColor(
+                        ContextCompat.getColor(
+                            b.root.context,
+                            if (isActive) R.color.white else R.color.text_secondary
+                        )
+                    )
+                }
+            }
             b.root.setOnClickListener { onSelect(item) }
         }
     }
@@ -102,6 +118,21 @@ class CountryCircleAdapter(
             b.flagRing.setBackgroundResource(
                 if (isActive) R.drawable.bg_flag_circle_selected else R.drawable.bg_flag_circle
             )
+            b.root.setOnFocusChangeListener { _, hasFocus ->
+                b.flagRing.setBackgroundResource(
+                    if (hasFocus || isActive) R.drawable.bg_flag_circle_selected else R.drawable.bg_flag_circle
+                )
+                b.chipLabel.setTextColor(
+                    ContextCompat.getColor(
+                        b.root.context,
+                        when {
+                            hasFocus -> R.color.accent_primary
+                            isActive -> R.color.white
+                            else -> R.color.text_secondary
+                        }
+                    )
+                )
+            }
             b.root.setOnClickListener { onSelect(item) }
         }
     }

@@ -23,7 +23,7 @@
             android:textSize="18sp"
             android:textStyle="bold" />
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnOpenSweetfox"
             android:layout_width="wrap_content"
             android:layout_height="38dp"
@@ -45,7 +45,7 @@
             android:background="@drawable/bg_circle_button"
             android:contentDescription="@string/edit_url"
             android:src="@drawable/ic_edit"
-            app:tint="@color/text_secondary" />
+            app:tint="@color/focus_icon_tint" />
 
         <ImageButton
             android:id="@+id/btnAddPortal"
@@ -54,7 +54,73 @@
             android:background="@drawable/bg_circle_button"
             android:contentDescription="@string/add_portal"
             android:src="@drawable/ic_add"
-            app:tint="@color/text_primary" />
+            app:tint="@color/focus_icon_tint" />
+    </LinearLayout>
+
+    <!-- Search SweetFox Bar (filters local trending AND launches live SweetFox search!) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:layout_marginTop="10dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_input"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingEnd="6dp">
+
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_marginEnd="8dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_search"
+                app:tint="@color/text_muted" />
+
+            <EditText
+                android:id="@+id/sweetfoxSearchInput"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@color/transparent"
+                android:hint="@string/search_sweetfox_hint"
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:maxLines="1"
+                android:textColor="@color/text_primary"
+                android:textColorHint="@color/text_muted"
+                android:textSize="13sp" />
+
+            <ImageButton
+                android:id="@+id/btnClearSweetfoxSearch"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:background="@drawable/bg_circle_button"
+                android:contentDescription="@string/cancel"
+                android:src="@drawable/ic_close"
+                android:visibility="gone"
+                app:tint="@color/focus_icon_tint" />
+        </LinearLayout>
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnSearchSweetfoxWeb"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:background="@drawable/bg_focusable_button"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:text="@string/search_btn"
+            android:textAllCaps="false"
+            android:textColor="@color/focus_button_text"
+            android:textSize="13sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <ProgressBar
@@ -67,15 +133,32 @@
         android:indeterminateTint="@color/accent_movies"
         android:visibility="invisible" />
 
-    <!-- Trending SweetFox Posters Grid -->
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/sweetfoxGrid"
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginTop="4dp"
-        android:layout_weight="1"
-        android:clipToPadding="false"
-        android:paddingBottom="8dp" />
+        android:layout_weight="1">
+
+        <!-- Trending SweetFox Posters Grid -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/sweetfoxGrid"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingBottom="8dp" />
+
+        <TextView
+            android:id="@+id/moviesEmptyText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:padding="20dp"
+            android:text="@string/sweetfox_no_local_results"
+            android:textColor="@color/text_secondary"
+            android:textSize="14sp"
+            android:visibility="gone" />
+    </FrameLayout>
 
     <!-- Optional Extra Bookmarks Strip (hidden if empty to keep UI calm) -->
     <androidx.recyclerview.widget.RecyclerView

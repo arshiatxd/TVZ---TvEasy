@@ -78,8 +78,10 @@ class ChannelRowAdapter(
 
             binding.focusBar.visibility = if (binding.root.isFocused) View.VISIBLE else View.INVISIBLE
 
-            binding.root.setOnFocusChangeListener { _, hasFocus ->
+            binding.root.setOnFocusChangeListener { v, hasFocus ->
                 binding.focusBar.visibility = if (hasFocus) View.VISIBLE else View.INVISIBLE
+                v.scaleX = if (hasFocus) 1.02f else 1.0f
+                v.scaleY = if (hasFocus) 1.02f else 1.0f
                 if (hasFocus) {
                     onFocused(channel)
                 }

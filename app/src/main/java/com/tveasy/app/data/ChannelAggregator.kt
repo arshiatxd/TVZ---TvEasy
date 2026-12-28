@@ -10,8 +10,39 @@ object ChannelAggregator {
 
     private const val MAX_SERVERS_PER_CHANNEL = 12
     private val ID_SUFFIX_REGEX = Regex("""@[a-z0-9_-]+$""", RegexOption.IGNORE_CASE)
+    private val ID_COUNTRY_TLD_REGEX = Regex("""\.[a-z]{2}$""", RegexOption.IGNORE_CASE)
     private val NON_ALNUM_REGEX = Regex("""[^\p{L}\p{N}]+""")
-    private val QUALITY_TAIL_REGEX = Regex("""\b(2160p|4k|uhd|1080p|fhd|720p|hd|576p|480p|360p|sd)\b$""", RegexOption.IGNORE_CASE)
+    private val QUALITY_TAIL_REGEX = Regex("""\s*(?:\(\s*(?:2160p|4k|uhd|1080p|fhd|720p|hd|576p|480p|360p|sd)\s*\)|\[\s*(?:2160p|4k|uhd|1080p|fhd|720p|hd|576p|480p|360p|sd)\s*\]|\b(?:2160p|4k|uhd|1080p|fhd|720p|hd|576p|480p|360p|sd)\b)\s*$""", RegexOption.IGNORE_CASE)
+    private val COUNTRY_PAREN_REGEX = Regex("""\s*\((?:turkiye|turkey|iran|usa|united states|uk|germany|france)\)\s*$""", RegexOption.IGNORE_CASE)
+
+    private val CANONICAL_ALIASES = mapOf(
+        "iribtv1" to "irib1",
+        "tv1ir" to "irib1",
+        "iribtv2" to "irib2",
+        "tv2ir" to "irib2",
+        "iribtv3" to "irib3",
+        "tv3ir" to "irib3",
+        "iribtv4" to "irib4",
+        "tv4ir" to "irib4",
+        "iribtv5" to "irib5",
+        "iribtv5tehrantv" to "irib5",
+        "tehrantv" to "irib5",
+        "varzeshtv" to "iribvarzesh",
+        "namayeshtv" to "iribnamayesh",
+        "nasim" to "iribnasim",
+        "mostanad" to "iribmostanad",
+        "pooya" to "iribpooya",
+        "pooyatv" to "iribpooya",
+        "iribpooyanahal" to "iribpooya",
+        "trtspor1" to "trtspor",
+        "trtspor2" to "trtsporyildiz",
+        "asporsd" to "aspor",
+        "htsportv" to "htspor",
+        "360tv" to "360",
+        "persianasport" to "persianasportfight",
+        "persianafight" to "persianasportfight",
+        "persianasportfight" to "persianasportfight"
+    )
 
     fun aggregate(
         entries: List<RawM3uEntry>,
@@ -89,16 +120,18 @@ object ChannelAggregator {
         val cleanId = tvgId.orEmpty()
             .trim()
             .replace(ID_SUFFIX_REGEX, "")
+            .replace(ID_COUNTRY_TLD_REGEX, "")
             .lowercase(Locale.ROOT)
-        if (cleanId.isNotBlank()) {
-            return cleanId.replace(NON_ALNUM_REGEX, "")
+        val rawKey = if (cleanId.isNotBlank()) {
+            cleanId.replace(NON_ALNUM_REGEX, "")
+        } else {
+            name.trim()
+                .replace(COUNTRY_PAREN_REGEX, "")
+                .replace(QUALITY_TAIL_REGEX, "")
+                .lowercase(Locale.ROOT)
+                .replace(NON_ALNUM_REGEX, "")
         }
-
-        val cleanName = name.trim()
-            .replace(QUALITY_TAIL_REGEX, "")
-            .lowercase(Locale.ROOT)
-            .replace(NON_ALNUM_REGEX, "")
-        return cleanName
+        return CANONICAL_ALIASES[rawKey] ?: rawKey
     }
 
     fun sortServersForTurkeyIp(servers: List<ServerStream>, countryCode: String): List<ServerStream> {

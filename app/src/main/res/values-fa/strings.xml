@@ -206,4 +206,16 @@
     <string name="update_open_settings">باز کردن تنظیمات</string>
     <string name="update_install_now">نصب اکنون</string>
     <string name="update_size_mb">حجم فایل: %1$.1f مگابایت</string>
+
+    <!-- Player YouTube-Style Live Controls & Search -->
+    <string name="prev_channel">کانال قبلی</string>
+    <string name="next_channel">کانال بعدی</string>
+    <string name="play_pause">پخش / توقف</string>
+    <string name="mute_toggle">قطع / وصل صدا</string>
+    <string name="audio_track_label">صدا</string>
+    <string name="search_ppv_hint">جستجوی مسابقه، تیم یا لیگ…</string>
+    <string name="search_sweetfox_hint">جستجوی فیلم یا سریال در SweetFox…</string>
+    <string name="search_btn">جستجو</string>
+    <string name="ppv_no_search_results">مسابقه‌ای با این عبارت پیدا نشد.</string>
+    <string name="sweetfox_no_local_results">در لیست ترند پیدا نشد — دکمه «جستجو» را بزنید تا کل SweetFox جستجو شود.</string>
 </resources>

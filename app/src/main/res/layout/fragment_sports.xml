@@ -23,7 +23,17 @@
             android:textSize="20sp"
             android:textStyle="bold" />
 
-        <Button
+        <ImageButton
+            android:id="@+id/btnToggleSportsSearch"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/bg_circle_button"
+            android:contentDescription="@string/search_ppv_hint"
+            android:src="@drawable/ic_search"
+            app:tint="@color/focus_icon_tint" />
+
+        <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnOpenPpvSite"
             android:layout_width="wrap_content"
             android:layout_height="38dp"
@@ -45,7 +55,7 @@
             android:background="@drawable/bg_circle_button"
             android:contentDescription="@string/edit_url"
             android:src="@drawable/ic_edit"
-            app:tint="@color/text_secondary" />
+            app:tint="@color/focus_icon_tint" />
 
         <ImageButton
             android:id="@+id/btnRefreshSports"
@@ -54,17 +64,62 @@
             android:background="@drawable/bg_circle_button"
             android:contentDescription="@string/refresh"
             android:src="@drawable/ic_refresh"
-            app:tint="@color/text_primary" />
+            app:tint="@color/focus_icon_tint" />
+    </LinearLayout>
+
+    <!-- Search Bar (filters BOTH PPV.ST live events & Sports TV channels) -->
+    <LinearLayout
+        android:id="@+id/sportsSearchBox"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_input"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingEnd="6dp">
+
+        <ImageView
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:layout_marginEnd="8dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_search"
+            app:tint="@color/text_muted" />
+
+        <EditText
+            android:id="@+id/sportsSearchInput"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@color/transparent"
+            android:hint="@string/search_ppv_hint"
+            android:imeOptions="actionSearch"
+            android:inputType="text"
+            android:maxLines="1"
+            android:textColor="@color/text_primary"
+            android:textColorHint="@color/text_muted"
+            android:textSize="13sp" />
+
+        <ImageButton
+            android:id="@+id/btnClearSportsSearch"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="@drawable/bg_circle_button"
+            android:contentDescription="@string/cancel"
+            android:src="@drawable/ic_close"
+            android:visibility="gone"
+            app:tint="@color/focus_icon_tint" />
     </LinearLayout>
 
     <!-- Simple 2-Tab Segmented Switch: PPV.ST Live Events vs Sports TV Channels -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="44dp"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="10dp"
         android:orientation="horizontal">
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/tabPpvEvents"
             android:layout_width="0dp"
             android:layout_height="match_parent"
@@ -73,11 +128,11 @@
             android:background="@drawable/bg_focusable_chip"
             android:text="@string/ppv_tab_events"
             android:textAllCaps="false"
-            android:textColor="@color/text_primary"
+            android:textColor="@color/focus_button_text"
             android:textSize="13sp"
             android:textStyle="bold" />
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/tabSportsChannels"
             android:layout_width="0dp"
             android:layout_height="match_parent"
@@ -85,7 +140,7 @@
             android:background="@drawable/bg_focusable_chip"
             android:text="@string/ppv_tab_channels"
             android:textAllCaps="false"
-            android:textColor="@color/text_primary"
+            android:textColor="@color/focus_button_text"
             android:textSize="13sp"
             android:textStyle="bold" />
     </LinearLayout>

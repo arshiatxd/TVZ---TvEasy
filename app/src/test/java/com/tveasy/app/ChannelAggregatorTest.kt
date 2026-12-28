@@ -78,4 +78,26 @@ class ChannelAggregatorTest {
         assertTrue(channels[0].isFavorite)
         assertEquals(1, channels[0].lastWorkingServerIndex)
     }
+
+    @Test
+    fun mergesAcrossSourcesStrippingCountryTldAndAliases() {
+        val trEntries = listOf(
+            RawM3uEntry(tvgId = "TRT1.tr@HD", name = "TRT 1", url = "https://a.example/trt1.m3u8", sourceName = "iptv-org"),
+            RawM3uEntry(tvgId = "", name = "TRT 1 (1080p)", url = "https://b.example/trt1.m3u8", sourceName = "streams"),
+            RawM3uEntry(tvgId = "", name = "TRT 1 (Turkiye)", url = "https://c.example/trt1.m3u8", sourceName = "Free-TV")
+        )
+        val trChannels = ChannelAggregator.aggregate(trEntries, countryCode = "TR")
+        assertEquals(1, trChannels.size)
+        assertEquals(3, trChannels[0].servers.size)
+
+        val irEntries = listOf(
+            RawM3uEntry(tvgId = "IRIB1.ir@SD", name = "IRIB 1", url = "https://a.example/irib1.m3u8"),
+            RawM3uEntry(tvgId = "", name = "IRIB TV1", url = "https://b.example/irib1.m3u8"),
+            RawM3uEntry(tvgId = "VarzeshTV.ir@SD", name = "Varzesh TV", url = "https://a.example/v.m3u8"),
+            RawM3uEntry(tvgId = "", name = "IRIB Varzesh", url = "https://b.example/v.m3u8")
+        )
+        val irChannels = ChannelAggregator.aggregate(irEntries, countryCode = "IR")
+        assertEquals(2, irChannels.size)
+        assertTrue(irChannels.all { it.servers.size == 2 })
+    }
 }

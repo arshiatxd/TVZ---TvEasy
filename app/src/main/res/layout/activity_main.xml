@@ -39,7 +39,7 @@
             android:background="@drawable/bg_circle_button"
             android:contentDescription="@string/nav_tv"
             android:src="@drawable/ic_nav_tv"
-            app:tint="@color/accent_primary" />
+            app:tint="@color/focus_icon_tint" />
 
         <ImageButton
             android:id="@+id/railSports"
@@ -49,7 +49,7 @@
             android:background="@drawable/bg_circle_button"
             android:contentDescription="@string/nav_sports"
             android:src="@drawable/ic_nav_sports"
-            app:tint="@color/accent_sports" />
+            app:tint="@color/focus_icon_tint" />
 
         <ImageButton
             android:id="@+id/railMovies"
@@ -59,7 +59,7 @@
             android:background="@drawable/bg_circle_button"
             android:contentDescription="@string/nav_movies"
             android:src="@drawable/ic_nav_movies"
-            app:tint="@color/accent_movies" />
+            app:tint="@color/focus_icon_tint" />
 
         <View
             android:layout_width="match_parent"
@@ -73,7 +73,7 @@
             android:background="@drawable/bg_circle_button"
             android:contentDescription="@string/nav_settings"
             android:src="@drawable/ic_nav_settings"
-            app:tint="@color/text_secondary" />
+            app:tint="@color/focus_icon_tint" />
     </LinearLayout>
 
     <!-- Main Content Column -->

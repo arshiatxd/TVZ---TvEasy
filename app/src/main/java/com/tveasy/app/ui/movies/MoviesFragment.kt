@@ -3,9 +3,12 @@ package com.tveasy.app.ui.movies
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Toast
@@ -35,6 +38,9 @@ class MoviesFragment : Fragment() {
     private lateinit var sweetFoxAdapter: SweetFoxAdapter
     private lateinit var bookmarkAdapter: BookmarkAdapter
 
+    private var allItems: List<SweetFoxItem> = emptyList()
+    private var currentQuery: String = ""
+
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentMoviesBinding.inflate(inflater, container, false)
         return binding.root
@@ -49,6 +55,30 @@ class MoviesFragment : Fragment() {
         }
         binding.btnEditSweetfox.setOnClickListener { showEditSweetfoxDialog() }
         binding.btnAddPortal.setOnClickListener { showAddBookmarkDialog() }
+
+        binding.btnSearchSweetfoxWeb.setOnClickListener {
+            launchSweetFoxSearch()
+        }
+        binding.btnClearSweetfoxSearch.setOnClickListener {
+            binding.sweetfoxSearchInput.setText("")
+        }
+        binding.sweetfoxSearchInput.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                launchSweetFoxSearch()
+                true
+            } else {
+                false
+            }
+        }
+        binding.sweetfoxSearchInput.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                currentQuery = s?.toString().orEmpty().trim()
+                binding.btnClearSweetfoxSearch.visibility = if (currentQuery.isNotEmpty()) View.VISIBLE else View.GONE
+                applyLocalFilter()
+            }
+        })
 
         val isTv = DeviceUtils.isTv(requireContext())
         val isLandscape = resources.configuration.screenWidthDp > resources.configuration.screenHeightDp
@@ -82,6 +112,35 @@ class MoviesFragment : Fragment() {
         _binding = null
     }
 
+    private fun launchSweetFoxSearch() {
+        val base = app.prefs.sweetfoxUrl.trimEnd('/')
+        val q = binding.sweetfoxSearchInput.text?.toString().orEmpty().trim()
+        val url = if (q.isNotBlank()) "$base/search/${Uri.encode(q)}" else base
+        val title = if (q.isNotBlank()) "SweetFox: $q" else getString(R.string.sweetfox_title)
+        openPortal(title, url)
+    }
+
+    private fun applyLocalFilter() {
+        if (_binding == null) return
+        val q = currentQuery.lowercase()
+        val filtered = if (q.isBlank()) {
+            allItems
+        } else {
+            allItems.filter {
+                it.title.lowercase().contains(q) ||
+                    it.type.lowercase().contains(q) ||
+                    it.year.contains(q)
+            }
+        }
+        sweetFoxAdapter.submit(filtered)
+        binding.moviesEmptyText.visibility =
+            if (filtered.isEmpty() && currentQuery.isNotBlank() && binding.moviesProgress.visibility != View.VISIBLE) {
+                View.VISIBLE
+            } else {
+                View.GONE
+            }
+    }
+
     private fun loadSweetFoxCatalog() {
         viewLifecycleOwner.lifecycleScope.launch {
             _binding?.moviesProgress?.visibility = View.VISIBLE
@@ -89,7 +148,8 @@ class MoviesFragment : Fragment() {
             if (_binding == null) return@launch
             binding.moviesProgress.visibility = View.INVISIBLE
             res.onSuccess { list ->
-                sweetFoxAdapter.submit(list)
+                allItems = list
+                applyLocalFilter()
             }
         }
     }

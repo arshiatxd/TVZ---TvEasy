@@ -1,4 +1,4 @@
-# TvEasy (`v0.2`)
+# TvEasy (`v0.3`)
 
 **English** | [فارسی (Persian)](README.fa.md) | [Changelog / Patch Notes](CHANGELOG.md)
 
@@ -29,9 +29,9 @@ Lightweight, ad-free native Android TV & Android Phone IPTV/streaming app built 
 
 ## Download & Publishing Releases (Auto-Updater)
 
-When publishing a new GitHub Release (e.g. tag `v0.2`), attach both release APKs:
-- `releases/android-tv/TvEasy-TV-v0.2.apk` → **Android TV**
-- `releases/android-phone/TvEasy-Phone-v0.2.apk` → **Android Phone**
+When publishing a new GitHub Release (e.g. tag `v0.3`), attach both release APKs:
+- `releases/android-tv/TvEasy-TV-v0.3.apk` → **Android TV**
+- `releases/android-phone/TvEasy-Phone-v0.3.apk` → **Android Phone**
 
 Keep the **same signing keystore** across releases so updates install seamlessly in-place without clearing favorites or settings.
 
@@ -44,14 +44,14 @@ Requires **JDK 21** and Android SDK Platform **35** / Build Tools **35.0.0** (`m
 ```
 
 Release APK outputs:
-- `app/build/outputs/apk/tv/release/app-tv-release.apk` → copied to `releases/android-tv/TvEasy-TV-v0.2.apk`
-- `app/build/outputs/apk/phone/release/app-phone-release.apk` → copied to `releases/android-phone/TvEasy-Phone-v0.2.apk`
+- `app/build/outputs/apk/tv/release/app-tv-release.apk` → copied to `releases/android-tv/TvEasy-TV-v0.3.apk`
+- `app/build/outputs/apk/phone/release/app-phone-release.apk` → copied to `releases/android-phone/TvEasy-Phone-v0.3.apk`
 
 ## Target Device Install (TELENOVA TTX-V033 / Android TV)
 
-- **USB:** Copy `TvEasy-TV-v0.2.apk` to a USB drive, open with TV File Manager, and install.
+- **USB:** Copy `TvEasy-TV-v0.3.apk` to a USB drive, open with TV File Manager, and install.
 - **ADB:**
   ```powershell
   adb connect <TV_IP>:5555
-  adb install -r releases/android-tv/TvEasy-TV-v0.2.apk
+  adb install -r releases/android-tv/TvEasy-TV-v0.3.apk
   ```
