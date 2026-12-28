@@ -1,14 +1,19 @@
 package com.tveasy.app.update
 
+import android.app.Dialog
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.view.LayoutInflater
+import android.view.ViewGroup
+import android.view.WindowManager
+import android.widget.Button
 import android.widget.CheckBox
-import android.widget.LinearLayout
 import android.widget.ProgressBar
-import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
@@ -31,47 +36,33 @@ object UpdateDialogController {
         app: TvEasyApp,
         info: ReleaseInfo
     ) {
-        val sizeMb = info.asset.sizeBytes / (1024.0 * 1024.0)
+        val view = LayoutInflater.from(context).inflate(R.layout.dialog_update_glass, null, false)
+        val titleView = view.findViewById<TextView>(R.id.updateTitle)
+        val versionBadge = view.findViewById<TextView>(R.id.updateVersionBadge)
+        val sizeView = view.findViewById<TextView>(R.id.updateSizeText)
+        val notesView = view.findViewById<TextView>(R.id.updateNotesText)
+        val dontShowCheckBox = view.findViewById<CheckBox>(R.id.checkDontShowAgain)
+        val btnLater = view.findViewById<Button>(R.id.btnUpdateLater)
+        val btnAction = view.findViewById<Button>(R.id.btnUpdateAction)
+
+        val readyApk = app.updater.getReadyDownloadedApk(info)
+        val sizeMb = (readyApk?.length() ?: info.asset.sizeBytes) / (1024.0 * 1024.0)
         val previewNotes = info.notes
             .lineSequence()
-            .take(10)
+            .take(14)
             .joinToString("\n")
-            .take(600)
+            .take(900)
+            .ifBlank { info.asset.name }
 
-        val message = buildString {
-            if (sizeMb > 0.05) {
-                append(context.getString(R.string.update_size_mb, sizeMb))
-                append("\n\n")
-            }
-            if (previewNotes.isNotBlank()) {
-                append(previewNotes)
-            }
-        }.ifBlank { info.asset.name }
-
-        val container = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(48, 24, 48, 8)
+        titleView.text = context.getString(R.string.update_available_title, info.tagName)
+        versionBadge.text = info.tagName
+        sizeView.text = when {
+            readyApk != null && sizeMb > 0.05 -> context.getString(R.string.update_ready_cached, sizeMb)
+            sizeMb > 0.05 -> context.getString(R.string.update_size_mb, sizeMb)
+            else -> info.asset.name
         }
-        val scrollView = ScrollView(context).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                1f
-            )
-        }
-        val msgView = TextView(context).apply {
-            text = message
-            textSize = 14f
-        }
-        scrollView.addView(msgView)
-        val dontShowCheckBox = CheckBox(context).apply {
-            text = context.getString(R.string.update_dont_show_again)
-            isChecked = false
-            isFocusable = true
-            setPadding(8, 20, 8, 8)
-        }
-        container.addView(scrollView)
-        container.addView(dontShowCheckBox)
+        notesView.text = previewNotes
+        btnAction.setText(if (readyApk != null) R.string.update_install_only else R.string.update_download_install)
 
         val saveDismissPref = {
             if (dontShowCheckBox.isChecked) {
@@ -79,19 +70,28 @@ object UpdateDialogController {
             }
         }
 
-        AlertDialog.Builder(context)
-            .setTitle(context.getString(R.string.update_available_title, info.tagName))
-            .setView(container)
-            .setPositiveButton(R.string.update_download_install) { _, _ ->
+        val dialog = AlertDialog.Builder(context, R.style.ThemeOverlay_TvEasy_GlassDialog)
+            .setView(view)
+            .setOnCancelListener { saveDismissPref() }
+            .create()
+
+        applyGlassWindow(dialog, context)
+
+        btnLater.setOnClickListener {
+            saveDismissPref()
+            dialog.dismiss()
+        }
+        btnAction.setOnClickListener {
+            dialog.dismiss()
+            if (readyApk != null) {
+                launchInstallerWithPermissionCheck(context, readyApk)
+            } else {
                 startDownloadWithProgress(context, scope, app, info)
             }
-            .setNegativeButton(R.string.update_later) { _, _ ->
-                saveDismissPref()
-            }
-            .setOnCancelListener {
-                saveDismissPref()
-            }
-            .show()
+        }
+
+        dialog.show()
+        btnAction.post { btnAction.requestFocus() }
     }
 
     private fun startDownloadWithProgress(
@@ -100,34 +100,33 @@ object UpdateDialogController {
         app: TvEasyApp,
         info: ReleaseInfo
     ) {
-        val container = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(48, 32, 48, 24)
-        }
-        val statusText = TextView(context).apply {
-            text = context.getString(R.string.update_downloading, 0, "0 MB", formatMb(info.asset.sizeBytes))
-            textSize = 14f
-        }
-        val progressBar = ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
-            isIndeterminate = false
-            max = 100
-            progress = 0
-            setPadding(0, 16, 0, 0)
-        }
-        container.addView(statusText)
-        container.addView(progressBar)
+        val view = LayoutInflater.from(context).inflate(R.layout.dialog_update_progress_glass, null, false)
+        val titleView = view.findViewById<TextView>(R.id.updateProgressTitle)
+        val statusText = view.findViewById<TextView>(R.id.updateProgressStatus)
+        val progressBar = view.findViewById<ProgressBar>(R.id.updateProgressBar)
+        val btnCancel = view.findViewById<Button>(R.id.btnCancelDownload)
+
+        titleView.text = info.tagName
+        statusText.text = context.getString(R.string.update_downloading, 0, "0 MB", formatMb(info.asset.sizeBytes))
+        progressBar.max = 100
+        progressBar.progress = 0
 
         var downloadJob: Job? = null
-        val dialog = AlertDialog.Builder(context)
-            .setTitle(info.tagName)
-            .setView(container)
+        val dialog = AlertDialog.Builder(context, R.style.ThemeOverlay_TvEasy_GlassDialog)
+            .setView(view)
             .setCancelable(false)
-            .setNegativeButton(R.string.cancel) { _, _ -> downloadJob?.cancel() }
             .create()
+
+        applyGlassWindow(dialog, context)
+
+        btnCancel.setOnClickListener {
+            downloadJob?.cancel()
+            dialog.dismiss()
+        }
         dialog.show()
 
         downloadJob = scope.launch {
-            val res = app.updater.downloadApk(info.asset.downloadUrl) { downloaded, total ->
+            val res = app.updater.downloadApk(info.asset.downloadUrl, info.tagName) { downloaded, total ->
                 val effectiveTotal = if (total > 0L) total else info.asset.sizeBytes
                 val pct = if (effectiveTotal > 0L) {
                     ((downloaded * 100L) / effectiveTotal).toInt().coerceIn(0, 100)
@@ -159,11 +158,25 @@ object UpdateDialogController {
         }
     }
 
+    private fun applyGlassWindow(dialog: Dialog, context: Context) {
+        val window = dialog.window ?: return
+        window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        val marginPx = (20 * context.resources.displayMetrics.density).toInt()
+        window.decorView.setPadding(marginPx, marginPx, marginPx, marginPx)
+        window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+            val attrs = window.attributes
+            attrs.blurBehindRadius = 32
+            window.attributes = attrs
+        }
+    }
+
     private fun launchInstallerWithPermissionCheck(context: Context, apkFile: File) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             !context.packageManager.canRequestPackageInstalls()
         ) {
-            AlertDialog.Builder(context)
+            AlertDialog.Builder(context, R.style.ThemeOverlay_TvEasy_GlassDialog)
                 .setTitle(R.string.update_permission_title)
                 .setMessage(R.string.update_permission_msg)
                 .setPositiveButton(R.string.update_open_settings) { _, _ ->

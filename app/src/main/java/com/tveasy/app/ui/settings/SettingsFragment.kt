@@ -27,6 +27,7 @@ import com.tveasy.app.databinding.FragmentSettingsBinding
 import com.tveasy.app.model.ChannelCategory
 import com.tveasy.app.update.UpdateDialogController
 import com.tveasy.app.util.DeviceUtils
+import com.tveasy.app.util.ThemeHelper
 import kotlinx.coroutines.launch
 
 class SettingsFragment : Fragment() {
@@ -89,6 +90,12 @@ class SettingsFragment : Fragment() {
         }
         binding.rowLowRam.text = "${getString(R.string.settings_low_ram)}: $lowRamText"
 
+        val themeLabel = when (prefs.themeMode) {
+            PrefsManager.AppThemeMode.DARK -> getString(R.string.theme_dark)
+            PrefsManager.AppThemeMode.LIGHT -> getString(R.string.theme_light)
+            PrefsManager.AppThemeMode.SYSTEM -> getString(R.string.theme_system)
+        }
+        binding.rowTheme.text = "${getString(R.string.settings_theme)}: $themeLabel"
         val langName = if (prefs.language == "en") getString(R.string.lang_en) else getString(R.string.lang_fa)
         binding.rowLanguage.text = "${getString(R.string.settings_language)}: $langName"
 
@@ -149,6 +156,7 @@ class SettingsFragment : Fragment() {
         binding.rowMaxQuality.setOnClickListener { showMaxQualityDialog() }
         binding.rowLowRam.setOnClickListener { showLowRamDialog() }
         binding.rowClearCache.setOnClickListener { clearCache() }
+        binding.rowTheme.setOnClickListener { showThemeDialog() }
         binding.rowLanguage.setOnClickListener { showLanguageDialog() }
         binding.rowCheckUpdate.setOnClickListener { checkForUpdatesManually() }
     }
@@ -412,6 +420,33 @@ class SettingsFragment : Fragment() {
                 app.prefs.lowRamMode = values[which]
                 refreshLabels()
                 dialog.dismiss()
+            }
+            .show()
+    }
+
+    private fun showThemeDialog() {
+        val values = arrayOf(
+            PrefsManager.AppThemeMode.DARK,
+            PrefsManager.AppThemeMode.LIGHT,
+            PrefsManager.AppThemeMode.SYSTEM
+        )
+        val labels = arrayOf(
+            getString(R.string.theme_dark),
+            getString(R.string.theme_light),
+            getString(R.string.theme_system)
+        )
+        val currentIdx = values.indexOf(app.prefs.themeMode).coerceAtLeast(0)
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.settings_theme)
+            .setSingleChoiceItems(labels, currentIdx) { dialog, which ->
+                val chosen = values[which]
+                if (chosen != app.prefs.themeMode) {
+                    app.prefs.themeMode = chosen
+                    dialog.dismiss()
+                    ThemeHelper.apply(chosen)
+                } else {
+                    dialog.dismiss()
+                }
             }
             .show()
     }

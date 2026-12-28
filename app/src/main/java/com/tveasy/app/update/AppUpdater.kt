@@ -63,14 +63,25 @@ class AppUpdater(
         return elapsed >= CHECK_INTERVAL_MS
     }
 
+    fun getReadyDownloadedApk(info: ReleaseInfo): File? {
+        if (prefs.downloadedUpdateTag != info.tagName) return null
+        val file = apkFileForTag(context, info.tagName)
+        if (!file.exists()) return null
+        val length = file.length()
+        if (length <= MIN_VALID_APK_BYTES) return null
+        if (info.asset.sizeBytes > 0L && length != info.asset.sizeBytes) return null
+        return file
+    }
+
     suspend fun downloadApk(
         url: String,
+        tagName: String,
         onProgress: (downloadedBytes: Long, totalBytes: Long) -> Unit
     ): Result<File> = withContext(Dispatchers.IO) {
         try {
             val updatesDir = File(context.cacheDir, UPDATES_DIR_NAME).apply { mkdirs() }
-            val tempFile = File(updatesDir, "tveasy-update.apk.part")
-            val finalFile = File(updatesDir, "tveasy-update.apk")
+            val tempFile = File(updatesDir, "tveasy-update-${sanitizeTag(tagName)}.apk.part")
+            val finalFile = apkFileForTag(context, tagName)
             if (tempFile.exists()) tempFile.delete()
             if (finalFile.exists()) finalFile.delete()
 
@@ -111,6 +122,16 @@ class AppUpdater(
                 tempFile.copyTo(finalFile, overwrite = true)
                 tempFile.delete()
             }
+
+            // Delete any older cached APK or leftover .part files
+            updatesDir.listFiles()?.forEach { file ->
+                if (file.absolutePath != finalFile.absolutePath) {
+                    file.delete()
+                }
+            }
+
+            prefs.downloadedUpdateTag = tagName
+            prefs.downloadedUpdateSize = finalFile.length()
             Result.success(finalFile)
         } catch (t: Throwable) {
             Result.failure(t)
@@ -122,12 +143,38 @@ class AppUpdater(
             "https://api.github.com/repos/arshiatxd/TVZ---TvEasy/releases/latest"
         private const val UPDATES_DIR_NAME = "updates"
         private const val CHECK_INTERVAL_MS = 6L * 60L * 60L * 1000L // 6 hours
+        private const val MIN_VALID_APK_BYTES = 100_000L
 
-        fun cleanupOldUpdates(context: Context) {
+        fun sanitizeTag(tag: String): String {
+            return tag.trim().replace(Regex("[^a-zA-Z0-9._-]"), "_").ifBlank { "latest" }
+        }
+
+        fun apkFileForTag(context: Context, tag: String): File {
+            val dir = File(context.cacheDir, UPDATES_DIR_NAME)
+            return File(dir, "tveasy-update-${sanitizeTag(tag)}.apk")
+        }
+
+        fun shouldCleanupCachedUpdate(downloadedTag: String, currentVersion: String): Boolean {
+            if (downloadedTag.isBlank()) return true
+            return !isNewerVersion(downloadedTag, currentVersion)
+        }
+
+        fun cleanupInstalledUpdates(context: Context, prefs: PrefsManager, currentVersion: String) {
             try {
                 val dir = File(context.cacheDir, UPDATES_DIR_NAME)
-                if (dir.exists()) {
+                if (!dir.exists()) return
+                val downloadedTag = prefs.downloadedUpdateTag
+                if (shouldCleanupCachedUpdate(downloadedTag, currentVersion)) {
                     dir.listFiles()?.forEach { it.delete() }
+                    prefs.downloadedUpdateTag = ""
+                    prefs.downloadedUpdateSize = 0L
+                } else {
+                    val keepFile = apkFileForTag(context, downloadedTag)
+                    dir.listFiles()?.forEach { file ->
+                        if (file.name.endsWith(".part") || file.absolutePath != keepFile.absolutePath) {
+                            file.delete()
+                        }
+                    }
                 }
             } catch (_: Exception) {
                 // Safe cleanup

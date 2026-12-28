@@ -38,7 +38,7 @@
         <ProgressBar
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:indeterminateTint="#00E5B8" />
+            android:indeterminateTint="@color/accent_primary" />
 
         <TextView
             android:id="@+id/loadingText"
@@ -154,7 +154,7 @@
                 android:contentDescription="@string/go_back"
                 android:nextFocusDown="@+id/btnPlayPause"
                 android:src="@drawable/ic_back"
-                app:tint="@color/focus_icon_tint" />
+                app:tint="@color/player_icon_tint" />
 
             <ImageView
                 android:id="@+id/hudFlag"
@@ -184,7 +184,7 @@
                 android:paddingTop="4dp"
                 android:paddingEnd="10dp"
                 android:paddingBottom="4dp"
-                android:textColor="#00E5B8"
+                android:textColor="@color/accent_primary"
                 android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -229,7 +229,7 @@
                     android:nextFocusRight="@+id/btnPlayPause"
                     android:nextFocusUp="@+id/btnBackHud"
                     android:src="@drawable/ic_skip_previous"
-                    app:tint="@color/focus_icon_tint" />
+                    app:tint="@color/player_icon_tint" />
 
                 <ImageButton
                     android:id="@+id/btnPlayPause"
@@ -242,7 +242,7 @@
                     android:nextFocusRight="@+id/btnNextChannel"
                     android:nextFocusUp="@+id/btnBackHud"
                     android:src="@drawable/ic_pause"
-                    app:tint="@color/focus_icon_tint" />
+                    app:tint="@color/player_icon_tint" />
 
                 <ImageButton
                     android:id="@+id/btnNextChannel"
@@ -255,7 +255,7 @@
                     android:nextFocusRight="@+id/btnMute"
                     android:nextFocusUp="@+id/btnBackHud"
                     android:src="@drawable/ic_skip_next"
-                    app:tint="@color/focus_icon_tint" />
+                    app:tint="@color/player_icon_tint" />
 
                 <ImageButton
                     android:id="@+id/btnMute"
@@ -268,7 +268,7 @@
                     android:nextFocusRight="@+id/btnHudServers"
                     android:nextFocusUp="@+id/btnBackHud"
                     android:src="@drawable/ic_volume_up"
-                    app:tint="@color/focus_icon_tint" />
+                    app:tint="@color/player_icon_tint" />
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -312,7 +312,7 @@
                     android:paddingEnd="12dp"
                     android:text="@string/btn_servers"
                     android:textAllCaps="false"
-                    android:textColor="@color/focus_button_text"
+                    android:textColor="@color/white"
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
@@ -327,7 +327,7 @@
                     android:nextFocusRight="@+id/btnHudAspect"
                     android:nextFocusUp="@+id/btnBackHud"
                     android:src="@drawable/ic_settings_gear"
-                    app:tint="@color/focus_icon_tint" />
+                    app:tint="@color/player_icon_tint" />
 
                 <ImageButton
                     android:id="@+id/btnHudAspect"
@@ -340,7 +340,7 @@
                     android:nextFocusRight="@+id/btnHudPip"
                     android:nextFocusUp="@+id/btnBackHud"
                     android:src="@drawable/ic_aspect"
-                    app:tint="@color/focus_icon_tint" />
+                    app:tint="@color/player_icon_tint" />
 
                 <ImageButton
                     android:id="@+id/btnHudPip"
@@ -354,7 +354,7 @@
                     android:nextFocusUp="@+id/btnBackHud"
                     android:src="@drawable/ic_pip"
                     android:visibility="gone"
-                    app:tint="@color/focus_icon_tint" />
+                    app:tint="@color/player_icon_tint" />
 
                 <ImageButton
                     android:id="@+id/btnHudExternal"
@@ -367,7 +367,7 @@
                     android:nextFocusRight="@+id/btnHudFav"
                     android:nextFocusUp="@+id/btnBackHud"
                     android:src="@drawable/ic_external_player"
-                    app:tint="@color/focus_icon_tint" />
+                    app:tint="@color/player_icon_tint" />
 
                 <ImageButton
                     android:id="@+id/btnHudFav"
@@ -392,7 +392,7 @@
                     android:nextFocusRight="@+id/btnPrevChannel"
                     android:nextFocusUp="@+id/btnBackHud"
                     android:src="@drawable/ic_refresh"
-                    app:tint="@color/focus_icon_tint" />
+                    app:tint="@color/player_icon_tint" />
             </LinearLayout>
         </LinearLayout>
     </FrameLayout>

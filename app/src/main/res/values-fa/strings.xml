@@ -236,4 +236,12 @@
     <string name="season_number">فصل %1$d</string>
     <string name="episodes_count">%1$d قسمت</string>
     <string name="episode_number">قسمت %1$d</string>
+
+    <!-- v0.4.1: Light/Dark Theme & Seamless Update -->
+    <string name="settings_theme">ظاهر برنامه</string>
+    <string name="theme_dark">تیره</string>
+    <string name="theme_light">روشن</string>
+    <string name="theme_system">مطابق سیستم</string>
+    <string name="update_install_only">نصب</string>
+    <string name="update_ready_cached">دانلود شده و آماده نصب (%1$.1f مگابایت)</string>
 </resources>

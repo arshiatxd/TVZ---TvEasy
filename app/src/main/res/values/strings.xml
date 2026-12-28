@@ -236,4 +236,12 @@
     <string name="season_number">Season %1$d</string>
     <string name="episodes_count">%1$d episodes</string>
     <string name="episode_number">Episode %1$d</string>
+
+    <!-- v0.4.1: Light/Dark Theme & Seamless Update -->
+    <string name="settings_theme">Appearance</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_system">System</string>
+    <string name="update_install_only">Install</string>
+    <string name="update_ready_cached">Downloaded and ready to install (%1$.1f MB)</string>
 </resources>

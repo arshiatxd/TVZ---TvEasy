@@ -37,12 +37,26 @@ class PrefsManager(context: Context) {
         }
     }
 
+    enum class AppThemeMode(val value: String) {
+        DARK("DARK"),
+        LIGHT("LIGHT"),
+        SYSTEM("SYSTEM");
+
+        companion object {
+            fun from(raw: String?): AppThemeMode = entries.firstOrNull { it.value == raw } ?: DARK
+        }
+    }
+
     private val prefs: SharedPreferences =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     var language: String
         get() = prefs.getString(KEY_LANGUAGE, "fa") ?: "fa"
         set(value) = prefs.edit().putString(KEY_LANGUAGE, value).apply()
+
+    var themeMode: AppThemeMode
+        get() = AppThemeMode.from(prefs.getString(KEY_THEME_MODE, AppThemeMode.DARK.value))
+        set(value) = prefs.edit().putString(KEY_THEME_MODE, value.value).apply()
 
     var dohEnabled: Boolean
         get() = prefs.getBoolean(KEY_DOH_ENABLED, true)
@@ -119,6 +133,14 @@ class PrefsManager(context: Context) {
         get() = prefs.getString(KEY_DISMISSED_UPDATE_TAG, "") ?: ""
         set(value) = prefs.edit().putString(KEY_DISMISSED_UPDATE_TAG, value).apply()
 
+    var downloadedUpdateTag: String
+        get() = prefs.getString(KEY_DOWNLOADED_UPDATE_TAG, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_DOWNLOADED_UPDATE_TAG, value).apply()
+
+    var downloadedUpdateSize: Long
+        get() = prefs.getLong(KEY_DOWNLOADED_UPDATE_SIZE, 0L)
+        set(value) = prefs.edit().putLong(KEY_DOWNLOADED_UPDATE_SIZE, value).apply()
+
     fun resetPortalUrls() {
         sweetfoxUrl = DEFAULT_SWEETFOX_URL
         ppvUrl = DEFAULT_PPV_URL
@@ -142,6 +164,7 @@ class PrefsManager(context: Context) {
             "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36"
 
         private const val KEY_LANGUAGE = "language"
+        private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_DOH_ENABLED = "doh_enabled"
         private const val KEY_WEB_DOH_PROXY = "web_doh_proxy_enabled"
         private const val KEY_PLAYER_ENGINE = "player_engine"
@@ -159,5 +182,7 @@ class PrefsManager(context: Context) {
         private const val KEY_LAST_COUNTRY = "last_country"
         private const val KEY_LAST_UPDATE_CHECK = "last_update_check_at"
         private const val KEY_DISMISSED_UPDATE_TAG = "dismissed_update_tag"
+        private const val KEY_DOWNLOADED_UPDATE_TAG = "downloaded_update_tag"
+        private const val KEY_DOWNLOADED_UPDATE_SIZE = "downloaded_update_size"
     }
 }

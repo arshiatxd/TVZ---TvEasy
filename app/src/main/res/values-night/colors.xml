@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Refined Obsidian-Slate & Sapphire Dark Mode palette (zero neon) -->
+    <color name="bg_primary">#0B0E14</color>
+    <color name="bg_surface">#131720</color>
+    <color name="bg_card">#1A1F2B</color>
+    <color name="bg_card_focused">#252C3D</color>
+    <color name="bg_card_selected">#1F2736</color>
+    <color name="bg_chip">#1A1F2B</color>
+    <color name="bg_pill_subtle">#262D3E</color>
+    <color name="bg_overlay">#CC0B0E14</color>
+
+    <color name="accent_primary">#3B82F6</color>
+    <color name="accent_primary_pressed">#2563EB</color>
+    <color name="accent_primary_dim">#263B82F6</color>
+    <color name="accent_primary_surface">#1A2B48</color>
+    <color name="accent_secondary">#6366F1</color>
+
+    <color name="accent_sports">#10B981</color>
+    <color name="accent_sports_bg">#122620</color>
+    <color name="accent_sports_border">#245243</color>
+
+    <color name="accent_movies">#D97706</color>
+    <color name="accent_movies_bg">#261D12</color>
+    <color name="accent_movies_border">#543B1B</color>
+
+    <color name="text_primary">#F1F5F9</color>
+    <color name="text_secondary">#94A3B8</color>
+    <color name="text_muted">#64748B</color>
+    <color name="text_on_accent">#FFFFFF</color>
+
+    <color name="border_subtle">#242B3A</color>
+    <color name="border_strong">#3B455B</color>
+    <color name="focus_ring_outer">#FFFFFF</color>
+    <color name="focus_ring_white">#FFFFFF</color>
+
+    <color name="danger">#EF4444</color>
+    <color name="warning">#F59E0B</color>
+    <color name="success">#22C55E</color>
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
+    <color name="transparent">#00000000</color>
+
+    <!-- iOS Frosted Glass Dialog Tokens (Dark) -->
+    <color name="glass_bg_start">#E8202736</color>
+    <color name="glass_bg_end">#DC131824</color>
+    <color name="glass_border_light">#59FFFFFF</color>
+    <color name="glass_btn_bg">#24FFFFFF</color>
+    <color name="glass_btn_bg_pressed">#38FFFFFF</color>
+    <color name="glass_text_primary">#F8FAFC</color>
+    <color name="glass_text_secondary">#CBD5E1</color>
+</resources>

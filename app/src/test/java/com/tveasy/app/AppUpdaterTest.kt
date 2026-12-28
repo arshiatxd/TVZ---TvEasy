@@ -15,6 +15,7 @@ class AppUpdaterTest {
     fun comparesSemanticVersionsCorrectly() {
         assertTrue(AppUpdater.isNewerVersion("v0.2", "0.1"))
         assertTrue(AppUpdater.isNewerVersion("v0.4", "0.3"))
+        assertTrue(AppUpdater.isNewerVersion("v0.4.1", "0.4"))
         assertTrue(AppUpdater.isNewerVersion("0.10", "0.2"))
         assertTrue(AppUpdater.isNewerVersion("v1.0", "0.9"))
         assertTrue(AppUpdater.isNewerVersion("0.2.1", "0.2"))
@@ -64,5 +65,14 @@ class AppUpdaterTest {
 
         val draftJson = json.replace("\"draft\": false", "\"draft\": true")
         assertNull(AppUpdater.parseLatestReleaseJson(draftJson, isTvFlavor = true))
+    }
+
+    @Test
+    fun cleansUpCachedUpdateOnlyAfterInstallOrWhenBlank() {
+        assertTrue(AppUpdater.shouldCleanupCachedUpdate("", "0.4.1"))
+        assertTrue(AppUpdater.shouldCleanupCachedUpdate("v0.4.1", "0.4.1"))
+        assertTrue(AppUpdater.shouldCleanupCachedUpdate("v0.4", "0.4.1"))
+        assertFalse(AppUpdater.shouldCleanupCachedUpdate("v0.5", "0.4.1"))
+        assertEquals("v0.4.1-beta_1", AppUpdater.sanitizeTag("v0.4.1-beta/1"))
     }
 }

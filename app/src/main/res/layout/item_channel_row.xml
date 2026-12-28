@@ -16,13 +16,13 @@
     android:paddingEnd="14dp"
     android:paddingBottom="10dp">
 
-    <!-- Crisp teal-emerald vertical focus bar for unmistakable TV highlight -->
+    <!-- Crisp accent vertical focus bar for unmistakable TV highlight -->
     <View
         android:id="@+id/focusBar"
         android:layout_width="6dp"
         android:layout_height="48dp"
         android:layout_marginEnd="10dp"
-        android:background="#00E5B8"
+        android:background="@color/accent_primary"
         android:visibility="invisible" />
 
     <!-- Spacious Channel Logo Container -->

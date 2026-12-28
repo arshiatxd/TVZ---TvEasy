@@ -4,6 +4,32 @@
 
 ---
 
+## v0.4.1 (2026-12-28)
+
+### فارسی (Patch Notes)
+- **جایگزینی پرچم شیر و خورشید ایران (`ic_flag_ir.png`):** استفاده از پرچم اصلی و دقیق شیر و خورشید (با تاج و شمشیر) در قالب PNG شفاف `256×256` داخل برش دایره‌ای.
+- **طراحی جدید بدون رنگ‌های نئونی + پشتیبانی کامل از حالت روشن و تیره (Light / Dark / System):**
+  - خروج کامل از رنگ‌های نئونی سبز-فیروزه‌ای و جایگزینی با پالت شیک و مدرن Slate & Sapphire.
+  - افزودن گزینه **ظاهر برنامه** در تنظیمات (`تیره` / `روشن` / `مطابق سیستم`) با `Theme.Material3.DayNight.NoActionBar`.
+- **پاپ‌آپ‌های شیشه‌ای الهام‌گرفته از iOS:**
+  - بازطراحی دیالوگ آپدیت و پیشرفت دانلود با پس‌زمینه شیشه‌ای مات (`bg_glass_dialog`)، حاشیه درخشان، دکمه‌های کپسولی و افکت تار پشت پنجره (`FLAG_BLUR_BEHIND`) در اندروید ۱۲ به بالا.
+- **آپدیت هوشمندتر و یکپارچه‌تر (Seamless Update):**
+  - فایل APK دانلودشده در صورت عدم نصب حفظ می‌شود تا کاربر مجبور به دانلود مجدد نشود؛ در این حالت دکمه **«دانلود و نصب»** به‌طور خودکار به **«نصب»** تغییر می‌کند.
+  - پس از نصب نسخه جدید (یا وجود فایل قدیمی/ناقص)، فایل کش اینستالر به‌صورت خودکار در شروع بعدی پاک می‌شود تا حافظه دستگاه آزاد بماند.
+
+### English (Patch Notes)
+- **Authentic Iran Lion & Sun Flag (`ic_flag_ir.png`):** Replaced the rough vector with the crisp `256×256` PNG Lion & Sun flag (with crown and sword), centered cleanly for circular clips.
+- **Refined Non-Neon Palette + Full Light / Dark / System Mode:**
+  - Removed all neon teal accents in favor of a calm, modern Slate & Sapphire DayNight palette.
+  - Added **Appearance** selector in Settings (`Dark` / `Light` / `System`) powered by `Theme.Material3.DayNight.NoActionBar`.
+- **iOS-Inspired Frosted Glass Dialogs:**
+  - Redesigned update and progress popups with translucent frosted glass cards, crisp luminous borders, pill buttons, and `FLAG_BLUR_BEHIND` blur on Android 12+.
+- **Seamless Update Caching & Auto-Cleanup:**
+  - Preserves a downloaded update APK if the user dismisses installation so it never re-downloads; the action button automatically switches from **Download & Install** to **Install**.
+  - Automatically deletes the cached installer APK after installation (or when outdated/incomplete) to keep storage clean.
+
+---
+
 ## v0.4 (2026-12-28)
 
 ### فارسی (Patch Notes)

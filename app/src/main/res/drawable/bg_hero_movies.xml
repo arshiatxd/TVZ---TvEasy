@@ -2,18 +2,15 @@
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_focused="true">
         <shape android:shape="rectangle">
-            <solid android:color="#3A280F" />
-            <stroke android:width="3dp" android:color="@color/accent_movies" />
+            <solid android:color="@color/accent_movies_bg" />
+            <stroke android:width="2.5dp" android:color="@color/accent_movies" />
             <corners android:radius="18dp" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
-            <gradient
-                android:angle="135"
-                android:startColor="#2C200F"
-                android:endColor="#131622" />
-            <stroke android:width="1.5dp" android:color="#5E421B" />
+            <solid android:color="@color/accent_movies_bg" />
+            <stroke android:width="1.5dp" android:color="@color/accent_movies_border" />
             <corners android:radius="18dp" />
         </shape>
     </item>
