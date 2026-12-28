@@ -116,6 +116,16 @@
                 <!-- Compact Top-Center Server Switch Status Pill -->
                 <div class="player-status-pill hidden" id="playerStatusToast"></div>
 
+                <!-- Floating Corner Mini-Player Controls (visible only in floating-pip mode) -->
+                <div class="floating-bar">
+                  <button class="hud-icon" id="btnFloatExpand" type="button" title="Expand / باز کردن">
+                    <svg viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </button>
+                  <button class="hud-icon" id="btnFloatClose" type="button" title="Close / بستن">
+                    <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                  </button>
+                </div>
+
                 <!-- Redesigned Sleek SVG Live Player Controls -->
                 <div class="player-hud" id="playerHud">
                   <div class="hud-top">
@@ -161,6 +171,9 @@
                         </button>
                         <button class="hud-icon" id="btnReloadStream" type="button" title="Reload">
                           <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8m0-5v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </button>
+                        <button class="hud-icon" id="btnPipPlayer" type="button" title="Picture-in-Picture">
+                          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/><rect x="11" y="11" width="7" height="6" rx="1" fill="currentColor"/></svg>
                         </button>
                         <button class="hud-icon" id="btnFullscreen" type="button" title="Fullscreen">
                           <svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z" fill="currentColor"/></svg>

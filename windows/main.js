@@ -47,10 +47,33 @@ let store = null;
 let storePath = '';
 let downloader = null;
 let portalBlockedCount = 0;
+let lastSentBlockedCount = 0;
+let blockedCountTimer = null;
+let lastDetectedStreamUrl = '';
+let isMiniMode = false;
+let preMiniState = null;
 let activeStreamHeaderRule = null;
 let portalSessionConfigured = false;
 let defaultSessionConfigured = false;
 const activeExternalDownloads = new Map();
+
+function scheduleBlockedCountEmit() {
+  if (blockedCountTimer) return;
+  blockedCountTimer = setTimeout(() => {
+    blockedCountTimer = null;
+    if (portalBlockedCount !== lastSentBlockedCount) {
+      lastSentBlockedCount = portalBlockedCount;
+      sendToRenderer('portal:blocked-count', portalBlockedCount);
+    }
+  }, 400);
+}
+
+function emitStreamDetectedOnce(payload) {
+  const url = String(payload?.url || '');
+  if (!url || url === lastDetectedStreamUrl) return;
+  lastDetectedStreamUrl = url;
+  sendToRenderer('portal:stream-detected', payload);
+}
 
 function defaultStore() {
   return {
@@ -344,21 +367,21 @@ function configureSessions() {
     portalSess.webRequest.onBeforeRequest({ urls: ['*://*/*'] }, (details, callback) => {
       if (AdBlockEngine.shouldBlock(details.url)) {
         portalBlockedCount++;
-        sendToRenderer('portal:blocked-count', portalBlockedCount);
+        scheduleBlockedCountEmit();
         callback({ cancel: true });
         return;
       }
       if (StreamSniffer.isStreamUrl(details.url)) {
         portalSess.cookies.get({ url: details.url }).then((cookies) => {
           const cookieHeader = cookies.map((c) => `${c.name}=${c.value}`).join('; ');
-          sendToRenderer('portal:stream-detected', {
+          emitStreamDetectedOnce({
             url: details.url,
             referer: details.referrer || '',
             userAgent: store.settings.userAgent || DEFAULT_UA,
             cookie: cookieHeader
           });
         }).catch(() => {
-          sendToRenderer('portal:stream-detected', {
+          emitStreamDetectedOnce({
             url: details.url,
             referer: details.referrer || '',
             userAgent: store.settings.userAgent || DEFAULT_UA,
@@ -378,7 +401,7 @@ function configureSessions() {
       }
       const ct = Object.entries(headers).find(([k]) => k.toLowerCase() === 'content-type')?.[1]?.[0] || '';
       if (StreamSniffer.isStreamMimeType(ct) && !AdBlockEngine.shouldBlock(details.url)) {
-        sendToRenderer('portal:stream-detected', {
+        emitStreamDetectedOnce({
           url: details.url,
           referer: details.referrer || '',
           userAgent: store.settings.userAgent || DEFAULT_UA,
@@ -460,17 +483,30 @@ function registerIpc() {
     if (action === 'maximize') mainWindow.isMaximized() ? mainWindow.unmaximize() : mainWindow.maximize();
     if (action === 'close') mainWindow.close();
     if (action === 'miniPlayer') {
-      const isMini = mainWindow.getBounds().width <= 540;
-      if (isMini) {
+      if (isMiniMode) {
         mainWindow.setAlwaysOnTop(false);
         mainWindow.setMinimumSize(960, 600);
-        mainWindow.setSize(1360, 820);
-        mainWindow.center();
+        if (preMiniState && preMiniState.wasMaximized) {
+          mainWindow.maximize();
+        } else if (preMiniState && preMiniState.bounds) {
+          mainWindow.setBounds(preMiniState.bounds);
+        } else {
+          mainWindow.setSize(1360, 820);
+          mainWindow.center();
+        }
+        isMiniMode = false;
+        preMiniState = null;
         return false;
       }
-      mainWindow.setMinimumSize(380, 240);
-      mainWindow.setSize(480, 300);
-      mainWindow.setAlwaysOnTop(true);
+      preMiniState = {
+        wasMaximized: mainWindow.isMaximized(),
+        bounds: mainWindow.getNormalBounds()
+      };
+      if (mainWindow.isMaximized()) mainWindow.unmaximize();
+      mainWindow.setMinimumSize(360, 220);
+      mainWindow.setSize(460, 280);
+      mainWindow.setAlwaysOnTop(true, 'floating');
+      isMiniMode = true;
       return true;
     }
   });
@@ -569,6 +605,12 @@ function registerIpc() {
 
   ipcMain.handle('portal:resetBlocked', () => {
     portalBlockedCount = 0;
+    lastSentBlockedCount = 0;
+    lastDetectedStreamUrl = '';
+    if (blockedCountTimer) {
+      clearTimeout(blockedCountTimer);
+      blockedCountTimer = null;
+    }
     return 0;
   });
 

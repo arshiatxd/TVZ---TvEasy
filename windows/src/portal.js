@@ -126,7 +126,18 @@ const PPV_CATEGORY_ORDER = [
   'Football', '24/7 Streams', 'Basketball', 'American Football', 'Tennis', 'Ice Hockey', 'Wrestling', 'Cricket'
 ];
 
-function parsePpvStreamsJson(root) {
+function isPpvEventLive(ev, nowSec = Math.floor(Date.now() / 1000)) {
+  if (!ev) return false;
+  if (ev.alwaysLive) return true;
+  const starts = Number(ev.startsAt || 0);
+  const ends = Number(ev.endsAt || 0);
+  const viewers = parseInt(ev.viewers, 10) || 0;
+  if (starts > 0 && nowSec >= starts && (ends <= 0 || nowSec <= ends)) return true;
+  if (viewers > 0 && (starts <= 0 || nowSec >= starts - 900)) return true;
+  return false;
+}
+
+function parsePpvStreamsJson(root, nowSec = Math.floor(Date.now() / 1000)) {
   const categories = root && Array.isArray(root.streams) ? root.streams : [];
   const results = [];
   for (const catObj of categories) {
@@ -142,7 +153,7 @@ function parsePpvStreamsJson(root) {
           label: s.source_tag || s.name || `Server ${k + 2}`,
           iframeUrl: String(s.iframe).trim()
         }));
-      results.push({
+      const ev = {
         id: String(item.id || `${catName}_${j}`),
         name: String(item.name || 'Live Event').trim(),
         category: String(item.category_name || catName),
@@ -151,12 +162,18 @@ function parsePpvStreamsJson(root) {
         posterUrl: String(item.poster || '').trim(),
         viewers: String(item.viewers || '').trim(),
         alwaysLive: item.always_live === 1 || item.always_live === true,
+        startsAt: Number(item.starts_at || 0),
+        endsAt: Number(item.ends_at || 0),
         iframeUrl: iframe,
         substreams
-      });
+      };
+      ev.isLive = isPpvEventLive(ev, nowSec);
+      results.push(ev);
     }
   }
   return results.sort((a, b) => {
+    const liveDiff = (b.isLive ? 1 : 0) - (a.isLive ? 1 : 0);
+    if (liveDiff !== 0) return liveDiff;
     const ia = PPV_CATEGORY_ORDER.findIndex((c) => c.toLowerCase() === a.category.toLowerCase());
     const ib = PPV_CATEGORY_ORDER.findIndex((c) => c.toLowerCase() === b.category.toLowerCase());
     const ra = ia >= 0 ? ia : PPV_CATEGORY_ORDER.length + 1;
@@ -325,6 +342,7 @@ module.exports = {
   AdBlockEngine,
   StreamSniffer,
   buildSweetFoxServers,
+  isPpvEventLive,
   parsePpvStreamsJson,
   parseTmdbResultsJson,
   parseTvSeasonsJson,

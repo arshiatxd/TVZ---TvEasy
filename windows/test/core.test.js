@@ -13,6 +13,7 @@ const {
   AdBlockEngine,
   StreamSniffer,
   buildSweetFoxServers,
+  isPpvEventLive,
   parsePpvStreamsJson,
   parseTmdbResultsJson,
   selectWindowsReleaseAsset,
@@ -65,13 +66,24 @@ test('AdBlockEngine, StreamSniffer, SweetFox embeds and Windows updater asset se
   assert.equal(servers.length, 11);
   assert.ok(servers[0].url.includes('tv/1396/2/4'));
 
+  const nowSec = 1798500000;
+  assert.equal(isPpvEventLive({ alwaysLive: true, startsAt: 0, endsAt: 0, viewers: '0' }, nowSec), true);
+  assert.equal(isPpvEventLive({ alwaysLive: false, startsAt: nowSec - 600, endsAt: nowSec + 3600, viewers: '0' }, nowSec), true);
+  assert.equal(isPpvEventLive({ alwaysLive: false, startsAt: nowSec + 7200, endsAt: nowSec + 10800, viewers: '0' }, nowSec), false);
+
   const ppv = parsePpvStreamsJson({
     streams: [
-      { category: 'Tennis', streams: [{ name: 'Match A', iframe: 'https://streamer.st/a', viewers: '100' }] },
-      { category: 'Football', streams: [{ name: 'Match B', iframe: 'https://streamer.st/b', viewers: '50' }] }
+      { category: 'Tennis', streams: [{ name: 'Live Match', iframe: 'https://streamer.st/live', starts_at: nowSec - 60, ends_at: nowSec + 3600, viewers: '10' }] },
+      { category: 'Football', streams: [{ name: 'Upcoming Match', iframe: 'https://streamer.st/up', starts_at: nowSec + 7200, ends_at: nowSec + 10800, viewers: '0' }] },
+      { category: 'Football', streams: [{ name: 'Live Football', iframe: 'https://streamer.st/fb', always_live: 1, viewers: '50' }] }
     ]
-  });
-  assert.equal(ppv[0].category, 'Football');
+  }, nowSec);
+  assert.equal(ppv[0].name, 'Live Football');
+  assert.equal(ppv[0].isLive, true);
+  assert.equal(ppv[1].name, 'Live Match');
+  assert.equal(ppv[1].isLive, true);
+  assert.equal(ppv[2].name, 'Upcoming Match');
+  assert.equal(ppv[2].isLive, false);
 
   const tmdb = parseTmdbResultsJson({
     results: [{ id: 550, media_type: 'movie', title: 'Fight Club', release_date: '1999-10-15', vote_average: 8.4, poster_path: '/abc.jpg' }]

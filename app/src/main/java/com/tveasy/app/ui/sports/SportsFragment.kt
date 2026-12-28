@@ -50,6 +50,7 @@ class SportsFragment : Fragment() {
     private var currentChannels: List<Channel> = emptyList()
     private var currentQuery: String = ""
     private var activeSportFilter: String = "ALL"
+    private var liveOnly: Boolean = false
     private var searchJob: Job? = null
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
@@ -192,6 +193,28 @@ class SportsFragment : Fragment() {
             "MOTORSPORT" to R.string.sport_motorsport,
             "OTHER" to R.string.sport_hockey
         )
+
+        val liveCount = if (showingPpvEvents) allPpvEvents.count { it.isLiveNow() } else currentChannels.size
+        val liveBtn = AppCompatButton(ctx).apply {
+            text = if (liveCount > 0) "${getString(R.string.sport_live_only)} ($liveCount)" else getString(R.string.sport_live_only)
+            isAllCaps = false
+            textSize = 11.5f
+            isSelected = liveOnly
+            setTextColor(if (liveOnly) 0xFFFFFFFF.toInt() else ContextCompat.getColor(ctx, R.color.text_primary))
+            setBackgroundResource(if (liveOnly) R.drawable.bg_live_pill else R.drawable.bg_focusable_chip)
+            setPadding(padH, 0, padH, 0)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                (32 * density).toInt()
+            ).apply { setMargins(0, 0, marginEnd, 0) }
+            setOnClickListener {
+                liveOnly = !liveOnly
+                renderSportFilterChips()
+                applyPpvFilter()
+            }
+        }
+        container.addView(liveBtn)
+
         filters.forEach { (key, labelRes) ->
             val btn = AppCompatButton(ctx).apply {
                 text = getString(labelRes)
@@ -237,14 +260,16 @@ class SportsFragment : Fragment() {
 
     private fun applyPpvFilter() {
         val q = currentQuery.lowercase()
+        val nowSec = System.currentTimeMillis() / 1000L
         filteredPpvEvents = allPpvEvents.filter { ev ->
+            val liveOk = !liveOnly || ev.isLiveNow(nowSec)
             val sportOk = matchesSportFilter("${ev.category} ${ev.name} ${ev.tag}")
             val queryOk = q.isBlank() ||
                 ev.name.lowercase().contains(q) ||
                 ev.category.lowercase().contains(q) ||
                 ev.tag.lowercase().contains(q) ||
                 ev.sourceTag.lowercase().contains(q)
-            sportOk && queryOk
+            liveOk && sportOk && queryOk
         }
         ppvAdapter.submit(filteredPpvEvents)
         updateEmptyState()
@@ -275,6 +300,7 @@ class SportsFragment : Fragment() {
             binding.sportsProgress.visibility = View.INVISIBLE
             res.onSuccess { list ->
                 allPpvEvents = list
+                renderSportFilterChips()
                 applyPpvFilter()
             }
             updateEmptyState()
@@ -372,11 +398,17 @@ class SportsFragment : Fragment() {
         override fun onBindViewHolder(holder: VH, position: Int) {
             val ev = items[position]
             val ctx = holder.binding.root.context
+            val isLive = ev.isLiveNow()
             holder.binding.eventTitle.text = ev.name
             holder.binding.eventCategory.text = ev.category
+            holder.binding.eventLiveBadge.visibility = if (isLive) View.VISIBLE else View.GONE
             val metaParts = mutableListOf<String>()
             if (ev.sourceTag.isNotBlank()) metaParts.add(ev.sourceTag)
-            else if (ev.tag.isNotBlank()) metaParts.add(ev.tag)
+            else if (!isLive && ev.startsAt > 0L) {
+                val timeStr = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
+                    .format(java.util.Date(ev.startsAt * 1000L))
+                metaParts.add(ctx.getString(R.string.sport_upcoming, timeStr))
+            } else if (ev.tag.isNotBlank()) metaParts.add(ev.tag)
             if (ev.viewers.isNotBlank() && ev.viewers != "0") {
                 metaParts.add(ctx.getString(R.string.ppv_viewers, ev.viewers))
             }

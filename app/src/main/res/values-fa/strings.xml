@@ -44,6 +44,8 @@
     <string name="ppv_tab_channels">کانال‌های ورزشی</string>
     <string name="ppv_viewers">%1$s بیننده</string>
     <string name="ppv_live_tag">زنده</string>
+    <string name="sport_live_only">● زنده</string>
+    <string name="sport_upcoming">شروع %1$s</string>
     <string name="ppv_loading">در حال دریافت مسابقات زنده…</string>
     <string name="ppv_empty">دریافت لیست مسابقات ناموفق بود — روی باز کردن در مرورگر یا بروزرسانی بزنید.</string>
     <string name="sweetfox_trending">فیلم و سریال</string>

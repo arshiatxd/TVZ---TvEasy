@@ -21,8 +21,19 @@ data class PpvEvent(
     val viewers: String,
     val alwaysLive: Boolean,
     val iframeUrl: String,
-    val substreams: List<PpvSubStream>
-)
+    val substreams: List<PpvSubStream>,
+    val startsAt: Long = 0L,
+    val endsAt: Long = 0L
+) {
+    fun isLiveNow(nowEpochSec: Long = System.currentTimeMillis() / 1000L): Boolean {
+        if (alwaysLive) return true
+        val viewersNum = viewers.toIntOrNull() ?: 0
+        if (startsAt > 0L && nowEpochSec >= startsAt && (endsAt <= 0L || nowEpochSec <= endsAt)) {
+            return true
+        }
+        return viewersNum > 0 && (startsAt <= 0L || nowEpochSec >= startsAt - 900L)
+    }
+}
 
 class PpvApiClient(
     private val network: NetworkModule,
@@ -114,17 +125,21 @@ class PpvApiClient(
                             viewers = item.optString("viewers", "").trim(),
                             alwaysLive = item.optInt("always_live", 0) == 1 || item.optBoolean("always_live", false),
                             iframeUrl = iframe,
-                            substreams = subs
+                            substreams = subs,
+                            startsAt = item.optLong("starts_at", 0L),
+                            endsAt = item.optLong("ends_at", 0L)
                         )
                     )
                 }
             }
 
+            val nowSec = System.currentTimeMillis() / 1000L
             return results.sortedWith(
-                compareBy<PpvEvent> { ev ->
-                    val idx = CATEGORY_ORDER.indexOfFirst { it.equals(ev.category, ignoreCase = true) }
-                    if (idx >= 0) idx else CATEGORY_ORDER.size + 1
-                }
+                compareByDescending<PpvEvent> { it.isLiveNow(nowSec) }
+                    .thenBy { ev ->
+                        val idx = CATEGORY_ORDER.indexOfFirst { it.equals(ev.category, ignoreCase = true) }
+                        if (idx >= 0) idx else CATEGORY_ORDER.size + 1
+                    }
                     .thenByDescending { it.viewers.toIntOrNull() ?: 0 }
                     .thenBy { it.name.lowercase() }
             )

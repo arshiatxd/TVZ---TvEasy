@@ -62,4 +62,61 @@ class PpvApiClientTest {
         assertEquals(1, events[0].substreams.size)
         assertEquals("NBA Game", events[1].name)
     }
+
+    @Test
+    fun detectsLiveEventsAndSortsLiveFirst() {
+        val nowSec = System.currentTimeMillis() / 1000L
+        val sampleJson = """
+            {
+              "streams": [
+                {
+                  "category": "Football",
+                  "streams": [
+                    {
+                      "id": 1,
+                      "name": "Upcoming Derby",
+                      "iframe": "https://streamer.st/embed/up",
+                      "always_live": 0,
+                      "starts_at": ${nowSec + 7200},
+                      "ends_at": ${nowSec + 10800},
+                      "viewers": "0"
+                    },
+                    {
+                      "id": 2,
+                      "name": "24/7 Sports",
+                      "iframe": "https://streamer.st/embed/247",
+                      "always_live": 1,
+                      "starts_at": 0,
+                      "ends_at": 0,
+                      "viewers": "5"
+                    }
+                  ]
+                },
+                {
+                  "category": "Basketball",
+                  "streams": [
+                    {
+                      "id": 3,
+                      "name": "Live NBA",
+                      "iframe": "https://streamer.st/embed/nba-live",
+                      "always_live": 0,
+                      "starts_at": ${nowSec - 600},
+                      "ends_at": ${nowSec + 3600},
+                      "viewers": "0"
+                    }
+                  ]
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val events = PpvApiClient.parseStreamsJson(sampleJson)
+        assertEquals(3, events.size)
+        assertEquals(true, events[0].isLiveNow(nowSec))
+        assertEquals("24/7 Sports", events[0].name)
+        assertEquals(true, events[1].isLiveNow(nowSec))
+        assertEquals("Live NBA", events[1].name)
+        assertEquals(false, events[2].isLiveNow(nowSec))
+        assertEquals("Upcoming Derby", events[2].name)
+    }
 }

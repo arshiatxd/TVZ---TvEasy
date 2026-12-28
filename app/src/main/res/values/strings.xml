@@ -44,6 +44,8 @@
     <string name="ppv_tab_channels">Sports TV Channels</string>
     <string name="ppv_viewers">%1$s watching</string>
     <string name="ppv_live_tag">LIVE</string>
+    <string name="sport_live_only">● LIVE</string>
+    <string name="sport_upcoming">Starts %1$s</string>
     <string name="ppv_loading">Loading live matches…</string>
     <string name="ppv_empty">Could not load live matches — tap Open in Browser or retry.</string>
     <string name="sweetfox_trending">Movies &amp; Series</string>
