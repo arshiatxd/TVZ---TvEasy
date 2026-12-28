@@ -244,4 +244,44 @@
     <string name="theme_system">System</string>
     <string name="update_install_only">Install</string>
     <string name="update_ready_cached">Downloaded and ready to install (%1$.1f MB)</string>
+
+    <string name="tv_audio_test">Sound test and status</string>
+    <string name="tv_audio_beep">Play test beep</string>
+    <string name="tv_audio_tone_hint">The short test beep uses TV media volume, not the channel.</string>
+    <string name="tv_audio_level">TV media volume: %1$d / %2$d</string>
+    <string name="tv_audio_app_muted">Player is muted. Use the speaker button.</string>
+    <string name="tv_audio_device_muted">TV media is muted. Check the remote volume.</string>
+    <string name="tv_audio_selected">Audio track selected</string>
+    <string name="tv_audio_not_selected">No active audio track. Try a different track or player.</string>
+    <string name="tv_audio_missing">No audio track detected. Try another server.</string>
+    <string name="tv_audio_unsupported">Audio format unsupported. Try a different player.</string>
+    <string name="tv_audio_wait">No recent audio data. Check again during playback.</string>
+    <string name="tv_audio_signal">Decoded sound detected before TV output.</string>
+    <string name="tv_audio_quiet">Recent decoded audio is silent or very quiet.</string>
+    <string name="tv_audio_decoder_error">Audio decoder reported an error.</string>
+    <string name="tv_audio_output_error">TV audio output reported an error.</string>
+    <string name="tv_audio_suppressed">Android has paused media output.</string>
+    <string name="tv_audio_tone_error">Could not play the test beep.</string>
+    <string name="settings_credits">Developed by arshiatxd  ·  <u>TvEasy on GitHub</u> ↗</string>
+    <string name="web_help">Black screen?</string>
+    <string name="web_tv_issue">The page or player did not load. Try a newer browser or update Android System WebView.\nWebView: %1$s</string>
+    <string name="web_tv_browser">Open in browser</string>
+    <string name="web_tv_wait">Keep waiting</string>
+    <string name="web_tv_incompatible">This TV browser lacks features the player may need.</string>
+    <string name="web_tv_retry">Retry</string>
+    <string name="web_tv_unavailable">The TV web engine stopped. Try the browser or reopen this page.</string>
+
+    <!-- v0.5: FFmpeg Audio Engine, Audio Diagnostics & Legacy WebView -->
+    <string name="engine_exo_ffmpeg">ExoPlayer + FFmpeg Audio (TV)</string>
+    <string name="settings_audio_diag">TV Audio Test &amp; Diagnostics</string>
+    <string name="audio_diag_title">TV Audio Diagnostics</string>
+    <string name="audio_diag_test_pcm">Test 1: PCM AudioTrack Beep (48kHz)</string>
+    <string name="audio_diag_test_tone">Test 2: System ToneGenerator Beep</string>
+    <string name="audio_diag_reset_focus">Test 3: Reset Audio Focus &amp; Unmute</string>
+    <string name="audio_diag_beep_sent">Test beep sent to STREAM_MUSIC</string>
+    <string name="audio_diag_beep_failed">Audio test failed on this device</string>
+    <string name="audio_diag_reset_done">Audio focus acquired &amp; unmuted</string>
+    <string name="audio_diag_focus_failed">TV refused audio focus request</string>
+    <string name="legacy_webview_status">Older WebView v%1$d — try Next Server or Browser if blank</string>
+    <string name="legacy_webview_sweetfox_tip">Your TV uses an older WebView. Use TvEasy\'s built-in search &amp; movie grid for better playback.</string>
 </resources>

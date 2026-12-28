@@ -4,9 +4,12 @@
 # App models
 -keep class com.tveasy.app.model.** { *; }
 
-# Media3 / ExoPlayer
+# Media3 / ExoPlayer & FFmpeg software audio decoder
 -keep class androidx.media3.** { *; }
+-keep class androidx.media3.decoder.ffmpeg.** { *; }
+-keep class org.jellyfin.media3.** { *; }
 -dontwarn androidx.media3.**
+-dontwarn org.jellyfin.media3.**
 
 # OkHttp & DoH
 -dontwarn okhttp3.**

@@ -8,7 +8,7 @@ import java.util.Locale
 
 object ChannelAggregator {
 
-    private const val MAX_SERVERS_PER_CHANNEL = 12
+    private const val MAX_SERVERS_PER_CHANNEL = 16
     private val ID_SUFFIX_REGEX = Regex("""@[a-z0-9_-]+$""", RegexOption.IGNORE_CASE)
     private val ID_COUNTRY_TLD_REGEX = Regex("""\.[a-z]{2}$""", RegexOption.IGNORE_CASE)
     private val NON_ALNUM_REGEX = Regex("""[^\p{L}\p{N}]+""")
@@ -41,7 +41,22 @@ object ChannelAggregator {
         "360tv" to "360",
         "persianasport" to "persianasportfight",
         "persianafight" to "persianasportfight",
-        "persianasportfight" to "persianasportfight"
+        "persianasportfight" to "persianasportfight",
+        "startvturkiye" to "startv",
+        "kanaldturkiye" to "kanald",
+        "showtvturkiye" to "showtv",
+        "atvturkiye" to "atv",
+        "tv8turkiye" to "tv8",
+        "nowtv" to "now",
+        "iribtv6" to "irinn",
+        "khabar" to "irinn",
+        "ifilmfarsi" to "ifilm",
+        "ifilmpersian" to "ifilm",
+        "manototv" to "manoto",
+        "bbcfarsi" to "bbcpersian",
+        "voafarsi" to "voapersian",
+        "iranintl" to "iraninternational",
+        "iraninternationaltv" to "iraninternational"
     )
 
     fun aggregate(
@@ -134,21 +149,29 @@ object ChannelAggregator {
         return CANONICAL_ALIASES[rawKey] ?: rawKey
     }
 
+    fun isStaleOrBrokenUrl(url: String): Boolean {
+        val lower = url.lowercase(Locale.ROOT)
+        if (lower.contains("tv.ensonhaber.com")) return true
+        if (lower.contains("daioncdn.net") && lower.contains("sid=")) return true
+        return false
+    }
+
     fun sortServersForTurkeyIp(servers: List<ServerStream>, countryCode: String): List<ServerStream> {
         val isTurkey = countryCode.equals("TR", ignoreCase = true)
         return servers.sortedWith(
-            compareBy<ServerStream> { stream ->
-                when {
-                    // For Turkey IP: local Turkish streams work fine, keep them first even if geo-restricted outside TR
-                    isTurkey -> if (stream.geoBlockedHint) 1 else 0
-                    // For Iran & international channels from Turkey IP: strongly prefer non-geoblocked mirrors!
-                    stream.geoBlockedHint -> 2
-                    // Heuristic: telewebion.ir sometimes restricts non-IR IPs on sports/popular events
-                    countryCode.equals("IR", ignoreCase = true) &&
-                        stream.url.contains("telewebion.ir", ignoreCase = true) -> 1
-                    else -> 0
+            compareBy<ServerStream> { stream -> if (isStaleOrBrokenUrl(stream.url)) 3 else 0 }
+                .thenBy { stream ->
+                    when {
+                        // For Turkey IP: local Turkish streams work fine, keep them first even if geo-restricted outside TR
+                        isTurkey -> if (stream.geoBlockedHint) 1 else 0
+                        // For Iran & international channels from Turkey IP: strongly prefer non-geoblocked mirrors!
+                        stream.geoBlockedHint -> 2
+                        // Heuristic: telewebion.ir sometimes restricts non-IR IPs on sports/popular events
+                        countryCode.equals("IR", ignoreCase = true) &&
+                            stream.url.contains("telewebion.ir", ignoreCase = true) -> 1
+                        else -> 0
+                    }
                 }
-            }
                 .thenByDescending { it.url.startsWith("https://", ignoreCase = true) }
                 .thenByDescending { qualityScore(it.qualityHint) }
                 .thenBy { if (it.sourceName.contains("starter", ignoreCase = true)) 0 else 1 }

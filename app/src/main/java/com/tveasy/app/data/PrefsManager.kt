@@ -27,6 +27,7 @@ class PrefsManager(context: Context) {
     }
 
     enum class PlayerEngine(val value: String) {
+        EXO_FFMPEG_TV("EXO_FFMPEG_TV"),
         EXO_TV_SAFE("EXO_TV_SAFE"),
         EXO_DEFAULT("EXO_DEFAULT"),
         SYSTEM_MEDIA_PLAYER("SYSTEM_MEDIA_PLAYER");
@@ -63,13 +64,13 @@ class PrefsManager(context: Context) {
         set(value) = prefs.edit().putBoolean(KEY_DOH_ENABLED, value).apply()
 
     var webDohProxyEnabled: Boolean
-        get() = prefs.getBoolean(KEY_WEB_DOH_PROXY, true)
+        get() = prefs.getBoolean(KEY_WEB_DOH_PROXY, !BuildConfig.IS_TV_FLAVOR)
         set(value) = prefs.edit().putBoolean(KEY_WEB_DOH_PROXY, value).apply()
 
     var playerEngine: PlayerEngine
         get() {
             val defaultEngine = if (BuildConfig.IS_TV_FLAVOR) {
-                PlayerEngine.EXO_TV_SAFE
+                PlayerEngine.EXO_FFMPEG_TV
             } else {
                 PlayerEngine.EXO_DEFAULT
             }

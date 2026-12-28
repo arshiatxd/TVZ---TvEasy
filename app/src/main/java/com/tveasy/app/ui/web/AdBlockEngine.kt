@@ -138,7 +138,7 @@ object AdBlockEngine {
 
     fun isDohBridgeTarget(rawHost: String): Boolean {
         if (rawHost.isBlank()) return false
-        return !isHostBlocked(rawHost)
+        return isTrustedPortalHost(rawHost) && !isHostBlocked(rawHost)
     }
 
     fun extractHost(url: String): String {

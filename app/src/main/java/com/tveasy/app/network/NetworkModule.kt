@@ -245,11 +245,16 @@ class NetworkModule(private val prefs: PrefsManager) {
     fun createExoPlayerDataSourceFactory(
         userAgent: String? = null,
         referer: String? = null,
-        cookie: String? = null
+        cookie: String? = null,
+        streamUrl: String? = null
     ): OkHttpDataSource.Factory {
         val ua = userAgent?.takeIf { it.isNotBlank() && !it.contains("TvEasy/") } ?: prefs.customUserAgent
         val headers = HashMap<String, String>()
-        if (!referer.isNullOrBlank()) headers["Referer"] = referer
+        if (!streamUrl.isNullOrBlank()) {
+            headers.putAll(StreamHeaderResolver.resolveDefaultHeaders(streamUrl, referer))
+        } else if (!referer.isNullOrBlank()) {
+            headers["Referer"] = referer
+        }
         if (!cookie.isNullOrBlank()) headers["Cookie"] = cookie
 
         return OkHttpDataSource.Factory(okHttpClient())

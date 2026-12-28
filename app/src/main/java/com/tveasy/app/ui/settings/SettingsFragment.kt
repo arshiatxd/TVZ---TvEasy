@@ -1,6 +1,10 @@
 package com.tveasy.app.ui.settings
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.webkit.WebView
 import android.os.Bundle
 import android.text.InputType
 import android.view.Gravity
@@ -25,6 +29,7 @@ import com.tveasy.app.TvEasyApp
 import com.tveasy.app.data.PrefsManager
 import com.tveasy.app.databinding.FragmentSettingsBinding
 import com.tveasy.app.model.ChannelCategory
+import com.tveasy.app.ui.player.AudioDiagnosticDialog
 import com.tveasy.app.update.UpdateDialogController
 import com.tveasy.app.util.DeviceUtils
 import com.tveasy.app.util.ThemeHelper
@@ -75,6 +80,7 @@ class SettingsFragment : Fragment() {
         binding.rowFailoverTimeout.text =
             "${getString(R.string.settings_failover_timeout)}: ${getString(R.string.settings_failover_seconds, prefs.failoverTimeoutSeconds)}"
         val engineLabel = when (prefs.playerEngine) {
+            PrefsManager.PlayerEngine.EXO_FFMPEG_TV -> getString(R.string.engine_exo_ffmpeg)
             PrefsManager.PlayerEngine.EXO_TV_SAFE -> getString(R.string.engine_exo_tv_safe)
             PrefsManager.PlayerEngine.EXO_DEFAULT -> getString(R.string.engine_exo_default)
             PrefsManager.PlayerEngine.SYSTEM_MEDIA_PLAYER -> getString(R.string.engine_system_mp)
@@ -106,6 +112,9 @@ class SettingsFragment : Fragment() {
         val flavorTag = if (BuildConfig.IS_TV_FLAVOR) "TV" else "Phone"
         binding.rowCheckUpdate.text = "${getString(R.string.settings_check_update)} ($ver • $flavorTag)"
         binding.deviceInfoText.text = "$ver ($flavorTag) • " + getString(R.string.device_info_format, ramMb, mode, activeLow, Build.VERSION.RELEASE)
+        if (DeviceUtils.isTv(ctx)) {
+            binding.deviceInfoText.append("\nWebView: " + (WebView.getCurrentWebViewPackage()?.versionName ?: "—"))
+        }
     }
 
     private fun bindActions() {
@@ -153,12 +162,29 @@ class SettingsFragment : Fragment() {
         }
         binding.rowFailoverTimeout.setOnClickListener { showTimeoutDialog() }
         binding.rowPlayerEngine.setOnClickListener { showPlayerEngineDialog() }
+        binding.rowAudioDiagnostic.setOnClickListener {
+            AudioDiagnosticDialog.show(
+                context = requireContext(),
+                scope = viewLifecycleOwner.lifecycleScope,
+                activeEngine = app.prefs.playerEngine,
+                currentAudioSummary = null
+            )
+        }
         binding.rowMaxQuality.setOnClickListener { showMaxQualityDialog() }
         binding.rowLowRam.setOnClickListener { showLowRamDialog() }
         binding.rowClearCache.setOnClickListener { clearCache() }
         binding.rowTheme.setOnClickListener { showThemeDialog() }
         binding.rowLanguage.setOnClickListener { showLanguageDialog() }
         binding.rowCheckUpdate.setOnClickListener { checkForUpdatesManually() }
+        binding.rowCredits.setOnClickListener {
+            val repo = Uri.parse("https://github.com/arshiatxd/TVZ---TvEasy")
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, repo).addCategory(Intent.CATEGORY_BROWSABLE))
+            } catch (_: ActivityNotFoundException) {
+                AlertDialog.Builder(requireContext()).setTitle(R.string.web_no_browser)
+                    .setMessage(repo.toString()).setPositiveButton(R.string.done, null).show()
+            }
+        }
     }
 
     private fun checkForUpdatesManually() {
@@ -373,11 +399,13 @@ class SettingsFragment : Fragment() {
 
     private fun showPlayerEngineDialog() {
         val values = arrayOf(
+            PrefsManager.PlayerEngine.EXO_FFMPEG_TV,
             PrefsManager.PlayerEngine.EXO_TV_SAFE,
             PrefsManager.PlayerEngine.EXO_DEFAULT,
             PrefsManager.PlayerEngine.SYSTEM_MEDIA_PLAYER
         )
         val labels = arrayOf(
+            getString(R.string.engine_exo_ffmpeg),
             getString(R.string.engine_exo_tv_safe),
             getString(R.string.engine_exo_default),
             getString(R.string.engine_system_mp)

@@ -14,22 +14,39 @@ import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 @OptIn(UnstableApi::class)
 class TvSafeRenderersFactory(
     context: Context,
-    private val preferSoftwareAudio: Boolean
+    private val mode: Mode
 ) : DefaultRenderersFactory(context) {
+
+    enum class Mode {
+        FFMPEG_PCM,
+        SOFTWARE_CODEC_PCM,
+        DEFAULT
+    }
 
     init {
         setEnableDecoderFallback(true)
-        if (preferSoftwareAudio) {
-            setMediaCodecSelector(SoftwareAudioFirstSelector)
+        when (mode) {
+            Mode.FFMPEG_PCM -> {
+                setExtensionRendererMode(EXTENSION_RENDERER_MODE_PREFER)
+                setMediaCodecSelector(SoftwareAudioFirstSelector)
+            }
+            Mode.SOFTWARE_CODEC_PCM -> {
+                setExtensionRendererMode(EXTENSION_RENDERER_MODE_OFF)
+                setMediaCodecSelector(SoftwareAudioFirstSelector)
+            }
+            Mode.DEFAULT -> {
+                setExtensionRendererMode(EXTENSION_RENDERER_MODE_ON)
+            }
         }
     }
 
+    @Suppress("DEPRECATION")
     override fun buildAudioSink(
         context: Context,
         enableFloatOutput: Boolean,
         enableAudioTrackPlaybackParams: Boolean
     ): AudioSink? {
-        if (preferSoftwareAudio) {
+        if (mode == Mode.FFMPEG_PCM || mode == Mode.SOFTWARE_CODEC_PCM) {
             return DefaultAudioSink.Builder(context)
                 .setAudioCapabilities(AudioCapabilities.DEFAULT_AUDIO_CAPABILITIES)
                 .setEnableFloatOutput(false)

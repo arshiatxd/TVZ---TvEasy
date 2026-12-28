@@ -10,6 +10,7 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.drawable.Icon
+import android.media.AudioManager
 import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Bundle
@@ -33,6 +34,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
@@ -51,6 +53,7 @@ import com.tveasy.app.databinding.ActivityPlayerBinding
 import com.tveasy.app.model.Channel
 import com.tveasy.app.model.CountryCatalog
 import com.tveasy.app.model.ServerStream
+import com.tveasy.app.network.StreamHeaderResolver
 import com.tveasy.app.ui.BaseActivity
 import com.tveasy.app.util.DeviceUtils
 import com.tveasy.app.util.ViewUtils
@@ -65,11 +68,15 @@ class PlayerActivity : BaseActivity() {
     private var player: ExoPlayer? = null
     private var trackSelector: DefaultTrackSelector? = null
     private var systemPlayer: MediaPlayer? = null
+    private val tvReport by lazy { if (DeviceUtils.isTv(this)) TvAudioReport() else null }
+    private var started = false
+    private var systemPrepared = false
     private var systemSurfaceReady = false
     private var pendingSystemStart: Pair<ServerStream, String?>? = null
     private var systemVideoWidth = 0
     private var systemVideoHeight = 0
 
+    private lateinit var audioFocusController: TvAudioFocusController
     private var activeEngine: PrefsManager.PlayerEngine = PrefsManager.PlayerEngine.EXO_DEFAULT
     private var pipSupported = false
     private var directCookieGlobal: String? = null
@@ -167,6 +174,9 @@ class PlayerActivity : BaseActivity() {
         ViewUtils.applyCircleClip(binding.hudFlag)
 
         app = application as TvEasyApp
+        audioFocusController = TvAudioFocusController(this)
+        volumeControlStream = AudioManager.STREAM_MUSIC
+        audioFocusController.acquire(this)
         activeEngine = app.prefs.playerEngine
         pipSupported = !DeviceUtils.isTv(this) &&
             packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
@@ -229,25 +239,29 @@ class PlayerActivity : BaseActivity() {
 
     override fun onStart() {
         super.onStart()
+        started = true
+        audioFocusController.acquire(this)
         if (!isUserPaused) {
-            if (activeEngine == PrefsManager.PlayerEngine.SYSTEM_MEDIA_PLAYER) {
+            if (systemPrepared) {
                 try {
                     systemPlayer?.start()
-                } catch (_: Exception) {
-                    // Wait for prepared callback
+                } catch (_: IllegalStateException) {
+                    systemPrepared = false
+                    failover?.let { playServerAt(it.currentIndex) }
                 }
-            } else {
-                player?.playWhenReady = true
             }
+            player?.playWhenReady = true
         }
     }
 
     override fun onStop() {
+        started = false
+        tvReport?.releaseTone()
         super.onStop()
         cancelTimers()
         player?.playWhenReady = false
         try {
-            if (systemPlayer?.isPlaying == true) systemPlayer?.pause()
+            if (systemPrepared && systemPlayer?.isPlaying == true) systemPlayer?.pause()
         } catch (_: Exception) {
             // Safe pause
         }
@@ -262,6 +276,7 @@ class PlayerActivity : BaseActivity() {
             // Already unregistered
         }
         binding.systemSurfaceView.holder.removeCallback(surfaceCallback)
+        audioFocusController.release()
         releaseAllPlayers()
     }
 
@@ -378,14 +393,20 @@ class PlayerActivity : BaseActivity() {
         } else {
             binding.systemSurfaceView.visibility = View.GONE
             binding.playerView.visibility = View.VISIBLE
-            initExoPlayer(preferSoftwareAudio = activeEngine == PrefsManager.PlayerEngine.EXO_TV_SAFE)
+            val factoryMode = when (activeEngine) {
+                PrefsManager.PlayerEngine.EXO_FFMPEG_TV -> TvSafeRenderersFactory.Mode.FFMPEG_PCM
+                PrefsManager.PlayerEngine.EXO_TV_SAFE -> TvSafeRenderersFactory.Mode.SOFTWARE_CODEC_PCM
+                else -> TvSafeRenderersFactory.Mode.DEFAULT
+            }
+            initExoPlayer(factoryMode)
         }
     }
 
-    private fun initExoPlayer(preferSoftwareAudio: Boolean) {
-        val lowRam = DeviceUtils.isLowRamModeActive(this, app.prefs) || DeviceUtils.isTv(this)
+    private fun initExoPlayer(factoryMode: TvSafeRenderersFactory.Mode) {
+        val lowRam = DeviceUtils.isLowRamModeActive(this, app.prefs)
+        val isTvSafe = factoryMode != TvSafeRenderersFactory.Mode.DEFAULT
 
-        val renderersFactory = TvSafeRenderersFactory(this, preferSoftwareAudio = preferSoftwareAudio)
+        val renderersFactory = TvSafeRenderersFactory(this, mode = factoryMode)
 
         val loadControl = if (lowRam) {
             DefaultLoadControl.Builder()
@@ -402,6 +423,14 @@ class PlayerActivity : BaseActivity() {
         val selector = DefaultTrackSelector(this)
         selector.setParameters(
             selector.buildUponParameters()
+                .setTunnelingEnabled(false)
+                .apply {
+                    if (isTvSafe) {
+                        setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false)
+                        setMaxAudioChannelCount(2)
+                        setPreferredAudioMimeTypes(MimeTypes.AUDIO_AAC, MimeTypes.AUDIO_MPEG)
+                    }
+                }
                 .setExceedAudioConstraintsIfNecessary(true)
                 .setExceedRendererCapabilitiesIfNecessary(true)
                 .setAllowAudioMixedMimeTypeAdaptiveness(true)
@@ -413,11 +442,12 @@ class PlayerActivity : BaseActivity() {
 
         val audioAttributes = AudioAttributes.Builder()
             .setUsage(C.USAGE_MEDIA)
-            .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+            .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
             .build()
 
-        // On Android 8.0 TV boxes, TV tuner/system services often steal audio focus and mute ExoPlayer.
-        val handleAudioFocus = !preferSoftwareAudio
+        // TvAudioFocusController holds legacy STREAM_MUSIC AUDIOFOCUS_GAIN for Android 8.0 TV HALs,
+        // so ExoPlayer's internal AudioFocusManager does not duck/mute to 0f on TV-safe engines.
+        val handleAudioFocus = factoryMode == TvSafeRenderersFactory.Mode.DEFAULT
 
         val exo = ExoPlayer.Builder(this, renderersFactory)
             .setLoadControl(loadControl)
@@ -426,6 +456,7 @@ class PlayerActivity : BaseActivity() {
             .build()
         exo.volume = if (isMuted) 0f else 1.0f
 
+        tvReport?.let { exo.addAnalyticsListener(it) }
         exo.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
                 when (playbackState) {
@@ -523,6 +554,7 @@ class PlayerActivity : BaseActivity() {
     private fun playChannel(channel: Channel, directCookie: String? = null) {
         isUserPaused = false
         currentChannel = channel
+        trackSelector?.let { it.setParameters(it.buildUponParameters().clearOverridesOfType(C.TRACK_TYPE_AUDIO)) }
         val ctrl = ServerFailoverController(
             serverCount = channel.servers.size,
             initialIndex = channel.lastWorkingServerIndex,
@@ -542,6 +574,7 @@ class PlayerActivity : BaseActivity() {
     private fun playServerAt(index: Int, directCookie: String? = directCookieGlobal) {
         val ch = currentChannel ?: return
         val stream = ch.servers.getOrNull(index) ?: return
+        tvReport?.reset()
 
         isUserPaused = false
         handler.removeCallbacks(bufferingTimeoutRunnable)
@@ -565,17 +598,20 @@ class PlayerActivity : BaseActivity() {
             return
         }
 
+        audioFocusController.acquire(this)
         val exo = player ?: return
         val dsFactory = app.network.createExoPlayerDataSourceFactory(
             userAgent = stream.userAgent,
             referer = stream.referer,
-            cookie = directCookie
+            cookie = directCookie,
+            streamUrl = stream.url
         )
         val mediaItem = MediaItem.fromUri(stream.url)
         val lowerUrl = stream.url.lowercase()
         val mediaSource = if (lowerUrl.contains(".m3u8") || lowerUrl.contains("/hls/")) {
             HlsMediaSource.Factory(dsFactory)
-                .setAllowChunklessPreparation(true)
+                // Some IPTV master playlists omit the audio codec. Inspect a real segment on TV.
+                .setAllowChunklessPreparation(!DeviceUtils.isTv(this))
                 .createMediaSource(mediaItem)
         } else {
             DefaultMediaSourceFactory(dsFactory).createMediaSource(mediaItem)
@@ -585,26 +621,23 @@ class PlayerActivity : BaseActivity() {
         exo.volume = if (isMuted) 0f else 1f
         exo.setMediaSource(mediaSource)
         exo.prepare()
-        exo.playWhenReady = true
+        exo.playWhenReady = started
         scheduleBufferingTimeout()
     }
 
+    @Suppress("DEPRECATION")
     private fun startSystemMediaPlayer(stream: ServerStream, directCookie: String?) {
+        audioFocusController.acquire(this)
         releaseSystemPlayer()
         val mp = MediaPlayer()
         systemPlayer = mp
         try {
-            mp.setAudioAttributes(
-                android.media.AudioAttributes.Builder()
-                    .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
-                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MOVIE)
-                    .build()
-            )
+            mp.setAudioStreamType(AudioManager.STREAM_MUSIC)
             val headers = HashMap<String, String>()
             val ua = stream.userAgent?.takeIf { it.isNotBlank() && !it.contains("TvEasy/") }
                 ?: app.prefs.customUserAgent
             headers["User-Agent"] = ua
-            if (!stream.referer.isNullOrBlank()) headers["Referer"] = stream.referer
+            headers.putAll(StreamHeaderResolver.resolveDefaultHeaders(stream.url, stream.referer))
             if (!directCookie.isNullOrBlank()) headers["Cookie"] = directCookie
 
             mp.setDisplay(binding.systemSurfaceView.holder)
@@ -617,13 +650,16 @@ class PlayerActivity : BaseActivity() {
             }
             mp.setOnPreparedListener { readyMp ->
                 if (systemPlayer !== readyMp) return@setOnPreparedListener
+                systemPrepared = true
+                if (DeviceUtils.isTv(this)) selectSystemAudioIfMissing(readyMp)
                 binding.loadingOverlay.visibility = View.GONE
                 binding.errorOverlay.visibility = View.GONE
                 handler.removeCallbacks(bufferingTimeoutRunnable)
                 val vol = if (isMuted) 0f else 1f
                 readyMp.setVolume(vol, vol)
-                if (!isUserPaused) {
+                if (started && !isUserPaused) {
                     readyMp.start()
+                    readyMp.setVolume(vol, vol)
                     handler.removeCallbacks(markWorkingRunnable)
                     handler.postDelayed(markWorkingRunnable, 3_000L)
                 }
@@ -645,7 +681,9 @@ class PlayerActivity : BaseActivity() {
                 }
                 false
             }
-            mp.setOnErrorListener { _, _, _ ->
+            mp.setOnErrorListener { failed, _, _ ->
+                if (systemPlayer !== failed) return@setOnErrorListener true
+                systemPrepared = false
                 handler.removeCallbacks(bufferingTimeoutRunnable)
                 handler.removeCallbacks(markWorkingRunnable)
                 if (!isUserPaused) {
@@ -653,7 +691,8 @@ class PlayerActivity : BaseActivity() {
                 }
                 true
             }
-            mp.setOnCompletionListener {
+            mp.setOnCompletionListener { completed ->
+                if (systemPlayer !== completed) return@setOnCompletionListener
                 if (!isUserPaused) {
                     triggerFailover(isImmediate = true)
                 }
@@ -665,6 +704,18 @@ class PlayerActivity : BaseActivity() {
             if (!isUserPaused) {
                 triggerFailover(isImmediate = true)
             }
+        }
+    }
+
+    private fun selectSystemAudioIfMissing(mp: MediaPlayer) {
+        try {
+            val audio = MediaPlayer.TrackInfo.MEDIA_TRACK_TYPE_AUDIO
+            if (mp.getSelectedTrack(audio) >= 0) return
+            val first = mp.trackInfo.indexOfFirst { it.trackType == audio }
+            if (first >= 0) mp.selectTrack(first)
+        } catch (_: RuntimeException) {
+            // Some vendor HLS players cannot enumerate tracks; keep video and native selection.
+            Toast.makeText(this, R.string.tv_audio_not_selected, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -804,7 +855,7 @@ class PlayerActivity : BaseActivity() {
         isUserPaused = true
         player?.playWhenReady = false
         try {
-            if (systemPlayer?.isPlaying == true) systemPlayer?.pause()
+            if (systemPrepared && systemPlayer?.isPlaying == true) systemPlayer?.pause()
         } catch (_: Exception) {
             // Safe pause
         }
@@ -818,9 +869,9 @@ class PlayerActivity : BaseActivity() {
         if (activeEngine == PrefsManager.PlayerEngine.SYSTEM_MEDIA_PLAYER) {
             try {
                 if (isUserPaused) {
-                    if (systemPlayer?.isPlaying == true) systemPlayer?.pause()
+                    if (systemPrepared && systemPlayer?.isPlaying == true) systemPlayer?.pause()
                 } else {
-                    systemPlayer?.start()
+                    if (systemPrepared && started) systemPlayer?.start()
                     val vol = if (isMuted) 0f else 1f
                     systemPlayer?.setVolume(vol, vol)
                 }
@@ -940,12 +991,15 @@ class PlayerActivity : BaseActivity() {
         )
 
         val engineValues = arrayOf(
+            PrefsManager.PlayerEngine.EXO_FFMPEG_TV,
             PrefsManager.PlayerEngine.EXO_TV_SAFE,
             PrefsManager.PlayerEngine.EXO_DEFAULT,
             PrefsManager.PlayerEngine.SYSTEM_MEDIA_PLAYER
         )
         val enginePrefix = getString(R.string.settings_player_engine)
         val engineLabels = listOf(
+            "$enginePrefix: ${getString(R.string.engine_exo_ffmpeg)}" +
+                if (activeEngine == PrefsManager.PlayerEngine.EXO_FFMPEG_TV) " ✓" else "",
             "$enginePrefix: ${getString(R.string.engine_exo_tv_safe)}" +
                 if (activeEngine == PrefsManager.PlayerEngine.EXO_TV_SAFE) " ✓" else "",
             "$enginePrefix: ${getString(R.string.engine_exo_default)}" +
@@ -962,7 +1016,12 @@ class PlayerActivity : BaseActivity() {
 
         val audioGroups = mutableListOf<Pair<Tracks.Group, Int>>()
         val exo = player
+        var currentAudioSummary: String? = null
         if (exo != null) {
+            val af = exo.audioFormat
+            if (af != null) {
+                currentAudioSummary = "${af.sampleMimeType ?: "?"} ${af.sampleRate}Hz ${af.channelCount}ch"
+            }
             for (group in exo.currentTracks.groups) {
                 if (group.type == C.TRACK_TYPE_AUDIO) {
                     for (i in 0 until group.length) {
@@ -979,13 +1038,21 @@ class PlayerActivity : BaseActivity() {
             }
         }
 
+        items.add(0, getString(R.string.settings_audio_diag))
         val qualityCount = qualityKeys.size
         val engineEnd = qualityCount + engineValues.size
 
         AlertDialog.Builder(this)
             .setTitle(R.string.playback_settings_title)
-            .setItems(items.toTypedArray()) { dialog, which ->
+            .setItems(items.toTypedArray()) { dialog, position ->
+                val which = position - 1
                 when {
+                    which < 0 -> AudioDiagnosticDialog.show(
+                        context = this,
+                        scope = lifecycleScope,
+                        activeEngine = activeEngine,
+                        currentAudioSummary = currentAudioSummary
+                    )
                     which < qualityCount -> {
                         val chosen = qualityKeys[which]
                         app.prefs.maxQuality = chosen
@@ -993,7 +1060,7 @@ class PlayerActivity : BaseActivity() {
                             applyQualityCap(
                                 it,
                                 chosen,
-                                DeviceUtils.isLowRamModeActive(this, app.prefs) || DeviceUtils.isTv(this)
+                                DeviceUtils.isLowRamModeActive(this, app.prefs)
                             )
                         }
                         Toast.makeText(this, qualityLabels[which], Toast.LENGTH_SHORT).show()
@@ -1017,7 +1084,7 @@ class PlayerActivity : BaseActivity() {
                                 selector.buildUponParameters()
                                     .setOverrideForType(TrackSelectionOverride(grp.mediaTrackGroup, trackIdx))
                             )
-                            Toast.makeText(this, items[which], Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this, items[position], Toast.LENGTH_SHORT).show()
                         }
                     }
                 }
@@ -1124,6 +1191,7 @@ class PlayerActivity : BaseActivity() {
     }
 
     private fun releaseSystemPlayer() {
+        systemPrepared = false
         val mp = systemPlayer ?: return
         systemPlayer = null
         try {
@@ -1135,6 +1203,9 @@ class PlayerActivity : BaseActivity() {
     }
 
     private fun releaseAllPlayers() {
+        pendingSystemStart = null
+        tvReport?.reset()
+        tvReport?.let { player?.removeAnalyticsListener(it) }
         binding.playerView.player = null
         player?.release()
         player = null

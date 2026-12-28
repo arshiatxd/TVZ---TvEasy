@@ -244,4 +244,44 @@
     <string name="theme_system">مطابق سیستم</string>
     <string name="update_install_only">نصب</string>
     <string name="update_ready_cached">دانلود شده و آماده نصب (%1$.1f مگابایت)</string>
+
+    <string name="tv_audio_test">تست و وضعیت صدا</string>
+    <string name="tv_audio_beep">پخش بوق آزمایشی</string>
+    <string name="tv_audio_tone_hint">بوق کوتاه با صدای رسانهٔ تلویزیون پخش می‌شود و به کانال وابسته نیست.</string>
+    <string name="tv_audio_level">صدای رسانهٔ تلویزیون: %1$d از %2$d</string>
+    <string name="tv_audio_app_muted">پخش‌کننده بی‌صداست. دکمهٔ بلندگو را بزنید.</string>
+    <string name="tv_audio_device_muted">صدای رسانهٔ تلویزیون قطع است. صدای ریموت را بررسی کنید.</string>
+    <string name="tv_audio_selected">مسیر صدا انتخاب شده است.</string>
+    <string name="tv_audio_not_selected">مسیر صدا فعال نیست. ترک صدا یا موتور پخش را تغییر دهید.</string>
+    <string name="tv_audio_missing">ترک صوتی پیدا نشد. سرور دیگری را امتحان کنید.</string>
+    <string name="tv_audio_unsupported">فرمت صدا پشتیبانی نمی‌شود. موتور پخش دیگری را امتحان کنید.</string>
+    <string name="tv_audio_wait">هنوز دادهٔ صوتی نداریم. هنگام پخش دوباره بررسی کنید.</string>
+    <string name="tv_audio_signal">قبل از خروجی تلویزیون، سیگنال صدا دریافت شد.</string>
+    <string name="tv_audio_quiet">صدای پردازش‌شده در چند ثانیهٔ اخیر بسیار ضعیف یا ساکت بوده است.</string>
+    <string name="tv_audio_decoder_error">رمزگشای صدا خطا داد.</string>
+    <string name="tv_audio_output_error">خروجی صدای تلویزیون خطا داد.</string>
+    <string name="tv_audio_suppressed">اندروید پخش رسانه را موقتاً متوقف کرده است.</string>
+    <string name="tv_audio_tone_error">پخش بوق آزمایشی ممکن نشد.</string>
+    <string name="settings_credits">توسعه‌دهنده: arshiatxd  ·  <u>پروژه در گیت‌هاب</u> ↗</string>
+    <string name="web_help">صفحه سیاه است؟</string>
+    <string name="web_tv_issue">صفحه یا پخش‌کننده بارگذاری نشد. مرورگر دیگری را امتحان کنید یا Android System WebView را به‌روز کنید.\nنسخهٔ WebView: %1$s</string>
+    <string name="web_tv_browser">باز کردن در مرورگر</string>
+    <string name="web_tv_wait">ادامهٔ انتظار</string>
+    <string name="web_tv_incompatible">مرورگر داخلی تلویزیون بعضی امکانات پخش را ندارد.</string>
+    <string name="web_tv_retry">تلاش دوباره</string>
+    <string name="web_tv_unavailable">موتور وب تلویزیون متوقف شد. صفحه را دوباره باز کنید یا از مرورگر استفاده کنید.</string>
+
+    <!-- v0.5: FFmpeg Audio Engine, Audio Diagnostics & Legacy WebView -->
+    <string name="engine_exo_ffmpeg">ExoPlayer + FFmpeg (صدای تلویزیون)</string>
+    <string name="settings_audio_diag">تست صدا و عیب‌یابی تلویزیون</string>
+    <string name="audio_diag_title">عیب‌یابی صدای تلویزیون</string>
+    <string name="audio_diag_test_pcm">تست ۱: بوق PCM AudioTrack (48kHz)</string>
+    <string name="audio_diag_test_tone">تست ۲: بوق سیستمی ToneGenerator</string>
+    <string name="audio_diag_reset_focus">تست ۳: بازنشانی Audio Focus و رفع میوت</string>
+    <string name="audio_diag_beep_sent">بوق تست به STREAM_MUSIC ارسال شد</string>
+    <string name="audio_diag_beep_failed">اجرای تست صدا روی این دستگاه ناموفق بود</string>
+    <string name="audio_diag_reset_done">فوکوس صدا گرفته شد و میوت برداشته شد</string>
+    <string name="audio_diag_focus_failed">سیستم تلویزیون درخواست فوکوس صدا را رد کرد</string>
+    <string name="legacy_webview_status">نسخه WebView قدیمی (v%1$d) — در صورت صفحه سیاه، سرور بعدی یا مرورگر را امتحان کنید</string>
+    <string name="legacy_webview_sweetfox_tip">نسخه WebView تلویزیون قدیمی است؛ برای پخش بهتر از جستجو و لیست فیلم داخلی TvEasy استفاده کنید.</string>
 </resources>

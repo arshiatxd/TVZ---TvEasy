@@ -29,6 +29,7 @@ import com.tveasy.app.databinding.ItemPortalBookmarkBinding
 import com.tveasy.app.databinding.ItemSweetfoxBinding
 import com.tveasy.app.model.WebPortalBookmark
 import com.tveasy.app.ui.web.WebPortalActivity
+import com.tveasy.app.ui.web.WebViewCompatHelper
 import com.tveasy.app.util.DeviceUtils
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -56,6 +57,9 @@ class MoviesFragment : Fragment() {
         app = requireActivity().application as TvEasyApp
 
         binding.btnOpenSweetfox.setOnClickListener {
+            if (WebViewCompatHelper.isLegacyWebView(requireContext())) {
+                Toast.makeText(requireContext(), R.string.legacy_webview_sweetfox_tip, Toast.LENGTH_LONG).show()
+            }
             openPortal(getString(R.string.sweetfox_title), app.prefs.sweetfoxUrl, wrapInIframe = false)
         }
         binding.btnEditSweetfox.setOnClickListener { showEditSweetfoxDialog() }
@@ -211,7 +215,8 @@ class MoviesFragment : Fragment() {
         season: Int,
         episode: Int
     ) {
-        val servers = SweetFoxEmbedBuilder.buildServers(mediaType, tmdbId, season, episode)
+        val legacyWebView = WebViewCompatHelper.isLegacyWebView(requireContext())
+        val servers = SweetFoxEmbedBuilder.buildServers(mediaType, tmdbId, season, episode, legacyWebView = legacyWebView)
         if (servers.isEmpty()) return
         val altUrls = ArrayList(servers.drop(1).map { it.url })
         val altLabels = ArrayList(servers.drop(1).map { it.label })

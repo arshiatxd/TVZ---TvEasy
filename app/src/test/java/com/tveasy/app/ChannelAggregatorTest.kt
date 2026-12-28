@@ -100,4 +100,36 @@ class ChannelAggregatorTest {
         assertEquals(2, irChannels.size)
         assertTrue(irChannels.all { it.servers.size == 2 })
     }
+
+    @Test
+    fun deprioritizesExpiredDaionSidAndDeadEnsonhaberUrls() {
+        val entries = listOf(
+            RawM3uEntry(
+                tvgId = "StarTV.tr@SD",
+                name = "Star TV",
+                url = "https://dogus.daioncdn.net/startv/startv_720p.m3u8?app=abc&sid=expired123",
+                qualityHint = "720P",
+                sourceName = "iptv-org"
+            ),
+            RawM3uEntry(
+                tvgId = "StarTV.tr@SD",
+                name = "Star TV",
+                url = "https://tv.ensonhaber.com/startv/startv.m3u8",
+                qualityHint = "720P",
+                sourceName = "Old"
+            ),
+            RawM3uEntry(
+                tvgId = "StarTV.tr@SD",
+                name = "Star TV",
+                url = "https://dogus.daioncdn.net/startv/startv.m3u8?app=startv_web",
+                qualityHint = "HD",
+                sourceName = "Starter"
+            )
+        )
+        val channels = ChannelAggregator.aggregate(entries, countryCode = "TR")
+        assertEquals(1, channels.size)
+        assertEquals("https://dogus.daioncdn.net/startv/startv.m3u8?app=startv_web", channels[0].servers[0].url)
+        assertTrue(ChannelAggregator.isStaleOrBrokenUrl("https://tv.ensonhaber.com/startv/startv.m3u8"))
+        assertTrue(ChannelAggregator.isStaleOrBrokenUrl("https://dogus.daioncdn.net/startv/startv_720p.m3u8?sid=123"))
+    }
 }
