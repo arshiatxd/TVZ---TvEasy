@@ -28,6 +28,7 @@ import com.tveasy.app.databinding.FragmentMoviesBinding
 import com.tveasy.app.databinding.ItemPortalBookmarkBinding
 import com.tveasy.app.databinding.ItemSweetfoxBinding
 import com.tveasy.app.model.WebPortalBookmark
+import com.tveasy.app.ui.player.AudioRouteFixer
 import com.tveasy.app.ui.web.WebPortalActivity
 import com.tveasy.app.util.DeviceUtils
 import kotlinx.coroutines.Job
@@ -103,7 +104,12 @@ class MoviesFragment : Fragment() {
         val cols = if (isTv || isLandscape) 5 else 2
 
         sweetFoxAdapter = SweetFoxAdapter { item -> onItemSelected(item) }
-        binding.sweetfoxGrid.layoutManager = GridLayoutManager(requireContext(), cols)
+        val sfLm = GridLayoutManager(requireContext(), cols)
+        if (isTv || DeviceUtils.isLowRamModeActive(requireContext(), app.prefs)) {
+            sfLm.isItemPrefetchEnabled = false
+            binding.sweetfoxGrid.setItemViewCacheSize(2)
+        }
+        binding.sweetfoxGrid.layoutManager = sfLm
         binding.sweetfoxGrid.adapter = sweetFoxAdapter
         binding.sweetfoxGrid.itemAnimator = null
 
@@ -211,7 +217,8 @@ class MoviesFragment : Fragment() {
         season: Int,
         episode: Int
     ) {
-        val servers = SweetFoxEmbedBuilder.buildServers(mediaType, tmdbId, season, episode)
+        val legacyWv = AudioRouteFixer.detectWebViewMajorVersion(requireContext()) in 1..79
+        val servers = SweetFoxEmbedBuilder.buildServers(mediaType, tmdbId, season, episode, forLegacyWebView = legacyWv)
         if (servers.isEmpty()) return
         val altUrls = ArrayList(servers.drop(1).map { it.url })
         val altLabels = ArrayList(servers.drop(1).map { it.label })

@@ -27,6 +27,8 @@ class PrefsManager(context: Context) {
     }
 
     enum class PlayerEngine(val value: String) {
+        LIBVLC_OPENSL("LIBVLC_OPENSL"),
+        LIBVLC_AUDIOTRACK("LIBVLC_AUDIOTRACK"),
         EXO_TV_SAFE("EXO_TV_SAFE"),
         EXO_DEFAULT("EXO_DEFAULT"),
         SYSTEM_MEDIA_PLAYER("SYSTEM_MEDIA_PLAYER");
@@ -69,13 +71,17 @@ class PrefsManager(context: Context) {
     var playerEngine: PlayerEngine
         get() {
             val defaultEngine = if (BuildConfig.IS_TV_FLAVOR) {
-                PlayerEngine.EXO_TV_SAFE
+                PlayerEngine.LIBVLC_OPENSL
             } else {
                 PlayerEngine.EXO_DEFAULT
             }
             return PlayerEngine.from(prefs.getString(KEY_PLAYER_ENGINE, null), defaultEngine)
         }
         set(value) = prefs.edit().putString(KEY_PLAYER_ENGINE, value.value).apply()
+
+    var tvAutoHandoffStream: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_HANDOFF_STREAM, BuildConfig.IS_TV_FLAVOR)
+        set(value) = prefs.edit().putBoolean(KEY_AUTO_HANDOFF_STREAM, value).apply()
 
     var proxyType: ProxyType
         get() = ProxyType.from(prefs.getString(KEY_PROXY_TYPE, ProxyType.NONE.value))
@@ -168,6 +174,7 @@ class PrefsManager(context: Context) {
         private const val KEY_DOH_ENABLED = "doh_enabled"
         private const val KEY_WEB_DOH_PROXY = "web_doh_proxy_enabled"
         private const val KEY_PLAYER_ENGINE = "player_engine"
+        private const val KEY_AUTO_HANDOFF_STREAM = "auto_handoff_stream"
         private const val KEY_PROXY_TYPE = "proxy_type"
         private const val KEY_PROXY_HOST = "proxy_host"
         private const val KEY_PROXY_PORT = "proxy_port"

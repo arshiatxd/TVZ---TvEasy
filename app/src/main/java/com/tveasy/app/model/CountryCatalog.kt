@@ -25,6 +25,10 @@ object CountryCatalog {
             nameRes = R.string.country_ir_sat,
             flagRes = R.drawable.ic_flag_ir,
             playlistUrls = listOf(
+                "https://raw.githubusercontent.com/Samhouston010/persiana-tv-epg/main/persiana.m3u",
+                "https://raw.githubusercontent.com/Samhouston010/persiana-tv-epg/main/persian_all.m3u",
+                "https://raw.githubusercontent.com/Samhouston010/persiana-tv-epg/main/stable.m3u",
+                "https://raw.githubusercontent.com/Samhouston010/persiana-tv-epg/main/all.m3u",
                 "https://iptv-org.github.io/iptv/languages/fas.m3u",
                 "https://iptv-org.github.io/iptv/countries/ir.m3u",
                 "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/ir.m3u",
@@ -37,6 +41,8 @@ object CountryCatalog {
             nameRes = R.string.country_ir,
             flagRes = R.drawable.ic_flag_ir,
             playlistUrls = listOf(
+                "https://raw.githubusercontent.com/Samhouston010/persiana-tv-epg/main/irib.m3u",
+                "https://raw.githubusercontent.com/Samhouston010/persiana-tv-epg/main/stable.m3u",
                 "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_iran.m3u8",
                 "https://iptv-org.github.io/iptv/countries/ir.m3u",
                 "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/ir.m3u",

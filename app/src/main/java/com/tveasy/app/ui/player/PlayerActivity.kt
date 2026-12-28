@@ -10,6 +10,7 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.drawable.Icon
+import android.media.AudioFocusRequest
 import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Bundle
@@ -55,6 +56,9 @@ import com.tveasy.app.ui.BaseActivity
 import com.tveasy.app.util.DeviceUtils
 import com.tveasy.app.util.ViewUtils
 import kotlinx.coroutines.launch
+import org.videolan.libvlc.LibVLC
+import org.videolan.libvlc.Media
+import org.videolan.libvlc.MediaPlayer as VlcMediaPlayer
 
 @OptIn(UnstableApi::class)
 class PlayerActivity : BaseActivity() {
@@ -65,8 +69,12 @@ class PlayerActivity : BaseActivity() {
     private var player: ExoPlayer? = null
     private var trackSelector: DefaultTrackSelector? = null
     private var systemPlayer: MediaPlayer? = null
+    private var libVlc: LibVLC? = null
+    private var vlcPlayer: VlcMediaPlayer? = null
+    private var audioFocusReq: AudioFocusRequest? = null
+
     private var systemSurfaceReady = false
-    private var pendingSystemStart: Pair<ServerStream, String?>? = null
+    private var pendingSurfaceStart: Pair<ServerStream, String?>? = null
     private var systemVideoWidth = 0
     private var systemVideoHeight = 0
 
@@ -104,23 +112,17 @@ class PlayerActivity : BaseActivity() {
                     togglePlayPause()
                     if (isInPictureInPictureMode) updatePipParams()
                 }
-                ACTION_PIP_NEXT_CHANNEL -> {
-                    zapChannel(1)
-                }
+                ACTION_PIP_NEXT_CHANNEL -> zapChannel(1)
             }
         }
     }
 
     private val hideHudRunnable = Runnable {
-        if (!isUserPaused) {
-            binding.hudOverlay.visibility = View.GONE
-        }
+        if (!isUserPaused) binding.hudOverlay.visibility = View.GONE
     }
 
     private val bufferingTimeoutRunnable = Runnable {
-        if (!isUserPaused) {
-            triggerFailover(isImmediate = false)
-        }
+        if (!isUserPaused) triggerFailover(isImmediate = false)
     }
 
     private val markWorkingRunnable = Runnable {
@@ -128,28 +130,39 @@ class PlayerActivity : BaseActivity() {
         val ctrl = failover ?: return@Runnable
         ctrl.markWorking()
         if (!isDirectStream) {
-            lifecycleScope.launch {
-                app.repository.saveWorkingServer(ch.id, ctrl.currentIndex)
-            }
+            lifecycleScope.launch { app.repository.saveWorkingServer(ch.id, ctrl.currentIndex) }
         }
     }
 
     private val surfaceCallback = object : SurfaceHolder.Callback {
         override fun surfaceCreated(holder: SurfaceHolder) {
             systemSurfaceReady = true
-            systemPlayer?.setDisplay(holder)
-            pendingSystemStart?.let { (stream, cookie) ->
-                pendingSystemStart = null
-                startSystemMediaPlayer(stream, cookie)
+            if (isVlcEngine()) {
+                attachVlcSurface()
+            } else if (activeEngine == PrefsManager.PlayerEngine.SYSTEM_MEDIA_PLAYER) {
+                systemPlayer?.setDisplay(holder)
+            }
+            pendingSurfaceStart?.let { (stream, cookie) ->
+                pendingSurfaceStart = null
+                startSurfaceEngineStream(stream, cookie)
             }
         }
 
         override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
-            applySystemSurfaceAspect()
+            if (isVlcEngine()) {
+                vlcPlayer?.vlcVout?.setWindowSize(width, height)
+            } else {
+                applySystemSurfaceAspect()
+            }
         }
 
         override fun surfaceDestroyed(holder: SurfaceHolder) {
             systemSurfaceReady = false
+            try {
+                vlcPlayer?.vlcVout?.detachViews()
+            } catch (_: Exception) {
+                // Safe detach
+            }
             try {
                 systemPlayer?.setDisplay(null)
             } catch (_: Exception) {
@@ -167,6 +180,7 @@ class PlayerActivity : BaseActivity() {
         ViewUtils.applyCircleClip(binding.hudFlag)
 
         app = application as TvEasyApp
+        audioFocusReq = AudioRouteFixer.prepareTvAudio(this)
         activeEngine = app.prefs.playerEngine
         pipSupported = !DeviceUtils.isTv(this) &&
             packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
@@ -183,6 +197,10 @@ class PlayerActivity : BaseActivity() {
         setIntent(intent)
         handleIntentPayload(intent)
     }
+
+    private fun isVlcEngine(): Boolean =
+        activeEngine == PrefsManager.PlayerEngine.LIBVLC_OPENSL ||
+            activeEngine == PrefsManager.PlayerEngine.LIBVLC_AUDIOTRACK
 
     private fun handleIntentPayload(targetIntent: Intent) {
         val directUrl = targetIntent.getStringExtra(EXTRA_DIRECT_URL)
@@ -230,14 +248,16 @@ class PlayerActivity : BaseActivity() {
     override fun onStart() {
         super.onStart()
         if (!isUserPaused) {
-            if (activeEngine == PrefsManager.PlayerEngine.SYSTEM_MEDIA_PLAYER) {
-                try {
+            when {
+                isVlcEngine() -> try {
+                    vlcPlayer?.play()
+                } catch (_: Exception) {
+                }
+                activeEngine == PrefsManager.PlayerEngine.SYSTEM_MEDIA_PLAYER -> try {
                     systemPlayer?.start()
                 } catch (_: Exception) {
-                    // Wait for prepared callback
                 }
-            } else {
-                player?.playWhenReady = true
+                else -> player?.playWhenReady = true
             }
         }
     }
@@ -249,7 +269,10 @@ class PlayerActivity : BaseActivity() {
         try {
             if (systemPlayer?.isPlaying == true) systemPlayer?.pause()
         } catch (_: Exception) {
-            // Safe pause
+        }
+        try {
+            if (vlcPlayer?.isPlaying == true) vlcPlayer?.pause()
+        } catch (_: Exception) {
         }
     }
 
@@ -259,23 +282,19 @@ class PlayerActivity : BaseActivity() {
         try {
             unregisterReceiver(pipReceiver)
         } catch (_: Exception) {
-            // Already unregistered
         }
         binding.systemSurfaceView.holder.removeCallback(surfaceCallback)
         releaseAllPlayers()
+        AudioRouteFixer.abandonFocus(this, audioFocusReq)
+        audioFocusReq = null
     }
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        if (pipSupported && !isUserPaused && currentChannel != null) {
-            enterMiniPlayer()
-        }
+        if (pipSupported && !isUserPaused && currentChannel != null) enterMiniPlayer()
     }
 
-    override fun onPictureInPictureModeChanged(
-        isInPictureInPictureMode: Boolean,
-        newConfig: Configuration
-    ) {
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         if (isInPictureInPictureMode) {
             handler.removeCallbacks(hideHudRunnable)
@@ -308,14 +327,7 @@ class PlayerActivity : BaseActivity() {
             Intent(ACTION_PIP_TOGGLE_PLAY).setPackage(packageName),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        actions.add(
-            RemoteAction(
-                playPauseIcon,
-                getString(R.string.play_pause),
-                getString(R.string.play_pause),
-                playPauseIntent
-            )
-        )
+        actions.add(RemoteAction(playPauseIcon, getString(R.string.play_pause), getString(R.string.play_pause), playPauseIntent))
         if (!isDirectStream && channelListIds.size > 1) {
             val nextIcon = Icon.createWithResource(this, R.drawable.ic_skip_next)
             val nextIntent = PendingIntent.getBroadcast(
@@ -324,31 +336,19 @@ class PlayerActivity : BaseActivity() {
                 Intent(ACTION_PIP_NEXT_CHANNEL).setPackage(packageName),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            actions.add(
-                RemoteAction(
-                    nextIcon,
-                    getString(R.string.next_channel),
-                    getString(R.string.next_channel),
-                    nextIntent
-                )
-            )
+            actions.add(RemoteAction(nextIcon, getString(R.string.next_channel), getString(R.string.next_channel), nextIntent))
         }
         return actions
     }
 
-    private fun buildPipParams(): PictureInPictureParams {
-        return PictureInPictureParams.Builder()
-            .setAspectRatio(Rational(16, 9))
-            .setActions(buildPipActions())
-            .build()
-    }
+    private fun buildPipParams(): PictureInPictureParams =
+        PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).setActions(buildPipActions()).build()
 
     private fun enterMiniPlayer() {
         if (!pipSupported) return
         try {
             enterPictureInPictureMode(buildPipParams())
         } catch (_: Exception) {
-            // Device refused PiP transition
         }
     }
 
@@ -357,7 +357,6 @@ class PlayerActivity : BaseActivity() {
         try {
             setPictureInPictureParams(buildPipParams())
         } catch (_: Exception) {
-            // Ignore when PiP not active
         }
     }
 
@@ -372,19 +371,139 @@ class PlayerActivity : BaseActivity() {
     private fun initActivePlayer() {
         releaseAllPlayers()
         activeEngine = app.prefs.playerEngine
-        if (activeEngine == PrefsManager.PlayerEngine.SYSTEM_MEDIA_PLAYER) {
-            binding.playerView.visibility = View.GONE
-            binding.systemSurfaceView.visibility = View.VISIBLE
-        } else {
+        when {
+            isVlcEngine() -> {
+                binding.playerView.visibility = View.GONE
+                binding.systemSurfaceView.visibility = View.VISIBLE
+                initLibVlcPlayer(useOpenSl = activeEngine == PrefsManager.PlayerEngine.LIBVLC_OPENSL)
+            }
+            activeEngine == PrefsManager.PlayerEngine.SYSTEM_MEDIA_PLAYER -> {
+                binding.playerView.visibility = View.GONE
+                binding.systemSurfaceView.visibility = View.VISIBLE
+            }
+            else -> {
+                binding.systemSurfaceView.visibility = View.GONE
+                binding.playerView.visibility = View.VISIBLE
+                initExoPlayer(preferSoftwareAudio = activeEngine == PrefsManager.PlayerEngine.EXO_TV_SAFE)
+            }
+        }
+    }
+
+    private fun initLibVlcPlayer(useOpenSl: Boolean) {
+        try {
+            val aout = if (useOpenSl) "--aout=opensles" else "--aout=android_audiotrack"
+            val args = arrayListOf(
+                aout,
+                "--network-caching=2500",
+                "--live-caching=2500",
+                "--avcodec-fast",
+                "--avcodec-skiploopfilter=2",
+                "--no-audio-time-stretch",
+                "--drop-late-frames",
+                "--skip-frames",
+                "--http-reconnect",
+                "--stereo-mode=1",
+                "--audio-resampler=ugly",
+                "--no-stats"
+            )
+            val vlc = LibVLC(this, args)
+            val mp = VlcMediaPlayer(vlc)
+            mp.setEventListener { event ->
+                runOnUiThread {
+                    if (isFinishing || isDestroyed || vlcPlayer !== mp) return@runOnUiThread
+                    when (event.type) {
+                        VlcMediaPlayer.Event.Buffering -> {
+                            if (event.buffering >= 99.5f) {
+                                binding.loadingOverlay.visibility = View.GONE
+                                binding.errorOverlay.visibility = View.GONE
+                                handler.removeCallbacks(bufferingTimeoutRunnable)
+                                if (!isUserPaused) {
+                                    handler.removeCallbacks(markWorkingRunnable)
+                                    handler.postDelayed(markWorkingRunnable, 3_000L)
+                                }
+                            } else if (!isUserPaused && !isInPictureInPictureMode) {
+                                binding.loadingOverlay.visibility = View.VISIBLE
+                                scheduleBufferingTimeout()
+                            }
+                        }
+                        VlcMediaPlayer.Event.Playing -> {
+                            binding.loadingOverlay.visibility = View.GONE
+                            binding.errorOverlay.visibility = View.GONE
+                            handler.removeCallbacks(bufferingTimeoutRunnable)
+                            mp.volume = if (isMuted) 0 else 100
+                            updatePlayPauseIcon()
+                            if (!isUserPaused) {
+                                handler.removeCallbacks(markWorkingRunnable)
+                                handler.postDelayed(markWorkingRunnable, 3_000L)
+                            }
+                        }
+                        VlcMediaPlayer.Event.Vout -> {
+                            if (event.voutCount > 0) applyVlcAspect()
+                        }
+                        VlcMediaPlayer.Event.EncounteredError,
+                        VlcMediaPlayer.Event.EndReached -> {
+                            handler.removeCallbacks(bufferingTimeoutRunnable)
+                            handler.removeCallbacks(markWorkingRunnable)
+                            if (!isUserPaused) triggerFailover(isImmediate = true)
+                        }
+                    }
+                }
+            }
+            libVlc = vlc
+            vlcPlayer = mp
+            if (systemSurfaceReady) attachVlcSurface()
+        } catch (_: Throwable) {
+            Toast.makeText(this, R.string.vlc_init_fallback, Toast.LENGTH_SHORT).show()
+            activeEngine = PrefsManager.PlayerEngine.EXO_TV_SAFE
+            app.prefs.playerEngine = activeEngine
             binding.systemSurfaceView.visibility = View.GONE
             binding.playerView.visibility = View.VISIBLE
-            initExoPlayer(preferSoftwareAudio = activeEngine == PrefsManager.PlayerEngine.EXO_TV_SAFE)
+            initExoPlayer(preferSoftwareAudio = true)
+        }
+    }
+
+    private fun attachVlcSurface() {
+        val mp = vlcPlayer ?: return
+        val vout = mp.vlcVout
+        try {
+            if (!vout.areViewsAttached()) {
+                val sv = binding.systemSurfaceView
+                vout.setVideoView(sv)
+                val w = sv.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+                val h = sv.height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
+                vout.setWindowSize(w, h)
+                vout.attachViews()
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun applyVlcAspect() {
+        val mp = vlcPlayer ?: return
+        when (aspectModes[aspectIndex]) {
+            AspectRatioFrameLayout.RESIZE_MODE_FILL -> {
+                val w = binding.playerRoot.width
+                val h = binding.playerRoot.height
+                if (w > 0 && h > 0) mp.aspectRatio = "$w:$h"
+                mp.scale = 0f
+            }
+            AspectRatioFrameLayout.RESIZE_MODE_ZOOM -> {
+                mp.aspectRatio = null
+                mp.scale = 1.25f
+            }
+            AspectRatioFrameLayout.RESIZE_MODE_FIXED_WIDTH -> {
+                mp.aspectRatio = "16:9"
+                mp.scale = 0f
+            }
+            else -> {
+                mp.aspectRatio = null
+                mp.scale = 0f
+            }
         }
     }
 
     private fun initExoPlayer(preferSoftwareAudio: Boolean) {
         val lowRam = DeviceUtils.isLowRamModeActive(this, app.prefs) || DeviceUtils.isTv(this)
-
         val renderersFactory = TvSafeRenderersFactory(this, preferSoftwareAudio = preferSoftwareAudio)
 
         val loadControl = if (lowRam) {
@@ -411,18 +530,16 @@ class PlayerActivity : BaseActivity() {
         applyQualityCap(selector, app.prefs.maxQuality, lowRam)
         trackSelector = selector
 
+        // CONTENT_TYPE_MUSIC prevents MStar/Realtek Android 8 TV HALs from routing audio to silent Dolby cinema sinks
         val audioAttributes = AudioAttributes.Builder()
             .setUsage(C.USAGE_MEDIA)
-            .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+            .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
             .build()
-
-        // On Android 8.0 TV boxes, TV tuner/system services often steal audio focus and mute ExoPlayer.
-        val handleAudioFocus = !preferSoftwareAudio
 
         val exo = ExoPlayer.Builder(this, renderersFactory)
             .setLoadControl(loadControl)
             .setTrackSelector(selector)
-            .setAudioAttributes(audioAttributes, handleAudioFocus)
+            .setAudioAttributes(audioAttributes, true)
             .build()
         exo.volume = if (isMuted) 0f else 1.0f
 
@@ -445,9 +562,7 @@ class PlayerActivity : BaseActivity() {
                         }
                     }
                     Player.STATE_ENDED -> {
-                        if (!isUserPaused) {
-                            triggerFailover(isImmediate = true)
-                        }
+                        if (!isUserPaused) triggerFailover(isImmediate = true)
                     }
                     Player.STATE_IDLE -> Unit
                 }
@@ -460,9 +575,7 @@ class PlayerActivity : BaseActivity() {
             override fun onPlayerError(error: PlaybackException) {
                 handler.removeCallbacks(bufferingTimeoutRunnable)
                 handler.removeCallbacks(markWorkingRunnable)
-                if (!isUserPaused) {
-                    triggerFailover(isImmediate = true)
-                }
+                if (!isUserPaused) triggerFailover(isImmediate = true)
             }
         })
 
@@ -473,35 +586,15 @@ class PlayerActivity : BaseActivity() {
     private fun applyQualityCap(selector: DefaultTrackSelector, quality: String, lowRam: Boolean) {
         val builder = selector.buildUponParameters()
         when (quality.uppercase()) {
-            "480P" -> builder
-                .setMaxVideoSize(854, 480)
-                .setMaxVideoBitrate(1_200_000)
-                .setExceedVideoConstraintsIfNecessary(true)
-            "720P" -> builder
-                .setMaxVideoSize(1280, 720)
-                .setMaxVideoBitrate(2_800_000)
-                .setExceedVideoConstraintsIfNecessary(true)
-            "1080P" -> builder
-                .setMaxVideoSize(1920, 1080)
-                .setMaxVideoBitrate(Int.MAX_VALUE)
-                .setMaxVideoFrameRate(Int.MAX_VALUE)
-                .setExceedVideoConstraintsIfNecessary(true)
-            "MAX" -> builder
-                .clearVideoSizeConstraints()
-                .setMaxVideoBitrate(Int.MAX_VALUE)
-                .setMaxVideoFrameRate(Int.MAX_VALUE)
+            "480P" -> builder.setMaxVideoSize(854, 480).setMaxVideoBitrate(1_200_000).setExceedVideoConstraintsIfNecessary(true)
+            "720P" -> builder.setMaxVideoSize(1280, 720).setMaxVideoBitrate(2_800_000).setExceedVideoConstraintsIfNecessary(true)
+            "1080P" -> builder.setMaxVideoSize(1920, 1080).setMaxVideoBitrate(Int.MAX_VALUE).setMaxVideoFrameRate(Int.MAX_VALUE).setExceedVideoConstraintsIfNecessary(true)
+            "MAX" -> builder.clearVideoSizeConstraints().setMaxVideoBitrate(Int.MAX_VALUE).setMaxVideoFrameRate(Int.MAX_VALUE)
             else -> {
                 if (lowRam) {
-                    builder
-                        .setMaxVideoSize(1280, 720)
-                        .setMaxVideoBitrate(2_800_000)
-                        .setMaxVideoFrameRate(30)
-                        .setExceedVideoConstraintsIfNecessary(true)
+                    builder.setMaxVideoSize(1280, 720).setMaxVideoBitrate(2_800_000).setMaxVideoFrameRate(30).setExceedVideoConstraintsIfNecessary(true)
                 } else {
-                    builder
-                        .clearVideoSizeConstraints()
-                        .setMaxVideoBitrate(Int.MAX_VALUE)
-                        .setMaxVideoFrameRate(Int.MAX_VALUE)
+                    builder.clearVideoSizeConstraints().setMaxVideoBitrate(Int.MAX_VALUE).setMaxVideoFrameRate(Int.MAX_VALUE)
                 }
             }
         }
@@ -534,9 +627,7 @@ class PlayerActivity : BaseActivity() {
         updatePlayPauseIcon()
         binding.errorOverlay.visibility = View.GONE
         playServerAt(ctrl.currentIndex, directCookie)
-        if (!isInPictureInPictureMode) {
-            showHud(focusControls = true)
-        }
+        if (!isInPictureInPictureMode) showHud(focusControls = true)
     }
 
     private fun playServerAt(index: Int, directCookie: String? = directCookieGlobal) {
@@ -555,13 +646,13 @@ class PlayerActivity : BaseActivity() {
         updateHudInfo()
         updatePlayPauseIcon()
 
-        if (activeEngine == PrefsManager.PlayerEngine.SYSTEM_MEDIA_PLAYER) {
+        if (isVlcEngine() || activeEngine == PrefsManager.PlayerEngine.SYSTEM_MEDIA_PLAYER) {
             if (!systemSurfaceReady) {
-                pendingSystemStart = stream to directCookie
+                pendingSurfaceStart = stream to directCookie
                 scheduleBufferingTimeout()
                 return
             }
-            startSystemMediaPlayer(stream, directCookie)
+            startSurfaceEngineStream(stream, directCookie)
             return
         }
 
@@ -574,9 +665,7 @@ class PlayerActivity : BaseActivity() {
         val mediaItem = MediaItem.fromUri(stream.url)
         val lowerUrl = stream.url.lowercase()
         val mediaSource = if (lowerUrl.contains(".m3u8") || lowerUrl.contains("/hls/")) {
-            HlsMediaSource.Factory(dsFactory)
-                .setAllowChunklessPreparation(true)
-                .createMediaSource(mediaItem)
+            HlsMediaSource.Factory(dsFactory).setAllowChunklessPreparation(true).createMediaSource(mediaItem)
         } else {
             DefaultMediaSourceFactory(dsFactory).createMediaSource(mediaItem)
         }
@@ -589,6 +678,40 @@ class PlayerActivity : BaseActivity() {
         scheduleBufferingTimeout()
     }
 
+    private fun startSurfaceEngineStream(stream: ServerStream, directCookie: String?) {
+        if (isVlcEngine()) {
+            startLibVlcStream(stream, directCookie)
+        } else {
+            startSystemMediaPlayer(stream, directCookie)
+        }
+    }
+
+    private fun startLibVlcStream(stream: ServerStream, directCookie: String?) {
+        val vlc = libVlc ?: return
+        val mp = vlcPlayer ?: return
+        try {
+            attachVlcSurface()
+            mp.stop()
+            val media = Media(vlc, Uri.parse(stream.url))
+            media.setHWDecoderEnabled(true, false)
+            val ua = stream.userAgent?.takeIf { it.isNotBlank() && !it.contains("TvEasy/") }
+                ?: app.prefs.customUserAgent
+            media.addOption(":http-user-agent=$ua")
+            if (!stream.referer.isNullOrBlank()) media.addOption(":http-referrer=${stream.referer}")
+            if (!directCookie.isNullOrBlank()) media.addOption(":http-cookie=$directCookie")
+            media.addOption(":network-caching=2500")
+            media.addOption(":live-caching=2500")
+            media.addOption(":http-reconnect")
+            mp.media = media
+            media.release()
+            mp.volume = if (isMuted) 0 else 100
+            mp.play()
+            scheduleBufferingTimeout()
+        } catch (_: Throwable) {
+            if (!isUserPaused) triggerFailover(isImmediate = true)
+        }
+    }
+
     private fun startSystemMediaPlayer(stream: ServerStream, directCookie: String?) {
         releaseSystemPlayer()
         val mp = MediaPlayer()
@@ -597,7 +720,7 @@ class PlayerActivity : BaseActivity() {
             mp.setAudioAttributes(
                 android.media.AudioAttributes.Builder()
                     .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
-                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MOVIE)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
                     .build()
             )
             val headers = HashMap<String, String>()
@@ -648,23 +771,17 @@ class PlayerActivity : BaseActivity() {
             mp.setOnErrorListener { _, _, _ ->
                 handler.removeCallbacks(bufferingTimeoutRunnable)
                 handler.removeCallbacks(markWorkingRunnable)
-                if (!isUserPaused) {
-                    triggerFailover(isImmediate = true)
-                }
+                if (!isUserPaused) triggerFailover(isImmediate = true)
                 true
             }
             mp.setOnCompletionListener {
-                if (!isUserPaused) {
-                    triggerFailover(isImmediate = true)
-                }
+                if (!isUserPaused) triggerFailover(isImmediate = true)
             }
             mp.prepareAsync()
             scheduleBufferingTimeout()
         } catch (_: Exception) {
             releaseSystemPlayer()
-            if (!isUserPaused) {
-                triggerFailover(isImmediate = true)
-            }
+            if (!isUserPaused) triggerFailover(isImmediate = true)
         }
     }
 
@@ -680,11 +797,8 @@ class PlayerActivity : BaseActivity() {
             lp.width = FrameLayout.LayoutParams.MATCH_PARENT
             lp.height = FrameLayout.LayoutParams.MATCH_PARENT
         } else {
-            val videoRatio = if (mode == AspectRatioFrameLayout.RESIZE_MODE_FIXED_WIDTH) {
-                16f / 9f
-            } else {
-                systemVideoWidth.toFloat() / systemVideoHeight.toFloat()
-            }
+            val videoRatio = if (mode == AspectRatioFrameLayout.RESIZE_MODE_FIXED_WIDTH) 16f / 9f
+            else systemVideoWidth.toFloat() / systemVideoHeight.toFloat()
             val screenRatio = parentW.toFloat() / parentH.toFloat()
             val useZoom = mode == AspectRatioFrameLayout.RESIZE_MODE_ZOOM
             if ((videoRatio > screenRatio) xor useZoom) {
@@ -709,9 +823,7 @@ class PlayerActivity : BaseActivity() {
     private fun triggerFailover(isImmediate: Boolean) {
         val ctrl = failover ?: return
         when (val action = ctrl.onFailure(isImmediate)) {
-            is ServerFailoverController.FailoverAction.SwitchTo -> {
-                playServerAt(action.serverIndex)
-            }
+            is ServerFailoverController.FailoverAction.SwitchTo -> playServerAt(action.serverIndex)
             is ServerFailoverController.FailoverAction.AllServersFailed -> {
                 binding.loadingOverlay.visibility = View.GONE
                 if (!isInPictureInPictureMode) {
@@ -730,21 +842,10 @@ class PlayerActivity : BaseActivity() {
         binding.playerRoot.setOnClickListener { toggleHud() }
         binding.btnBackHud.setOnClickListener { finish() }
 
-        binding.btnPrevChannel.setOnClickListener {
-            zapChannel(-1)
-            resetHudTimer()
-        }
-        binding.btnPlayPause.setOnClickListener {
-            togglePlayPause()
-        }
-        binding.btnNextChannel.setOnClickListener {
-            zapChannel(1)
-            resetHudTimer()
-        }
-        binding.btnMute.setOnClickListener {
-            toggleMute()
-            resetHudTimer()
-        }
+        binding.btnPrevChannel.setOnClickListener { zapChannel(-1); resetHudTimer() }
+        binding.btnPlayPause.setOnClickListener { togglePlayPause() }
+        binding.btnNextChannel.setOnClickListener { zapChannel(1); resetHudTimer() }
+        binding.btnMute.setOnClickListener { toggleMute(); resetHudTimer() }
 
         binding.btnHudServers.setOnClickListener { showServersDialog() }
         binding.btnHudQuality.setOnClickListener { showQualityAndAudioDialog() }
@@ -752,35 +853,22 @@ class PlayerActivity : BaseActivity() {
         binding.btnHudPip.setOnClickListener { enterMiniPlayer() }
         binding.btnHudExternal.setOnClickListener { openCurrentInExternalPlayer() }
         binding.btnHudFav.setOnClickListener { toggleFavorite() }
-        binding.btnHudReload.setOnClickListener {
-            failover?.let { playServerAt(it.currentIndex) }
-        }
+        binding.btnHudReload.setOnClickListener { failover?.let { playServerAt(it.currentIndex) } }
 
-        binding.btnErrorRetry.setOnClickListener {
-            failover?.let { playServerAt(it.resetAll()) }
-        }
+        binding.btnErrorRetry.setOnClickListener { failover?.let { playServerAt(it.resetAll()) } }
         binding.btnErrorPickServer.setOnClickListener { showServersDialog() }
         binding.btnErrorBack.setOnClickListener { finish() }
     }
 
     private fun updateHudFocusChain() {
-        val afterAspectId = if (pipSupported) R.id.btnHudPip else R.id.btnHudExternal
-        val beforeExternalId = if (pipSupported) R.id.btnHudPip else R.id.btnHudAspect
-        val afterExternalId = if (isDirectStream) R.id.btnHudReload else R.id.btnHudFav
-        val beforeReloadId = if (isDirectStream) R.id.btnHudExternal else R.id.btnHudFav
-        val afterReloadId = if (isDirectStream) R.id.btnPlayPause else R.id.btnPrevChannel
-        val beforePlayId = if (isDirectStream) R.id.btnHudReload else R.id.btnPrevChannel
-        val afterPlayId = if (isDirectStream) R.id.btnMute else R.id.btnNextChannel
-        val beforeMuteId = if (isDirectStream) R.id.btnPlayPause else R.id.btnNextChannel
-
-        binding.btnHudAspect.nextFocusRightId = afterAspectId
-        binding.btnHudExternal.nextFocusLeftId = beforeExternalId
-        binding.btnHudExternal.nextFocusRightId = afterExternalId
-        binding.btnHudReload.nextFocusLeftId = beforeReloadId
-        binding.btnHudReload.nextFocusRightId = afterReloadId
-        binding.btnPlayPause.nextFocusLeftId = beforePlayId
-        binding.btnPlayPause.nextFocusRightId = afterPlayId
-        binding.btnMute.nextFocusLeftId = beforeMuteId
+        binding.btnHudAspect.nextFocusRightId = if (pipSupported) R.id.btnHudPip else R.id.btnHudExternal
+        binding.btnHudExternal.nextFocusLeftId = if (pipSupported) R.id.btnHudPip else R.id.btnHudAspect
+        binding.btnHudExternal.nextFocusRightId = if (isDirectStream) R.id.btnHudReload else R.id.btnHudFav
+        binding.btnHudReload.nextFocusLeftId = if (isDirectStream) R.id.btnHudExternal else R.id.btnHudFav
+        binding.btnHudReload.nextFocusRightId = if (isDirectStream) R.id.btnPlayPause else R.id.btnPrevChannel
+        binding.btnPlayPause.nextFocusLeftId = if (isDirectStream) R.id.btnHudReload else R.id.btnPrevChannel
+        binding.btnPlayPause.nextFocusRightId = if (isDirectStream) R.id.btnMute else R.id.btnNextChannel
+        binding.btnMute.nextFocusLeftId = if (isDirectStream) R.id.btnPlayPause else R.id.btnNextChannel
     }
 
     private fun openCurrentInExternalPlayer() {
@@ -795,9 +883,7 @@ class PlayerActivity : BaseActivity() {
             referer = stream.referer,
             cookie = directCookieGlobal
         )
-        if (launched) {
-            pauseForExternalPlayback()
-        }
+        if (launched) pauseForExternalPlayback()
     }
 
     private fun pauseForExternalPlayback() {
@@ -806,7 +892,10 @@ class PlayerActivity : BaseActivity() {
         try {
             if (systemPlayer?.isPlaying == true) systemPlayer?.pause()
         } catch (_: Exception) {
-            // Safe pause
+        }
+        try {
+            if (vlcPlayer?.isPlaying == true) vlcPlayer?.pause()
+        } catch (_: Exception) {
         }
         handler.removeCallbacks(bufferingTimeoutRunnable)
         binding.loadingOverlay.visibility = View.GONE
@@ -815,8 +904,15 @@ class PlayerActivity : BaseActivity() {
 
     private fun togglePlayPause() {
         isUserPaused = !isUserPaused
-        if (activeEngine == PrefsManager.PlayerEngine.SYSTEM_MEDIA_PLAYER) {
-            try {
+        when {
+            isVlcEngine() -> try {
+                if (isUserPaused) vlcPlayer?.pause() else {
+                    vlcPlayer?.play()
+                    vlcPlayer?.volume = if (isMuted) 0 else 100
+                }
+            } catch (_: Exception) {
+            }
+            activeEngine == PrefsManager.PlayerEngine.SYSTEM_MEDIA_PLAYER -> try {
                 if (isUserPaused) {
                     if (systemPlayer?.isPlaying == true) systemPlayer?.pause()
                 } else {
@@ -825,15 +921,15 @@ class PlayerActivity : BaseActivity() {
                     systemPlayer?.setVolume(vol, vol)
                 }
             } catch (_: Exception) {
-                // Safe toggle
             }
-        } else {
-            val exo = player ?: return
-            if (isUserPaused) {
-                exo.playWhenReady = false
-            } else {
-                exo.playWhenReady = true
-                exo.volume = if (isMuted) 0f else 1f
+            else -> {
+                val exo = player ?: return
+                if (isUserPaused) {
+                    exo.playWhenReady = false
+                } else {
+                    exo.playWhenReady = true
+                    exo.volume = if (isMuted) 0f else 1f
+                }
             }
         }
 
@@ -850,9 +946,7 @@ class PlayerActivity : BaseActivity() {
     }
 
     private fun updatePlayPauseIcon() {
-        binding.btnPlayPause.setImageResource(
-            if (isUserPaused) R.drawable.ic_play else R.drawable.ic_pause
-        )
+        binding.btnPlayPause.setImageResource(if (isUserPaused) R.drawable.ic_play else R.drawable.ic_pause)
     }
 
     private fun toggleMute() {
@@ -862,19 +956,18 @@ class PlayerActivity : BaseActivity() {
         try {
             systemPlayer?.setVolume(vol, vol)
         } catch (_: Exception) {
-            // Ignore when uninitialized
         }
-        binding.btnMute.setImageResource(
-            if (isMuted) R.drawable.ic_volume_off else R.drawable.ic_volume_up
-        )
+        try {
+            vlcPlayer?.volume = if (isMuted) 0 else 100
+        } catch (_: Exception) {
+        }
+        binding.btnMute.setImageResource(if (isMuted) R.drawable.ic_volume_off else R.drawable.ic_volume_up)
     }
 
     private fun showHud(focusControls: Boolean) {
         if (isInPictureInPictureMode) return
         binding.hudOverlay.visibility = View.VISIBLE
-        if (focusControls) {
-            binding.btnPlayPause.post { binding.btnPlayPause.requestFocus() }
-        }
+        if (focusControls) binding.btnPlayPause.post { binding.btnPlayPause.requestFocus() }
         resetHudTimer()
     }
 
@@ -890,9 +983,7 @@ class PlayerActivity : BaseActivity() {
 
     private fun resetHudTimer() {
         handler.removeCallbacks(hideHudRunnable)
-        if (!isUserPaused && !isInPictureInPictureMode) {
-            handler.postDelayed(hideHudRunnable, 6_000L)
-        }
+        if (!isUserPaused && !isInPictureInPictureMode) handler.postDelayed(hideHudRunnable, 6_000L)
     }
 
     private fun updateHudInfo() {
@@ -900,12 +991,9 @@ class PlayerActivity : BaseActivity() {
         val ctrl = failover ?: return
         binding.hudChannelName.text = ch.name
         binding.hudFlag.setImageResource(CountryCatalog.flagResFor(ch.countryCode))
-        val srvText = getString(R.string.server_label, ctrl.currentIndex + 1, ch.servers.size)
-        binding.hudServerBadge.text = srvText
+        binding.hudServerBadge.text = getString(R.string.server_label, ctrl.currentIndex + 1, ch.servers.size)
         binding.btnHudServers.text = "${ctrl.currentIndex + 1}/${ch.servers.size}"
-        binding.btnHudFav.setImageResource(
-            if (ch.isFavorite) R.drawable.ic_star_filled else R.drawable.ic_star_outline
-        )
+        binding.btnHudFav.setImageResource(if (ch.isFavorite) R.drawable.ic_star_filled else R.drawable.ic_star_outline)
     }
 
     private fun showServersDialog() {
@@ -940,18 +1028,19 @@ class PlayerActivity : BaseActivity() {
         )
 
         val engineValues = arrayOf(
+            PrefsManager.PlayerEngine.LIBVLC_OPENSL,
+            PrefsManager.PlayerEngine.LIBVLC_AUDIOTRACK,
             PrefsManager.PlayerEngine.EXO_TV_SAFE,
             PrefsManager.PlayerEngine.EXO_DEFAULT,
             PrefsManager.PlayerEngine.SYSTEM_MEDIA_PLAYER
         )
         val enginePrefix = getString(R.string.settings_player_engine)
         val engineLabels = listOf(
-            "$enginePrefix: ${getString(R.string.engine_exo_tv_safe)}" +
-                if (activeEngine == PrefsManager.PlayerEngine.EXO_TV_SAFE) " ✓" else "",
-            "$enginePrefix: ${getString(R.string.engine_exo_default)}" +
-                if (activeEngine == PrefsManager.PlayerEngine.EXO_DEFAULT) " ✓" else "",
-            "$enginePrefix: ${getString(R.string.engine_system_mp)}" +
-                if (activeEngine == PrefsManager.PlayerEngine.SYSTEM_MEDIA_PLAYER) " ✓" else ""
+            "$enginePrefix: ${getString(R.string.engine_vlc_opensl)}" + if (activeEngine == PrefsManager.PlayerEngine.LIBVLC_OPENSL) " ✓" else "",
+            "$enginePrefix: ${getString(R.string.engine_vlc_audiotrack)}" + if (activeEngine == PrefsManager.PlayerEngine.LIBVLC_AUDIOTRACK) " ✓" else "",
+            "$enginePrefix: ${getString(R.string.engine_exo_tv_safe)}" + if (activeEngine == PrefsManager.PlayerEngine.EXO_TV_SAFE) " ✓" else "",
+            "$enginePrefix: ${getString(R.string.engine_exo_default)}" + if (activeEngine == PrefsManager.PlayerEngine.EXO_DEFAULT) " ✓" else "",
+            "$enginePrefix: ${getString(R.string.engine_system_mp)}" + if (activeEngine == PrefsManager.PlayerEngine.SYSTEM_MEDIA_PLAYER) " ✓" else ""
         )
 
         val items = mutableListOf<String>()
@@ -960,7 +1049,9 @@ class PlayerActivity : BaseActivity() {
         })
         items.addAll(engineLabels)
 
-        val audioGroups = mutableListOf<Pair<Tracks.Group, Int>>()
+        val exoAudioGroups = mutableListOf<Pair<Tracks.Group, Int>>()
+        val vlcAudioIds = mutableListOf<Int>()
+
         val exo = player
         if (exo != null) {
             for (group in exo.currentTracks.groups) {
@@ -968,14 +1059,22 @@ class PlayerActivity : BaseActivity() {
                     for (i in 0 until group.length) {
                         if (group.isTrackSupported(i)) {
                             val fmt = group.getTrackFormat(i)
-                            val lang = fmt.language ?: "Track"
-                            val label = fmt.label ?: lang
+                            val label = fmt.label ?: fmt.language ?: "Track"
                             val selectedMark = if (group.isTrackSelected(i)) " ✓" else ""
                             items.add("${getString(R.string.audio_track_label)}: $label$selectedMark")
-                            audioGroups.add(group to i)
+                            exoAudioGroups.add(group to i)
                         }
                     }
                 }
+            }
+        } else if (isVlcEngine()) {
+            val mp = vlcPlayer
+            val tracks = try { mp?.audioTracks } catch (_: Exception) { null }
+            val activeId = try { mp?.audioTrack ?: -1 } catch (_: Exception) { -1 }
+            tracks?.forEach { t ->
+                val mark = if (t.id == activeId) " ✓" else ""
+                items.add("${getString(R.string.audio_track_label)}: ${t.name}$mark")
+                vlcAudioIds.add(t.id)
             }
         }
 
@@ -990,11 +1089,7 @@ class PlayerActivity : BaseActivity() {
                         val chosen = qualityKeys[which]
                         app.prefs.maxQuality = chosen
                         trackSelector?.let {
-                            applyQualityCap(
-                                it,
-                                chosen,
-                                DeviceUtils.isLowRamModeActive(this, app.prefs) || DeviceUtils.isTv(this)
-                            )
+                            applyQualityCap(it, chosen, DeviceUtils.isLowRamModeActive(this, app.prefs) || DeviceUtils.isTv(this))
                         }
                         Toast.makeText(this, qualityLabels[which], Toast.LENGTH_SHORT).show()
                     }
@@ -1009,12 +1104,14 @@ class PlayerActivity : BaseActivity() {
                         Toast.makeText(this, engineLabels[which - qualityCount].replace(" ✓", ""), Toast.LENGTH_SHORT).show()
                     }
                     else -> {
-                        val selector = trackSelector
                         val audioIdx = which - engineEnd
-                        if (selector != null && audioIdx in audioGroups.indices) {
-                            val (grp, trackIdx) = audioGroups[audioIdx]
-                            selector.setParameters(
-                                selector.buildUponParameters()
+                        if (isVlcEngine() && audioIdx in vlcAudioIds.indices) {
+                            vlcPlayer?.setAudioTrack(vlcAudioIds[audioIdx])
+                            Toast.makeText(this, items[which], Toast.LENGTH_SHORT).show()
+                        } else if (trackSelector != null && audioIdx in exoAudioGroups.indices) {
+                            val (grp, trackIdx) = exoAudioGroups[audioIdx]
+                            trackSelector?.setParameters(
+                                trackSelector!!.buildUponParameters()
                                     .setOverrideForType(TrackSelectionOverride(grp.mediaTrackGroup, trackIdx))
                             )
                             Toast.makeText(this, items[which], Toast.LENGTH_SHORT).show()
@@ -1031,7 +1128,7 @@ class PlayerActivity : BaseActivity() {
     private fun cycleAspectRatio() {
         aspectIndex = (aspectIndex + 1) % aspectModes.size
         binding.playerView.resizeMode = aspectModes[aspectIndex]
-        applySystemSurfaceAspect()
+        if (isVlcEngine()) applyVlcAspect() else applySystemSurfaceAspect()
         Toast.makeText(this, aspectLabelRes[aspectIndex], Toast.LENGTH_SHORT).show()
         resetHudTimer()
     }
@@ -1043,11 +1140,7 @@ class PlayerActivity : BaseActivity() {
             val nowFav = app.repository.toggleFavorite(ch.id)
             currentChannel = ch.copy(isFavorite = nowFav)
             updateHudInfo()
-            Toast.makeText(
-                this@PlayerActivity,
-                if (nowFav) R.string.added_favorite else R.string.removed_favorite,
-                Toast.LENGTH_SHORT
-            ).show()
+            Toast.makeText(this@PlayerActivity, if (nowFav) R.string.added_favorite else R.string.removed_favorite, Toast.LENGTH_SHORT).show()
             resetHudTimer()
         }
     }
@@ -1062,56 +1155,19 @@ class PlayerActivity : BaseActivity() {
         if (event.action == KeyEvent.ACTION_DOWN) {
             val hudVisible = binding.hudOverlay.visibility == View.VISIBLE
             val errorVisible = binding.errorOverlay.visibility == View.VISIBLE
-
             if (hudVisible) resetHudTimer()
 
             when (event.keyCode) {
-                KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_SPACE -> {
-                    togglePlayPause(); return true
-                }
-                KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
-                    if (!hudVisible && !errorVisible) {
-                        showHud(focusControls = true)
-                        return true
-                    }
-                }
-                KeyEvent.KEYCODE_CHANNEL_UP -> {
-                    zapChannel(1); return true
-                }
-                KeyEvent.KEYCODE_CHANNEL_DOWN -> {
-                    zapChannel(-1); return true
-                }
-                KeyEvent.KEYCODE_DPAD_UP -> {
-                    if (!hudVisible && !errorVisible) {
-                        zapChannel(1); return true
-                    }
-                }
-                KeyEvent.KEYCODE_DPAD_DOWN -> {
-                    if (!hudVisible && !errorVisible) {
-                        zapChannel(-1); return true
-                    }
-                }
-                KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                    if (!hudVisible && !errorVisible) {
-                        failover?.let { playServerAt(it.nextServerManual()) }
-                        return true
-                    }
-                }
-                KeyEvent.KEYCODE_DPAD_LEFT -> {
-                    if (!hudVisible && !errorVisible) {
-                        failover?.let { playServerAt(it.prevServerManual()) }
-                        return true
-                    }
-                }
-                KeyEvent.KEYCODE_MENU -> {
-                    showServersDialog(); return true
-                }
-                KeyEvent.KEYCODE_BACK -> {
-                    if (hudVisible && !isUserPaused) {
-                        binding.hudOverlay.visibility = View.GONE
-                        return true
-                    }
-                }
+                KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_SPACE -> { togglePlayPause(); return true }
+                KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> if (!hudVisible && !errorVisible) { showHud(true); return true }
+                KeyEvent.KEYCODE_CHANNEL_UP -> { zapChannel(1); return true }
+                KeyEvent.KEYCODE_CHANNEL_DOWN -> { zapChannel(-1); return true }
+                KeyEvent.KEYCODE_DPAD_UP -> if (!hudVisible && !errorVisible) { zapChannel(1); return true }
+                KeyEvent.KEYCODE_DPAD_DOWN -> if (!hudVisible && !errorVisible) { zapChannel(-1); return true }
+                KeyEvent.KEYCODE_DPAD_RIGHT -> if (!hudVisible && !errorVisible) { failover?.let { playServerAt(it.nextServerManual()) }; return true }
+                KeyEvent.KEYCODE_DPAD_LEFT -> if (!hudVisible && !errorVisible) { failover?.let { playServerAt(it.prevServerManual()) }; return true }
+                KeyEvent.KEYCODE_MENU -> { showServersDialog(); return true }
+                KeyEvent.KEYCODE_BACK -> if (hudVisible && !isUserPaused) { binding.hudOverlay.visibility = View.GONE; return true }
             }
         }
         return super.dispatchKeyEvent(event)
@@ -1126,12 +1182,20 @@ class PlayerActivity : BaseActivity() {
     private fun releaseSystemPlayer() {
         val mp = systemPlayer ?: return
         systemPlayer = null
+        try { mp.reset(); mp.release() } catch (_: Exception) {}
+    }
+
+    private fun releaseVlcPlayer() {
+        val mp = vlcPlayer
+        vlcPlayer = null
+        val vlc = libVlc
+        libVlc = null
         try {
-            mp.reset()
-            mp.release()
-        } catch (_: Exception) {
-            // Safe teardown
-        }
+            mp?.stop()
+            mp?.vlcVout?.detachViews()
+            mp?.release()
+        } catch (_: Exception) {}
+        try { vlc?.release() } catch (_: Exception) {}
     }
 
     private fun releaseAllPlayers() {
@@ -1140,6 +1204,7 @@ class PlayerActivity : BaseActivity() {
         player = null
         trackSelector = null
         releaseSystemPlayer()
+        releaseVlcPlayer()
     }
 
     companion object {

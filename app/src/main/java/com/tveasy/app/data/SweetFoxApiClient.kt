@@ -38,7 +38,8 @@ object SweetFoxEmbedBuilder {
         mediaType: String,
         tmdbId: Int,
         season: Int = 1,
-        episode: Int = 1
+        episode: Int = 1,
+        forLegacyWebView: Boolean = false
     ): List<SweetFoxEmbedServer> {
         if (tmdbId <= 0) return emptyList()
         val isTv = mediaType.equals("tv", ignoreCase = true) || mediaType.equals("series", ignoreCase = true)
@@ -47,7 +48,7 @@ object SweetFoxEmbedBuilder {
         val path = if (isTv) "tv/$tmdbId/$s/$e" else "movie/$tmdbId"
         val vidBoltExtra = if (isTv) "&nextEpisodeButton=false&episodesButton=false" else ""
 
-        return listOf(
+        val standard = listOf(
             SweetFoxEmbedServer("VidQueen", "https://player.vidqueen.st/embed/$path?autoplay=true"),
             SweetFoxEmbedServer("VidGold", "https://player.vidgold.net/embed/$path?autoplay=true"),
             SweetFoxEmbedServer("VidRift", "https://embed.vidrift.net/embed/$path?brandColor=ffffff&hide=next,episodes"),
@@ -60,6 +61,12 @@ object SweetFoxEmbedBuilder {
             SweetFoxEmbedServer("VidUp", "https://vidup.to/$path?autoPlay=true"),
             SweetFoxEmbedServer("VsEmbed", "https://vsembed.ru/embed/$path")
         )
+        if (!forLegacyWebView) return standard
+        val legacyOrder = listOf(
+            "VsEmbed", "Vidora", "VidRift", "VidLink Pro", "Cinezo",
+            "VidUp", "VidBolt", "VidQueen", "VidGold", "VidMario", "VidCine"
+        )
+        return legacyOrder.mapNotNull { name -> standard.firstOrNull { it.label == name } }
     }
 }
 

@@ -8,7 +8,7 @@ import java.util.Locale
 
 object ChannelAggregator {
 
-    private const val MAX_SERVERS_PER_CHANNEL = 12
+    private const val MAX_SERVERS_PER_CHANNEL = 15
     private val ID_SUFFIX_REGEX = Regex("""@[a-z0-9_-]+$""", RegexOption.IGNORE_CASE)
     private val ID_COUNTRY_TLD_REGEX = Regex("""\.[a-z]{2}$""", RegexOption.IGNORE_CASE)
     private val NON_ALNUM_REGEX = Regex("""[^\p{L}\p{N}]+""")
@@ -41,7 +41,47 @@ object ChannelAggregator {
         "360tv" to "360",
         "persianasport" to "persianasportfight",
         "persianafight" to "persianasportfight",
-        "persianasportfight" to "persianasportfight"
+        "persianasportfight" to "persianasportfight",
+        "شبکه1" to "irib1",
+        "شبکه۱" to "irib1",
+        "شبکه2" to "irib2",
+        "شبکه۲" to "irib2",
+        "شبکه3" to "irib3",
+        "شبکه۳" to "irib3",
+        "شبکه4" to "irib4",
+        "شبکه۴" to "irib4",
+        "شبکه5" to "irib5",
+        "شبکه۵" to "irib5",
+        "شبکهتهران" to "irib5",
+        "ورزش" to "iribvarzesh",
+        "نسیم" to "iribnasim",
+        "نمایش" to "iribnamayesh",
+        "تماشا" to "iribtamasha",
+        "پویا" to "iribpooya",
+        "خبر" to "irinn",
+        "مستند" to "iribmostanad",
+        "قرآن" to "iribquran",
+        "سلامت" to "iribsalamat",
+        "آموزش" to "iribamouzesh",
+        "افق" to "iribofogh",
+        "ifilm" to "ifilmpersian",
+        "family" to "persianafamily",
+        "cinema" to "persianacinema",
+        "series" to "persianaseries",
+        "comedy" to "persianacomedy",
+        "iranian" to "persianairan",
+        "persianairan" to "persianairan",
+        "persianairanian" to "persianairan",
+        "nowtv" to "now",
+        "startvhd" to "startv",
+        "kanaldhd" to "kanald",
+        "showtvhd" to "showtv",
+        "atvhd" to "atv",
+        "tv8hd" to "tv8",
+        "ntvhd" to "ntv",
+        "cnnturkhd" to "cnnturk",
+        "haberturkhd" to "haberturktv",
+        "haberturk" to "haberturktv"
     )
 
     fun aggregate(
@@ -138,14 +178,21 @@ object ChannelAggregator {
         val isTurkey = countryCode.equals("TR", ignoreCase = true)
         return servers.sortedWith(
             compareBy<ServerStream> { stream ->
+                val lowerUrl = stream.url.lowercase(Locale.ROOT)
                 when {
-                    // For Turkey IP: local Turkish streams work fine, keep them first even if geo-restricted outside TR
-                    isTurkey -> if (stream.geoBlockedHint) 1 else 0
+                    // For Turkey IP: prioritize non-license-blocked filbox / yaskar661 & TRT official mirrors
+                    // ahead of dogus.daioncdn.net / tv8.daioncdn.net which often show copyright slates.
+                    isTurkey -> when {
+                        lowerUrl.contains("filbox/") || lowerUrl.contains("yaskar661") || lowerUrl.contains("medya.trt.com.tr") -> 0
+                        stream.geoBlockedHint -> 2
+                        lowerUrl.contains("dogus.daioncdn.net") || lowerUrl.contains("tv8.daioncdn.net") -> 2
+                        else -> 1
+                    }
                     // For Iran & international channels from Turkey IP: strongly prefer non-geoblocked mirrors!
                     stream.geoBlockedHint -> 2
                     // Heuristic: telewebion.ir sometimes restricts non-IR IPs on sports/popular events
                     countryCode.equals("IR", ignoreCase = true) &&
-                        stream.url.contains("telewebion.ir", ignoreCase = true) -> 1
+                        lowerUrl.contains("telewebion.ir") -> 1
                     else -> 0
                 }
             }

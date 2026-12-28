@@ -244,4 +244,20 @@
     <string name="theme_system">System</string>
     <string name="update_install_only">Install</string>
     <string name="update_ready_cached">Downloaded and ready to install (%1$.1f MB)</string>
+
+    <!-- v0.5: LibVLC TV Audio, WebView 61 Compatibility, Audio Diagnostics & Credits -->
+    <string name="engine_vlc_opensl">LibVLC (OpenSL ES — TV Audio Fix)</string>
+    <string name="engine_vlc_audiotrack">LibVLC (AudioTrack)</string>
+    <string name="vlc_init_fallback">LibVLC unavailable — falling back to ExoPlayer</string>
+    <string name="settings_audio_diagnostic">TV Audio Diagnostic &amp; Test Beep</string>
+    <string name="audio_test_music_track">Beep Test: AudioTrack 48kHz (MEDIA/MUSIC)</string>
+    <string name="audio_test_legacy_track">Beep Test: Legacy STREAM_MUSIC</string>
+    <string name="audio_test_tone_gen">Beep Test: System ToneGenerator</string>
+    <string name="audio_test_playing">Playing test beep…</string>
+    <string name="settings_auto_handoff">Auto-play web streams in native player</string>
+    <string name="settings_auto_handoff_sub">Opens detected .m3u8/.mp4 streams smoothly in LibVLC/ExoPlayer</string>
+    <string name="auto_handoff_native">Opening stream in native player…</string>
+    <string name="legacy_webview_notice">Old TV WebView (v%1$d) — try Next Server or External Browser if screen stays black</string>
+    <string name="credits_title">TvEasy • Open Source Project on GitHub</string>
+    <string name="credits_github_url">github.com/arshiatxd/TVZ---TvEasy</string>
 </resources>

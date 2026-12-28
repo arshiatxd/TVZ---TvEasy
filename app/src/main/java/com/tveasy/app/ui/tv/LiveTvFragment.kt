@@ -225,7 +225,12 @@ class LiveTvFragment : Fragment() {
             onLongClick = { channel -> toggleFavorite(channel) },
             onFocused = { channel -> updateSpotlight(channel) }
         )
-        channelList.layoutManager = LinearLayoutManager(requireContext())
+        val chLm = LinearLayoutManager(requireContext())
+        if (isTvLayout || DeviceUtils.isLowRamModeActive(requireContext(), app.prefs)) {
+            chLm.isItemPrefetchEnabled = false
+            channelList.setItemViewCacheSize(2)
+        }
+        channelList.layoutManager = chLm
         channelList.adapter = channelAdapter
         channelList.itemAnimator = null
     }

@@ -11,10 +11,14 @@ android {
         applicationId = "com.tveasy.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "0.4.1"
+        versionCode = 6
+        versionName = "0.5"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        ndk {
+            abiFilters += listOf("armeabi-v7a", "arm64-v8a")
+        }
     }
 
     flavorDimensions += "device"
@@ -85,12 +89,15 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
 
-    // Media3 ExoPlayer (lightweight modular playback)
+    // Media3 / ExoPlayer (lightweight modular playback)
     implementation("androidx.media3:media3-exoplayer:1.5.1")
     implementation("androidx.media3:media3-exoplayer-hls:1.5.1")
     implementation("androidx.media3:media3-exoplayer-dash:1.5.1")
     implementation("androidx.media3:media3-datasource-okhttp:1.5.1")
     implementation("androidx.media3:media3-ui:1.5.1")
+
+    // Embedded LibVLC (FFmpeg software audio + OpenSL ES / AudioTrack fallback for old Smart TVs)
+    implementation("org.videolan.android:libvlc-all:3.6.5")
 
     // Networking + Optional Cloudflare DoH
     implementation("com.squareup.okhttp3:okhttp:4.12.0")

@@ -23,6 +23,7 @@ import com.tveasy.app.databinding.FragmentSportsBinding
 import com.tveasy.app.databinding.ItemPpvEventBinding
 import com.tveasy.app.model.Channel
 import com.tveasy.app.model.CountryCatalog
+import com.tveasy.app.ui.player.AudioRouteFixer
 import com.tveasy.app.ui.player.PlayerActivity
 import com.tveasy.app.ui.tv.ChannelRowAdapter
 import com.tveasy.app.ui.web.WebPortalActivity
@@ -60,11 +61,12 @@ class SportsFragment : Fragment() {
         val isLandscape = resources.configuration.screenWidthDp > resources.configuration.screenHeightDp
 
         ppvAdapter = PpvEventAdapter { event -> openPpvEvent(event) }
-        binding.ppvList.layoutManager = if (isTv || isLandscape) {
-            GridLayoutManager(requireContext(), 2)
-        } else {
-            LinearLayoutManager(requireContext())
+        val ppvLm = if (isTv || isLandscape) GridLayoutManager(requireContext(), 2) else LinearLayoutManager(requireContext())
+        if (isTv || DeviceUtils.isLowRamModeActive(requireContext(), app.prefs)) {
+            ppvLm.isItemPrefetchEnabled = false
+            binding.ppvList.setItemViewCacheSize(2)
         }
+        binding.ppvList.layoutManager = ppvLm
         binding.ppvList.adapter = ppvAdapter
         binding.ppvList.itemAnimator = null
 
@@ -90,7 +92,12 @@ class SportsFragment : Fragment() {
                 }
             }
         )
-        binding.sportsList.layoutManager = LinearLayoutManager(requireContext())
+        val sportsLm = LinearLayoutManager(requireContext())
+        if (isTv || DeviceUtils.isLowRamModeActive(requireContext(), app.prefs)) {
+            sportsLm.isItemPrefetchEnabled = false
+            binding.sportsList.setItemViewCacheSize(2)
+        }
+        binding.sportsList.layoutManager = sportsLm
         binding.sportsList.adapter = channelAdapter
         binding.sportsList.itemAnimator = null
 
@@ -133,7 +140,10 @@ class SportsFragment : Fragment() {
             if (showingPpvEvents) loadPpvEvents() else syncSportsChannels()
         }
 
-        switchTab(true)
+        // WebView < 80 (e.g. Chrome 61 on old Smart TVs) cannot parse streamer.st JS optional chaining,
+        // so default to native Sports TV channels (played via LibVLC) while keeping PPV.ST one click away.
+        val legacyWv = AudioRouteFixer.detectWebViewMajorVersion(requireContext()) in 1..79
+        switchTab(!legacyWv)
         viewLifecycleOwner.lifecycleScope.launch {
             app.repository.ensureStarterSeeded()
             loadChannels()

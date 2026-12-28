@@ -244,4 +244,20 @@
     <string name="theme_system">مطابق سیستم</string>
     <string name="update_install_only">نصب</string>
     <string name="update_ready_cached">دانلود شده و آماده نصب (%1$.1f مگابایت)</string>
+
+    <!-- v0.5: LibVLC TV Audio, WebView 61 Compatibility, Audio Diagnostics & Credits -->
+    <string name="engine_vlc_opensl">LibVLC (OpenSL ES — رفع صدای تلویزیون)</string>
+    <string name="engine_vlc_audiotrack">LibVLC (AudioTrack)</string>
+    <string name="vlc_init_fallback">LibVLC در دسترس نبود — بازگشت به ExoPlayer</string>
+    <string name="settings_audio_diagnostic">تست صدا و تشخیص مشکل تلویزیون</string>
+    <string name="audio_test_music_track">تست بوق: AudioTrack 48kHz (MEDIA/MUSIC)</string>
+    <string name="audio_test_legacy_track">تست بوق: STREAM_MUSIC قدیمی</string>
+    <string name="audio_test_tone_gen">تست بوق: ToneGenerator سیستم</string>
+    <string name="audio_test_playing">در حال پخش بوق تست…</string>
+    <string name="settings_auto_handoff">انتقال خودکار استریم وب به پلیر داخلی</string>
+    <string name="settings_auto_handoff_sub">پخش روان لینک‌های .m3u8/.mp4 در LibVLC یا ExoPlayer</string>
+    <string name="auto_handoff_native">در حال انتقال استریم به پلیر داخلی…</string>
+    <string name="legacy_webview_notice">WebView قدیمی تلویزیون (v%1$d) — در صورت صفحه سیاه، «سرور بعدی» یا مرورگر خارجی را بزنید</string>
+    <string name="credits_title">TvEasy • پروژه متن‌باز روی GitHub</string>
+    <string name="credits_github_url">github.com/arshiatxd/TVZ---TvEasy</string>
 </resources>

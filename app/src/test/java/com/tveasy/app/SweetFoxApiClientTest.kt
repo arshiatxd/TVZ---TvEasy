@@ -83,5 +83,11 @@ class SweetFoxApiClientTest {
         assertTrue(tvServers.any { it.url == "https://vidbolt.pro/tv/1396/2/4?autoPlay=true&theme=ffffff&nextEpisodeButton=false&episodesButton=false" })
         assertTrue(tvServers.any { it.url == "https://vidlink.pro/tv/1396/2/4?autoplay=true" })
         assertTrue(SweetFoxEmbedBuilder.buildServers("movie", 0).isEmpty())
+
+        val legacyMovie = SweetFoxEmbedBuilder.buildServers("movie", 550, forLegacyWebView = true)
+        assertEquals(11, legacyMovie.size)
+        assertEquals("VsEmbed", legacyMovie[0].label)
+        assertEquals("Vidora", legacyMovie[1].label)
+        assertTrue(legacyMovie.indexOfFirst { it.label == "VsEmbed" } < legacyMovie.indexOfFirst { it.label == "VidQueen" })
     }
 }

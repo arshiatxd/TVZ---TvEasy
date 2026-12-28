@@ -24,7 +24,7 @@ class ChannelRepository(
     private val network: NetworkModule
 ) {
     private val syncTtlMs = 12L * 60L * 60L * 1000L // 12 hours
-    private val starterVersion = 5
+    private val starterVersion = 6
 
     suspend fun ensureStarterSeeded() = withContext(Dispatchers.IO) {
         if (prefs.starterSeededVersion >= starterVersion && db.hasChannelsForCountry("IR_SAT")) {
@@ -34,9 +34,10 @@ class ChannelRepository(
         val favs = db.getFavoriteIds()
         val mem = db.getServerMemoryMap()
         val hist = db.getWatchHistoryMap()
+        val refreshCountries = setOf("IR", "IR_SAT", "TR", "SPORTS")
 
         byCountry.forEach { (country, entries) ->
-            if (!db.hasChannelsForCountry(country)) {
+            if (!db.hasChannelsForCountry(country) || country in refreshCountries) {
                 val aggregated = ChannelAggregator.aggregate(entries, country, favs, mem, hist)
                 db.replaceCountryChannels(country, aggregated, updateSyncTime = false)
             }

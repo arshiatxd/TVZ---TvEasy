@@ -34,6 +34,7 @@ import com.tveasy.app.TvEasyApp
 import com.tveasy.app.data.PrefsManager
 import com.tveasy.app.databinding.ActivityWebPortalBinding
 import com.tveasy.app.ui.BaseActivity
+import com.tveasy.app.ui.player.AudioRouteFixer
 import com.tveasy.app.ui.player.ExternalPlayerLauncher
 import com.tveasy.app.ui.player.PlayerActivity
 import com.tveasy.app.util.DeviceUtils
@@ -58,6 +59,8 @@ class WebPortalActivity : BaseActivity() {
     private var portalTitle: String = ""
     private var blockedCount: Int = 0
     private var detectedStream: SniffedStream? = null
+    private var autoHandedOffForCurrentUrl: Boolean = false
+    private var webViewMajorVersion: Int = 0
 
     private var cursorModeEnabled: Boolean = false
     private var pipSupported: Boolean = false
@@ -87,6 +90,7 @@ class WebPortalActivity : BaseActivity() {
 
         pipSupported = !DeviceUtils.isTv(this) &&
             packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
+        webViewMajorVersion = AudioRouteFixer.detectWebViewMajorVersion(this)
 
         binding.webTitle.text = if (portalUrls.size > 1) "$portalTitle • ${portalLabels.first()}" else portalTitle
         cursorModeEnabled = DeviceUtils.isTv(this)
@@ -97,7 +101,9 @@ class WebPortalActivity : BaseActivity() {
         bindToolbar()
         configureWebView()
 
-        if (cursorModeEnabled) {
+        if (webViewMajorVersion in 1..79) {
+            binding.webStatus.text = getString(R.string.legacy_webview_notice, webViewMajorVersion)
+        } else if (cursorModeEnabled) {
             Toast.makeText(this, R.string.web_tv_hint, Toast.LENGTH_LONG).show()
         }
 
@@ -125,7 +131,7 @@ class WebPortalActivity : BaseActivity() {
                   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
                   <style>
                     html,body{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hidden;}
-                    iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#000;}
+                    iframe{position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;border:0;background:#000;}
                   </style>
                 </head>
                 <body>
@@ -159,12 +165,14 @@ class WebPortalActivity : BaseActivity() {
         }
         binding.btnWebReload.setOnClickListener {
             binding.webErrorBox.visibility = View.GONE
+            autoHandedOffForCurrentUrl = false
             loadPortalUrl(portalUrls.getOrElse(currentUrlIndex) { initialUrl })
         }
         binding.btnNextServer.setOnClickListener {
             if (portalUrls.size <= 1) return@setOnClickListener
             currentUrlIndex = (currentUrlIndex + 1) % portalUrls.size
             detectedStream = null
+            autoHandedOffForCurrentUrl = false
             binding.btnPlayDetectedStream.visibility = View.GONE
             binding.btnExternalStream.visibility = View.GONE
             val nextUrl = portalUrls[currentUrlIndex]
@@ -270,6 +278,21 @@ class WebPortalActivity : BaseActivity() {
                 binding.btnPlayDetectedStream.visibility = View.VISIBLE
                 binding.btnExternalStream.visibility = View.VISIBLE
                 binding.webStatus.text = getString(R.string.stream_detected)
+
+                if (app.prefs.tvAutoHandoffStream && !autoHandedOffForCurrentUrl && !isFinishing) {
+                    autoHandedOffForCurrentUrl = true
+                    binding.webView.onPause()
+                    Toast.makeText(this, R.string.auto_handoff_native, Toast.LENGTH_SHORT).show()
+                    startActivity(
+                        Intent(this, PlayerActivity::class.java).apply {
+                            putExtra(PlayerActivity.EXTRA_DIRECT_URL, stream.url)
+                            putExtra(PlayerActivity.EXTRA_DIRECT_TITLE, portalTitle)
+                            putExtra(PlayerActivity.EXTRA_REFERER, stream.referer ?: customReferer ?: initialUrl)
+                            putExtra(PlayerActivity.EXTRA_USER_AGENT, stream.userAgent)
+                            putExtra(PlayerActivity.EXTRA_COOKIE, stream.cookie)
+                        }
+                    )
+                }
             }
         }
     }
@@ -369,6 +392,11 @@ class WebPortalActivity : BaseActivity() {
             if (statusCode == 204 || statusCode == 304) {
                 resp.close()
                 WebResourceResponse(mimeType, charset, statusCode, reason, headersMap, ByteArrayInputStream(ByteArray(0)))
+            } else if (host.contains("streamer.st") && mimeType == "text/html") {
+                val rawHtml = resp.body?.string().orEmpty()
+                resp.close()
+                val cleanedHtml = stripStreamerAdScripts(rawHtml)
+                WebResourceResponse(mimeType, "utf-8", statusCode, reason, headersMap, ByteArrayInputStream(cleanedHtml.toByteArray(Charsets.UTF_8)))
             } else {
                 val body = resp.body
                 if (body == null) {
@@ -389,6 +417,18 @@ class WebPortalActivity : BaseActivity() {
             }
         } catch (_: Exception) {
             null
+        }
+    }
+
+    private fun stripStreamerAdScripts(rawHtml: String): String {
+        if (rawHtml.isBlank()) return rawHtml
+        return Regex("""<script\b[^>]*>[\s\S]*?</script>""", RegexOption.IGNORE_CASE).replace(rawHtml) { match ->
+            val block = match.value
+            if (block.contains("wpnxiswpuyrfn") || block.contains("aclib.runPop") || block.contains("this.#Dt") || block.contains("ZpQw9XkLmN8c3vR3")) {
+                ""
+            } else {
+                block
+            }
         }
     }
 
@@ -573,10 +613,10 @@ class WebPortalActivity : BaseActivity() {
     }
 
     private fun updateStatusText() {
-        binding.webStatus.text = if (detectedStream != null) {
-            getString(R.string.stream_detected)
-        } else {
-            getString(R.string.blocked_ads_count, blockedCount)
+        binding.webStatus.text = when {
+            detectedStream != null -> getString(R.string.stream_detected)
+            webViewMajorVersion in 1..79 -> getString(R.string.legacy_webview_notice, webViewMajorVersion)
+            else -> getString(R.string.blocked_ads_count, blockedCount)
         }
     }
 

@@ -16,6 +16,7 @@ class AppUpdaterTest {
         assertTrue(AppUpdater.isNewerVersion("v0.2", "0.1"))
         assertTrue(AppUpdater.isNewerVersion("v0.4", "0.3"))
         assertTrue(AppUpdater.isNewerVersion("v0.4.1", "0.4"))
+        assertTrue(AppUpdater.isNewerVersion("v0.5", "0.4.1"))
         assertTrue(AppUpdater.isNewerVersion("0.10", "0.2"))
         assertTrue(AppUpdater.isNewerVersion("v1.0", "0.9"))
         assertTrue(AppUpdater.isNewerVersion("0.2.1", "0.2"))

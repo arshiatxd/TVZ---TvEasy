@@ -4,6 +4,44 @@
 
 ---
 
+## v0.5 (2026-12-28)
+
+### فارسی (Patch Notes)
+- **حل ریشه‌ای مشکل قطع صدا روی تلویزیون‌های قدیمی MStar (`TELENOVA 40S8001` / `CV358H-T42` / اندروید ۸):**
+  - افزودن موتور پخش داخلی **`LibVLC 3.6.5`** (معماری `armeabi-v7a` و `arm64-v8a`) با دیکود نرم‌افزاری صوتی FFmpeg و خروجی مستقیم **OpenSL ES** (موتور پیش‌فرض جدید تلویزیون!) و **AudioTrack** — عبور کامل از دیکودر سخت‌افزاری و مسیر صوتی معیوب چیپ MStar.
+  - افزودن `AudioRouteFixer`: خروج صریح `STREAM_MUSIC` از حالت Mute، تنظیم `CONTENT_TYPE_MUSIC` به‌جای `CONTENT_TYPE_MOVIE` (برای جلوگیری از ارسال صدا به خروجی بی‌صدای Dolby/Cinema در HAL تلویزیون) و مدیریت صحیح `AudioFocusRequest` در اندروید ۸.
+  - ۵ موتور پخش قابل انتخاب از تنظیمات یا داخل پلیر: **`LibVLC (OpenSL ES)`**، **`LibVLC (AudioTrack)`**، **`ExoPlayer (TV PCM)`**، **`ExoPlayer (استاندارد)`** و **`پلیر سیستم (MediaPlayer)`** + پشتیبانی انتخاب ترک صوتی در `LibVLC`.
+  - افزودن ابزار **«تست صدا و تشخیص مشکل تلویزیون»** در تنظیمات (نمایش مدل، رم، نسخه WebView، وضعیت Mute و پخش بوق تست ۴۴۰Hz با ۳ روش مختلف).
+- **بهینه‌سازی ویژه WebView قدیمی (`Chrome 61`) و تلویزیون‌های ۱ گیگ رم:**
+  - حذف اسکریپت سنگین تبلیغاتی ۲۶۸ کیلوبایتی `streamer.st` (حاوی سینتکس `#privateField` ناسازگار با Chrome 61) پیش از لود صفحه و اصلاح `inset:0` به `top/left/right/bottom:0`.
+  - **انتقال خودکار استریم وب به پلیر داخلی (`LibVLC` / `ExoPlayer`)** به محض شناسایی لینک `.m3u8`/`.mpd`/`.mp4` (قابل تنظیم در تنظیمات).
+  - روی تلویزیون‌های دارای WebView < 80: اولویت‌دهی سرورهای سبک‌تر در **SweetFox** (`VsEmbed`, `Vidora`, `VidRift`, ...)، نمایش پیش‌فرض تب **کانال‌های ورزشی TV** در بخش ورزش و نمایش راهنمای واضح در نوار بالا.
+  - کاهش مصرف رم تصاویر و لیست‌ها (`4%` کش رم Coil، `12MB` کش دیسک، غیرفعال کردن `itemPrefetch` و `itemViewCacheSize=2`).
+- **افزودن انبوه سرورهای زاپاس بدون لایسنس برای تمام کانال‌های ایران (ملی و ماهواره) و ترکیه:**
+  - افزودن ۲۴ سرور زاپاس **Filbox** بدون صفحه کپی‌رایت برای `Star TV`، `Kanal D`، `ATV`، `TV8`، `NOW`، `CNN Turk`، `Haberturk TV`، `NTV`، `Kanal 7`، `Sozcu TV`، `Halk TV`، `A2TV`، `A Haber`، `A Spor`، `Beyaz TV`، `TLC`، `DMAX`، `TV100`، `Ulke TV`، `TGRT Haber`، `Tivibu Spor`، `TRT 1`، `TRT Haber` و `TRT Cocuk`.
+  - افزودن منابع جدید **`Samhouston010/persiana-tv-epg`** (`persiana.m3u`, `persian_all.m3u`, `irib.m3u`, `stable.m3u`, `all.m3u`) و سرورهای زاپاس تأییدشده برای شبکه‌های ملی ایران (`iFilm`, `IRINN`, `Tamasha`, `Ofogh`, `Salamat`, `Quran`, `Amouzesh`, `Omid`, `Faratar UHD`) و ماهواره ایران (`BBC Persian`, `VOA Persian`, `Iran International`, `MBC Persia`, `PMC`, `PMC Royale`, `AVA Series/Family`, `Persiana+/Korea`, `Cafe Film`, `MetaFilm`, `ITN`).
+  - ارتقای ادغام نام‌های فارسی و ترکی در `ChannelAggregator` و افزایش سقف سرورهای هر کانال به **۱۵ سرور** (`starterVersion = 6`).
+- **افزودن بخش Credit در پایین تنظیمات** با لینک مستقیم و قابل کلیک به مخزن گیتهاب: `github.com/arshiatxd/TVZ---TvEasy`.
+
+### English (Patch Notes)
+- **Definitive Audio Fix for Legacy MStar Smart TVs (`TELENOVA 40S8001` / `CV358H-T42` / Android 8.0):**
+  - Embedded **`LibVLC 3.6.5`** (`armeabi-v7a` & `arm64-v8a`) with FFmpeg software audio decoding and native **OpenSL ES** (new TV default!) & **AudioTrack** outputs — bypassing broken MStar `MediaCodec`/Java audio routing.
+  - Added `AudioRouteFixer`: explicitly unmutes `STREAM_MUSIC`, switches playback attributes to `CONTENT_TYPE_MUSIC` (avoiding silent Dolby cinema HAL routing), and properly requests/abandons `AudioFocusRequest`.
+  - Added **5 selectable player engines** (`LibVLC OpenSL ES`, `LibVLC AudioTrack`, `ExoPlayer TV PCM`, `ExoPlayer Standard`, `System MediaPlayer`) with audio-track switching for both LibVLC and ExoPlayer.
+  - Added **TV Audio Diagnostic & Test Beep** tool in Settings (reports model, RAM, WebView version, mute state, and plays a 440Hz beep via 3 audio paths).
+- **Legacy WebView (`Chrome 61`) & 1 GB RAM Smart TV Optimization:**
+  - Strips `streamer.st`'s 268 KB ad script (`#privateField` syntax error in Chrome 61) inside the proxy bridge and replaces `inset:0` with `top/left/right/bottom:0`.
+  - **Auto-handoff** detected `.m3u8`/`.mpd`/`.mp4` streams straight into native `LibVLC`/`ExoPlayer` (toggleable in Settings).
+  - On WebView < 80: prioritizes lightweight SweetFox embeds (`VsEmbed`, `Vidora`, `VidRift`, ...), defaults the Sports tab to native **Sports TV Channels**, and displays a legacy WebView hint.
+  - Tightened low-RAM memory footprint (`4%` Coil RAM cache, `12MB` disk cache, disabled `RecyclerView` prefetch, `itemViewCacheSize=2`).
+- **Expanded Non-License-Blocked Backup Servers for ALL Iranian & Turkish Channels:**
+  - Added 24 verified **Filbox** backup mirrors ahead of copyright-slated `daioncdn` streams for major Turkish channels (`Star TV`, `Kanal D`, `ATV`, `TV8`, `NOW`, `CNN Turk`, `Haberturk`, `NTV`, `Kanal 7`, `Sozcu`, `Halk TV`, `A2TV`, `A Haber`, `A Spor`, `Beyaz TV`, `TLC`, `DMAX`, `TV100`, `Ulke TV`, `TGRT Haber`, `Tivibu Spor`, `TRT 1/Haber/Cocuk`).
+  - Integrated **`Samhouston010/persiana-tv-epg`** feeds plus verified backups for Iran National (`iFilm`, `IRINN`, `Tamasha`, `Ofogh`, `Salamat`, `Quran`, `Amouzesh`, `Omid`, `Faratar UHD`) and Iran Satellite (`BBC Persian`, `VOA Persian`, `Iran International`, `MBC Persia`, `PMC`, `PMC Royale`, `AVA Series/Family`, `Persiana+/Korea`, `Cafe Film`, `MetaFilm`, `ITN`).
+  - Expanded Persian/Turkish alias merging and raised per-channel server cap to **15 servers** (`starterVersion = 6`).
+- **Added Open-Source Credit Footer** at the bottom of Settings linking directly to `github.com/arshiatxd/TVZ---TvEasy`.
+
+---
+
 ## v0.4.1 (2026-12-28)
 
 ### فارسی (Patch Notes)

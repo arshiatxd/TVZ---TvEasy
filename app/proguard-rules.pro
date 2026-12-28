@@ -16,3 +16,7 @@
 # Coil
 -dontwarn coil.**
 -keep class coil.util.** { *; }
+
+# LibVLC native JNI bindings
+-keep class org.videolan.libvlc.** { *; }
+-dontwarn org.videolan.**

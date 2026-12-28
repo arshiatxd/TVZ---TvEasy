@@ -57,13 +57,13 @@ class TvEasyApp : Application(), ImageLoaderFactory {
             .crossfade(!isTv && !lowRam)
             .memoryCache {
                 MemoryCache.Builder(this)
-                    .maxSizePercent(if (lowRam) 0.06 else 0.12)
+                    .maxSizePercent(if (lowRam) 0.04 else 0.12)
                     .build()
             }
             .diskCache {
                 DiskCache.Builder()
                     .directory(cacheDir.resolve("coil_logos"))
-                    .maxSizeBytes(20L * 1024L * 1024L) // 20 MB cap for 8GB storage TVs
+                    .maxSizeBytes(if (lowRam) 12L * 1024L * 1024L else 24L * 1024L * 1024L)
                     .build()
             }
             .build()

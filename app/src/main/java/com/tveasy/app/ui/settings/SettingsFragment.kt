@@ -1,5 +1,8 @@
 package com.tveasy.app.ui.settings
 
+import android.content.Intent
+import android.graphics.Paint
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.text.InputType
@@ -25,6 +28,7 @@ import com.tveasy.app.TvEasyApp
 import com.tveasy.app.data.PrefsManager
 import com.tveasy.app.databinding.FragmentSettingsBinding
 import com.tveasy.app.model.ChannelCategory
+import com.tveasy.app.ui.player.AudioRouteFixer
 import com.tveasy.app.update.UpdateDialogController
 import com.tveasy.app.util.DeviceUtils
 import com.tveasy.app.util.ThemeHelper
@@ -72,15 +76,19 @@ class SettingsFragment : Fragment() {
         binding.rowUserAgent.text = "${getString(R.string.settings_user_agent)}: ${prefs.customUserAgent.take(48)}…"
 
         binding.switchAutoFailover.isChecked = prefs.autoFailover
+        binding.switchAutoHandoff.isChecked = prefs.tvAutoHandoffStream
         binding.rowFailoverTimeout.text =
             "${getString(R.string.settings_failover_timeout)}: ${getString(R.string.settings_failover_seconds, prefs.failoverTimeoutSeconds)}"
         val engineLabel = when (prefs.playerEngine) {
+            PrefsManager.PlayerEngine.LIBVLC_OPENSL -> getString(R.string.engine_vlc_opensl)
+            PrefsManager.PlayerEngine.LIBVLC_AUDIOTRACK -> getString(R.string.engine_vlc_audiotrack)
             PrefsManager.PlayerEngine.EXO_TV_SAFE -> getString(R.string.engine_exo_tv_safe)
             PrefsManager.PlayerEngine.EXO_DEFAULT -> getString(R.string.engine_exo_default)
             PrefsManager.PlayerEngine.SYSTEM_MEDIA_PLAYER -> getString(R.string.engine_system_mp)
         }
         binding.rowPlayerEngine.text = "${getString(R.string.settings_player_engine)}: $engineLabel"
         binding.rowMaxQuality.text = "${getString(R.string.settings_max_quality)}: ${prefs.maxQuality}"
+        binding.creditGithubLink.paintFlags = binding.creditGithubLink.paintFlags or Paint.UNDERLINE_TEXT_FLAG
 
         val hwLow = DeviceUtils.isHardwareLowRam(ctx)
         val lowRamText = when (prefs.lowRamMode) {
@@ -153,12 +161,18 @@ class SettingsFragment : Fragment() {
         }
         binding.rowFailoverTimeout.setOnClickListener { showTimeoutDialog() }
         binding.rowPlayerEngine.setOnClickListener { showPlayerEngineDialog() }
+        binding.rowAudioDiagnostic.setOnClickListener { showAudioDiagnosticDialog() }
+        binding.rowAutoHandoff.setOnClickListener {
+            app.prefs.tvAutoHandoffStream = !app.prefs.tvAutoHandoffStream
+            refreshLabels()
+        }
         binding.rowMaxQuality.setOnClickListener { showMaxQualityDialog() }
         binding.rowLowRam.setOnClickListener { showLowRamDialog() }
         binding.rowClearCache.setOnClickListener { clearCache() }
         binding.rowTheme.setOnClickListener { showThemeDialog() }
         binding.rowLanguage.setOnClickListener { showLanguageDialog() }
         binding.rowCheckUpdate.setOnClickListener { checkForUpdatesManually() }
+        binding.rowGithubCredit.setOnClickListener { openGithubRepo() }
     }
 
     private fun checkForUpdatesManually() {
@@ -373,11 +387,15 @@ class SettingsFragment : Fragment() {
 
     private fun showPlayerEngineDialog() {
         val values = arrayOf(
+            PrefsManager.PlayerEngine.LIBVLC_OPENSL,
+            PrefsManager.PlayerEngine.LIBVLC_AUDIOTRACK,
             PrefsManager.PlayerEngine.EXO_TV_SAFE,
             PrefsManager.PlayerEngine.EXO_DEFAULT,
             PrefsManager.PlayerEngine.SYSTEM_MEDIA_PLAYER
         )
         val labels = arrayOf(
+            getString(R.string.engine_vlc_opensl),
+            getString(R.string.engine_vlc_audiotrack),
             getString(R.string.engine_exo_tv_safe),
             getString(R.string.engine_exo_default),
             getString(R.string.engine_system_mp)
@@ -391,6 +409,38 @@ class SettingsFragment : Fragment() {
                 dialog.dismiss()
             }
             .show()
+    }
+
+    private fun showAudioDiagnosticDialog() {
+        val ctx = requireContext()
+        val diag = AudioRouteFixer.getDiagnostics(ctx)
+        val actions = arrayOf(
+            getString(R.string.audio_test_music_track),
+            getString(R.string.audio_test_legacy_track),
+            getString(R.string.audio_test_tone_gen)
+        )
+        AlertDialog.Builder(ctx)
+            .setTitle(R.string.settings_audio_diagnostic)
+            .setMessage(diag)
+            .setItems(actions) { _, which ->
+                when (which) {
+                    0 -> AudioRouteFixer.playTestToneAudioTrack(useLegacyStream = false, sampleRate = 48_000)
+                    1 -> AudioRouteFixer.playTestToneAudioTrack(useLegacyStream = true, sampleRate = 48_000)
+                    2 -> AudioRouteFixer.playTestToneGenerator()
+                }
+                Toast.makeText(ctx, R.string.audio_test_playing, Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton(R.string.done, null)
+            .show()
+    }
+
+    private fun openGithubRepo() {
+        val ctx = requireContext()
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/arshiatxd/TVZ---TvEasy")))
+        } catch (_: Exception) {
+            Toast.makeText(ctx, R.string.web_no_browser, Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun showMaxQualityDialog() {
