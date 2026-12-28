@@ -713,6 +713,10 @@ app.on('web-contents-created', (_event, contents) => {
   }
 });
 
+if (process.platform === 'win32') {
+  app.setAppUserModelId('com.tveasy.desktop');
+}
+
 app.whenReady().then(() => {
   loadStore();
   const initialDownloadsDir = store.settings.downloadsDir && fs.existsSync(store.settings.downloadsDir)

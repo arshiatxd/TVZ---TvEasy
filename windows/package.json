@@ -38,8 +38,7 @@
         "portable",
         "nsis"
       ],
-      "icon": "assets/icon.ico",
-      "signAndEditExecutable": false
+      "icon": "assets/icon.ico"
     },
     "portable": {
       "artifactName": "TvEasy-Windows-v0.6-Portable.exe"
@@ -50,6 +49,9 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "TvEasy",
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "installerHeaderIcon": "assets/icon.ico",
       "artifactName": "TvEasy-Windows-v0.6-Setup.exe"
     }
   }

@@ -31,3 +31,6 @@ windows/dist/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Local-only Netlify website (not pushed to GitHub)
+website/
