@@ -147,6 +147,14 @@ class PrefsManager(context: Context) {
         get() = prefs.getLong(KEY_DOWNLOADED_UPDATE_SIZE, 0L)
         set(value) = prefs.edit().putLong(KEY_DOWNLOADED_UPDATE_SIZE, value).apply()
 
+    var fontScale: Float
+        get() = prefs.getFloat(KEY_FONT_SCALE, 1.0f).coerceIn(0.85f, 1.30f)
+        set(value) = prefs.edit().putFloat(KEY_FONT_SCALE, value.coerceIn(0.85f, 1.30f)).apply()
+
+    var customDownloadTreeUri: String
+        get() = prefs.getString(KEY_CUSTOM_DOWNLOAD_TREE, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_CUSTOM_DOWNLOAD_TREE, value.trim()).apply()
+
     fun resetPortalUrls() {
         sweetfoxUrl = DEFAULT_SWEETFOX_URL
         ppvUrl = DEFAULT_PPV_URL
@@ -191,5 +199,7 @@ class PrefsManager(context: Context) {
         private const val KEY_DISMISSED_UPDATE_TAG = "dismissed_update_tag"
         private const val KEY_DOWNLOADED_UPDATE_TAG = "downloaded_update_tag"
         private const val KEY_DOWNLOADED_UPDATE_SIZE = "downloaded_update_size"
+        private const val KEY_FONT_SCALE = "font_scale"
+        private const val KEY_CUSTOM_DOWNLOAD_TREE = "custom_download_tree_uri"
     }
 }

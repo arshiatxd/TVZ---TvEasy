@@ -154,6 +154,13 @@ class DownloadManagerService {
     fs.mkdirSync(this.downloadsDir, { recursive: true });
   }
 
+  setDownloadsDir(newDir) {
+    if (!newDir || typeof newDir !== 'string') return this.downloadsDir;
+    this.downloadsDir = path.resolve(newDir);
+    this._ensureDir();
+    return this.downloadsDir;
+  }
+
   _loadHistory() {
     try {
       if (fs.existsSync(this.historyFile)) {

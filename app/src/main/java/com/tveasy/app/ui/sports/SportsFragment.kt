@@ -8,8 +8,11 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.widget.AppCompatButton
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
@@ -46,6 +49,7 @@ class SportsFragment : Fragment() {
     private var filteredPpvEvents: List<PpvEvent> = emptyList()
     private var currentChannels: List<Channel> = emptyList()
     private var currentQuery: String = ""
+    private var activeSportFilter: String = "ALL"
     private var searchJob: Job? = null
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
@@ -143,6 +147,7 @@ class SportsFragment : Fragment() {
         // WebView < 80 (e.g. Chrome 61 on old Smart TVs) cannot parse streamer.st JS optional chaining,
         // so default to native Sports TV channels (played via LibVLC) while keeping PPV.ST one click away.
         val legacyWv = AudioRouteFixer.detectWebViewMajorVersion(requireContext()) in 1..79
+        renderSportFilterChips()
         switchTab(!legacyWv)
         viewLifecycleOwner.lifecycleScope.launch {
             app.repository.ensureStarterSeeded()
@@ -169,17 +174,77 @@ class SportsFragment : Fragment() {
         }
     }
 
+    private fun renderSportFilterChips() {
+        val container = _binding?.sportFilterChips ?: return
+        container.removeAllViews()
+        val ctx = requireContext()
+        val density = resources.displayMetrics.density
+        val marginEnd = (6 * density).toInt()
+        val padH = (12 * density).toInt()
+
+        val filters = listOf(
+            "ALL" to R.string.sport_all,
+            "FOOTBALL" to R.string.sport_football,
+            "BASKETBALL" to R.string.sport_basketball,
+            "UFC" to R.string.sport_ufc,
+            "WRESTLING" to R.string.sport_wrestling,
+            "TENNIS" to R.string.sport_tennis,
+            "MOTORSPORT" to R.string.sport_motorsport,
+            "OTHER" to R.string.sport_hockey
+        )
+        filters.forEach { (key, labelRes) ->
+            val btn = AppCompatButton(ctx).apply {
+                text = getString(labelRes)
+                isAllCaps = false
+                textSize = 11.5f
+                isSelected = activeSportFilter == key
+                setTextColor(ContextCompat.getColorStateList(ctx, R.color.focus_button_text))
+                setBackgroundResource(R.drawable.bg_focusable_chip)
+                setPadding(padH, 0, padH, 0)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    (32 * density).toInt()
+                ).apply { setMargins(0, 0, marginEnd, 0) }
+                setOnClickListener {
+                    activeSportFilter = key
+                    renderSportFilterChips()
+                    applyPpvFilter()
+                    loadChannels()
+                }
+            }
+            container.addView(btn)
+        }
+    }
+
+    private fun matchesSportFilter(text: String): Boolean {
+        val hay = text.lowercase()
+        return when (activeSportFilter) {
+            "ALL" -> true
+            "FOOTBALL" -> hay.contains("football") && !hay.contains("american football") ||
+                hay.contains("soccer") || hay.contains("liga") || hay.contains("premier") ||
+                hay.contains("champions") || hay.contains("serie a") || hay.contains("bundesliga") ||
+                hay.contains("varzesh") || hay.contains("bein") || hay.contains("madrid") || hay.contains("fifa")
+            "BASKETBALL" -> hay.contains("basket") || hay.contains("nba") || hay.contains("euroleague")
+            "UFC" -> hay.contains("ufc") || hay.contains("mma") || hay.contains("fight") || hay.contains("box") || hay.contains("combat")
+            "WRESTLING" -> hay.contains("wrestl") || hay.contains("wwe") || hay.contains("aew")
+            "TENNIS" -> hay.contains("tennis") || hay.contains("atp") || hay.contains("wta")
+            "MOTORSPORT" -> hay.contains("f1") || hay.contains("formula") || hay.contains("moto") || hay.contains("nascar") || hay.contains("racing")
+            "OTHER" -> hay.contains("hockey") || hay.contains("nhl") || hay.contains("cricket") ||
+                hay.contains("american football") || hay.contains("nfl") || hay.contains("rugby") || hay.contains("baseball")
+            else -> true
+        }
+    }
+
     private fun applyPpvFilter() {
         val q = currentQuery.lowercase()
-        filteredPpvEvents = if (q.isBlank()) {
-            allPpvEvents
-        } else {
-            allPpvEvents.filter { ev ->
+        filteredPpvEvents = allPpvEvents.filter { ev ->
+            val sportOk = matchesSportFilter("${ev.category} ${ev.name} ${ev.tag}")
+            val queryOk = q.isBlank() ||
                 ev.name.lowercase().contains(q) ||
-                    ev.category.lowercase().contains(q) ||
-                    ev.tag.lowercase().contains(q) ||
-                    ev.sourceTag.lowercase().contains(q)
-            }
+                ev.category.lowercase().contains(q) ||
+                ev.tag.lowercase().contains(q) ||
+                ev.sourceTag.lowercase().contains(q)
+            sportOk && queryOk
         }
         ppvAdapter.submit(filteredPpvEvents)
         updateEmptyState()
@@ -218,7 +283,8 @@ class SportsFragment : Fragment() {
 
     private fun loadChannels() {
         viewLifecycleOwner.lifecycleScope.launch {
-            val list = app.repository.getSportsChannels(currentQuery)
+            val rawList = app.repository.getSportsChannels(currentQuery)
+            val list = if (activeSportFilter == "ALL") rawList else rawList.filter { matchesSportFilter(it.name) }
             currentChannels = list
             if (_binding != null) {
                 channelAdapter.submitList(list)

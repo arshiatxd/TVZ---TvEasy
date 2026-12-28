@@ -688,15 +688,24 @@
         "logo":  "https://i.imgur.com/9O3DHRB.png",
         "servers":  [
                         {
-                            "url":  "https://raw.githubusercontent.com/yaskar661-lgtm/stream/refs/heads/main/filbox/startvhd.m3u8",
+                            "url":  "https://dygvideo.dygdigital.com/live/hls/startv4puhu?m3u8",
                             "quality":  "1080P",
-                            "source":  "Filbox Backup",
+                            "source":  "PuhuTV Official",
+                            "referer":  "https://www.startv.com.tr/",
                             "geoBlocked":  false
                         },
                         {
-                            "url":  "https://dogus.daioncdn.net/startv/startv_720p.m3u8?app=a20ac41e-bdc3-4aa1-934d-26b484480ac9\u0026ce=3\u0026sid=8l4w3lst4co5",
+                            "url":  "https://dogus.daioncdn.net/startv/startv.m3u8?app=startv_web\u0026ce=3",
                             "quality":  "720P",
-                            "source":  "Starter",
+                            "source":  "Star TV Web",
+                            "referer":  "https://www.startv.com.tr/",
+                            "geoBlocked":  false
+                        },
+                        {
+                            "url":  "https://dogus.daioncdn.net/startv/startv.m3u8?ce=3\u0026app=1740db13-3ee9-4858-8d2c-b1a9cfaa3718",
+                            "quality":  "720P",
+                            "source":  "Star TV Mirror",
+                            "referer":  "https://www.startv.com.tr/",
                             "geoBlocked":  false
                         }
                     ]

@@ -183,9 +183,9 @@ object ChannelAggregator {
                     // For Turkey IP: prioritize non-license-blocked filbox / yaskar661 & TRT official mirrors
                     // ahead of dogus.daioncdn.net / tv8.daioncdn.net which often show copyright slates.
                     isTurkey -> when {
-                        lowerUrl.contains("filbox/") || lowerUrl.contains("yaskar661") || lowerUrl.contains("medya.trt.com.tr") -> 0
+                        lowerUrl.contains("dygvideo.dygdigital.com") || lowerUrl.contains("medya.trt.com.tr") || lowerUrl.contains("filbox/") -> 0
                         stream.geoBlockedHint -> 2
-                        lowerUrl.contains("dogus.daioncdn.net") || lowerUrl.contains("tv8.daioncdn.net") -> 2
+                        lowerUrl.contains("daioncdn.net") && lowerUrl.contains("sid=") -> 2
                         else -> 1
                     }
                     // For Iran & international channels from Turkey IP: strongly prefer non-geoblocked mirrors!

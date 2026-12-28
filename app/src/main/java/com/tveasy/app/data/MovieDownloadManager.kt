@@ -7,6 +7,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.provider.DocumentsContract
 import android.provider.MediaStore
 import com.tveasy.app.network.NetworkModule
 import kotlinx.coroutines.Dispatchers
@@ -310,6 +311,23 @@ object MovieDownloadManager {
                 out.flush()
             }
 
+            val customTree = PrefsManager(context).customDownloadTreeUri
+            if (customTree.isNotBlank()) {
+                val safUri = publishToSafTree(context, Uri.parse(customTree), partFile, fileName, "video/mp2t")
+                if (safUri != null) {
+                    partFile.delete()
+                    return@withContext Result.success(
+                        DownloadedMovie(
+                            name = fileName,
+                            uriString = safUri.toString(),
+                            filePath = null,
+                            sizeBytes = totalBytes,
+                            lastModified = System.currentTimeMillis()
+                        )
+                    )
+                }
+            }
+
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val insertedUri = publishToMediaStore(context, partFile, fileName, "video/mp2t")
                 if (insertedUri != null) {
@@ -358,6 +376,30 @@ object MovieDownloadManager {
         return cipher.doFinal(data)
     }
 
+    private fun publishToSafTree(
+        context: Context,
+        treeUri: Uri,
+        source: File,
+        fileName: String,
+        mimeType: String
+    ): Uri? {
+        return try {
+            val docId = DocumentsContract.getTreeDocumentId(treeUri)
+            val parentDocUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId)
+            val created = DocumentsContract.createDocument(context.contentResolver, parentDocUri, mimeType, fileName)
+                ?: return null
+            context.contentResolver.openOutputStream(created)?.use { out ->
+                source.inputStream().use { inp -> inp.copyTo(out) }
+            } ?: run {
+                try { DocumentsContract.deleteDocument(context.contentResolver, created) } catch (_: Exception) {}
+                return null
+            }
+            created
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     private fun publishToMediaStore(context: Context, source: File, fileName: String, mimeType: String): Uri? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
         val resolver = context.contentResolver
@@ -386,6 +428,50 @@ object MovieDownloadManager {
     fun listDownloadedMovies(context: Context): List<DownloadedMovie> {
         val items = mutableListOf<DownloadedMovie>()
         val seenNames = HashSet<String>()
+
+        val customTree = PrefsManager(context).customDownloadTreeUri
+        if (customTree.isNotBlank()) {
+            try {
+                val treeUri = Uri.parse(customTree)
+                val docId = DocumentsContract.getTreeDocumentId(treeUri)
+                val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, docId)
+                val proj = arrayOf(
+                    DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                    DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                    DocumentsContract.Document.COLUMN_SIZE,
+                    DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+                    DocumentsContract.Document.COLUMN_MIME_TYPE
+                )
+                context.contentResolver.query(childrenUri, proj, null, null, null)?.use { cursor ->
+                    val idCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+                    val nameCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                    val sizeCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_SIZE)
+                    val modCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_LAST_MODIFIED)
+                    val mimeCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_MIME_TYPE)
+                    while (cursor.moveToNext()) {
+                        val mime = cursor.getString(mimeCol).orEmpty()
+                        if (mime == DocumentsContract.Document.MIME_TYPE_DIR) continue
+                        val name = cursor.getString(nameCol) ?: continue
+                        if (name.endsWith(".part", ignoreCase = true)) continue
+                        val childId = cursor.getString(idCol)
+                        val docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, childId)
+                        if (seenNames.add(name.lowercase(Locale.ROOT))) {
+                            items.add(
+                                DownloadedMovie(
+                                    name = name,
+                                    uriString = docUri.toString(),
+                                    filePath = null,
+                                    sizeBytes = cursor.getLong(sizeCol),
+                                    lastModified = cursor.getLong(modCol)
+                                )
+                            )
+                        }
+                    }
+                }
+            } catch (_: Exception) {
+                // Safe fallback to MediaStore / app dir
+            }
+        }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             try {

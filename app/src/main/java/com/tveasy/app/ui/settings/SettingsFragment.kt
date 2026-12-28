@@ -16,6 +16,7 @@ import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
@@ -39,6 +40,19 @@ class SettingsFragment : Fragment() {
     private var _binding: FragmentSettingsBinding? = null
     private val binding get() = _binding!!
     private lateinit var app: TvEasyApp
+
+    private val downloadFolderPicker =
+        registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+            if (uri != null) {
+                try {
+                    val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    requireContext().contentResolver.takePersistableUriPermission(uri, flags)
+                } catch (_: Exception) {
+                }
+                app.prefs.customDownloadTreeUri = uri.toString()
+                refreshLabels()
+            }
+        }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentSettingsBinding.inflate(inflater, container, false)
@@ -104,6 +118,19 @@ class SettingsFragment : Fragment() {
             PrefsManager.AppThemeMode.SYSTEM -> getString(R.string.theme_system)
         }
         binding.rowTheme.text = "${getString(R.string.settings_theme)}: $themeLabel"
+        val fontLabel = when {
+            prefs.fontScale <= 0.88f -> getString(R.string.font_small)
+            prefs.fontScale >= 1.25f -> getString(R.string.font_xlarge)
+            prefs.fontScale >= 1.12f -> getString(R.string.font_large)
+            else -> getString(R.string.font_normal)
+        }
+        binding.rowFontSize.text = "${getString(R.string.settings_font_size)}: $fontLabel"
+        val dlFolderLabel = if (prefs.customDownloadTreeUri.isBlank()) {
+            getString(R.string.download_folder_default)
+        } else {
+            Uri.decode(prefs.customDownloadTreeUri.substringAfterLast(':')).ifBlank { prefs.customDownloadTreeUri }
+        }
+        binding.rowDownloadFolder.text = "${getString(R.string.settings_download_folder)}: $dlFolderLabel"
         val langName = if (prefs.language == "en") getString(R.string.lang_en) else getString(R.string.lang_fa)
         binding.rowLanguage.text = "${getString(R.string.settings_language)}: $langName"
 
@@ -168,11 +195,57 @@ class SettingsFragment : Fragment() {
         }
         binding.rowMaxQuality.setOnClickListener { showMaxQualityDialog() }
         binding.rowLowRam.setOnClickListener { showLowRamDialog() }
+        binding.rowDownloadFolder.setOnClickListener { showDownloadFolderDialog() }
         binding.rowClearCache.setOnClickListener { clearCache() }
         binding.rowTheme.setOnClickListener { showThemeDialog() }
+        binding.rowFontSize.setOnClickListener { showFontSizeDialog() }
         binding.rowLanguage.setOnClickListener { showLanguageDialog() }
         binding.rowCheckUpdate.setOnClickListener { checkForUpdatesManually() }
         binding.rowGithubCredit.setOnClickListener { openGithubRepo() }
+    }
+
+    private fun showFontSizeDialog() {
+        val labels = arrayOf(
+            getString(R.string.font_small),
+            getString(R.string.font_normal),
+            getString(R.string.font_large),
+            getString(R.string.font_xlarge)
+        )
+        val scales = floatArrayOf(0.85f, 1.0f, 1.15f, 1.30f)
+        val currentIdx = scales.indices.minByOrNull { kotlin.math.abs(scales[it] - app.prefs.fontScale) } ?: 1
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.settings_font_size)
+            .setSingleChoiceItems(labels, currentIdx) { dialog, which ->
+                app.prefs.fontScale = scales[which]
+                dialog.dismiss()
+                requireActivity().recreate()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun showDownloadFolderDialog() {
+        val actions = arrayOf(
+            getString(R.string.download_folder_choose),
+            getString(R.string.download_folder_reset)
+        )
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.settings_download_folder)
+            .setItems(actions) { dialog, which ->
+                dialog.dismiss()
+                if (which == 0) {
+                    try {
+                        downloadFolderPicker.launch(null)
+                    } catch (_: Exception) {
+                        Toast.makeText(requireContext(), R.string.download_failed, Toast.LENGTH_SHORT).show()
+                    }
+                } else {
+                    app.prefs.customDownloadTreeUri = ""
+                    refreshLabels()
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     private fun checkForUpdatesManually() {

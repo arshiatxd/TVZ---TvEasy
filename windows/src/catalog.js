@@ -41,6 +41,8 @@ const PINNED_COUNTRIES = [
     flag: 'TR',
     playlistUrls: [
       'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_turkey.m3u8',
+      'https://raw.githubusercontent.com/merihfiliz/m3u-tv-list/main/tr-tv.m3u',
+      'https://raw.githubusercontent.com/alpayaydemir-ui/tv-kanal-listesi/main/turkiye-ucretsiz.m3u',
       'https://iptv-org.github.io/iptv/countries/tr.m3u',
       'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/tr.m3u',
       'https://iptv-org.github.io/iptv/languages/tur.m3u'
@@ -411,8 +413,8 @@ function sortServersForTurkeyIp(servers, countryCode) {
     const score = (s) => {
       const u = String(s.url || '').toLowerCase();
       if (isTurkey) {
-        if (u.includes('filbox/') || u.includes('yaskar661') || u.includes('medya.trt.com.tr')) return 0;
-        if (s.geoBlockedHint || u.includes('dogus.daioncdn.net') || u.includes('tv8.daioncdn.net')) return 2;
+        if (u.includes('dygvideo.dygdigital.com') || u.includes('medya.trt.com.tr') || u.includes('filbox/')) return 0;
+        if (s.geoBlockedHint || (u.includes('daioncdn.net') && u.includes('sid='))) return 2;
         return 1;
       }
       if (s.geoBlockedHint) return 2;

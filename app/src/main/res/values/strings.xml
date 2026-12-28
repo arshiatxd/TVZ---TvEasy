@@ -4,7 +4,7 @@
 
     <!-- Navigation -->
     <string name="nav_tv">Live TV</string>
-    <string name="nav_sports">Sports &amp; PPV</string>
+    <string name="nav_sports">Sports</string>
     <string name="nav_movies">Movies</string>
     <string name="nav_settings">Settings</string>
 
@@ -40,13 +40,13 @@
     <string name="filter_category_label">Filter: %1$s ▾</string>
     <string name="watch_now">Watch Now</string>
     <string name="version_label">TvEasy v%1$s</string>
-    <string name="ppv_tab_events">PPV.ST Live Events</string>
+    <string name="ppv_tab_events">Live Matches</string>
     <string name="ppv_tab_channels">Sports TV Channels</string>
     <string name="ppv_viewers">%1$s watching</string>
     <string name="ppv_live_tag">LIVE</string>
     <string name="ppv_loading">Loading live matches…</string>
-    <string name="ppv_empty">Could not load PPV.ST events — tap Open PPV.ST or retry.</string>
-    <string name="sweetfox_trending">Trending on SweetFox</string>
+    <string name="ppv_empty">Could not load live matches — tap Open in Browser or retry.</string>
+    <string name="sweetfox_trending">Movies &amp; Series</string>
     <string name="sweetfox_loading">Loading catalog…</string>
     <string name="next_server">Next Server</string>
     <string name="select_category">Select Category</string>
@@ -88,15 +88,15 @@
     <string name="country_pt">Portugal</string>
 
     <!-- Sports & PPV -->
-    <string name="ppv_title">PPV.ST Live Football &amp; Sports</string>
-    <string name="ppv_subtitle">Watch live matches, PPV events and sports streams in optimized portal</string>
-    <string name="ppv_open">Open PPV.ST</string>
+    <string name="ppv_title">Live Sports</string>
+    <string name="ppv_subtitle">Watch live matches and sports streams in optimized portal</string>
+    <string name="ppv_open">Open in Browser</string>
     <string name="sports_channels_heading">Live Sports &amp; Football TV Channels</string>
 
     <!-- Movies & SweetFox -->
-    <string name="sweetfox_title">SweetFox.st Movies &amp; Series</string>
+    <string name="sweetfox_title">Movies &amp; Series</string>
     <string name="sweetfox_subtitle">Dedicated streaming portal with ad-blocker, TV cursor &amp; ExoPlayer handoff</string>
-    <string name="sweetfox_open">Open SweetFox</string>
+    <string name="sweetfox_open">Open in Browser</string>
     <string name="custom_portals_heading">Extra Streaming Portals</string>
     <string name="add_portal">+ Add Site</string>
     <string name="portal_protection_info">Protection: Ad &amp; Popup Block ON • Stream Sniffer ON • Auto RAM Cleanup ON</string>
@@ -274,4 +274,42 @@
     <string name="movie_action_watch">Watch Now</string>
     <string name="movie_action_download">Download from Website</string>
     <string name="download_ready_hint">Video detected — tap Download icon in the top bar</string>
+
+    <!-- v0.6 Final Polish: Font Size, Download Folder, Download Managers, Genres & Sports Filters -->
+    <string name="settings_font_size">Font Size</string>
+    <string name="font_small">Small</string>
+    <string name="font_normal">Medium</string>
+    <string name="font_large">Large</string>
+    <string name="font_xlarge">Extra Large</string>
+    <string name="settings_download_folder">Download Folder</string>
+    <string name="download_folder_default">Default (Downloads/TvEasy)</string>
+    <string name="download_folder_choose">Choose Folder</string>
+    <string name="download_folder_reset">Reset to Default</string>
+    <string name="download_via_builtin">Built-in Downloader</string>
+    <string name="download_via_manager">Open in Download Manager (ADM / 1DM)</string>
+    <string name="download_copy_link">Copy Download Link</string>
+    <string name="link_copied">Link copied</string>
+    <string name="media_all">All</string>
+    <string name="media_movies">Movies</string>
+    <string name="media_series">Series</string>
+    <string name="genre_all">All Genres</string>
+    <string name="genre_action">Action</string>
+    <string name="genre_comedy">Comedy</string>
+    <string name="genre_drama">Drama</string>
+    <string name="genre_scifi">Sci-Fi</string>
+    <string name="genre_thriller">Thriller</string>
+    <string name="genre_horror">Horror</string>
+    <string name="genre_crime">Crime</string>
+    <string name="genre_romance">Romance</string>
+    <string name="genre_animation">Animation</string>
+    <string name="genre_documentary">Documentary</string>
+    <string name="genre_family">Family</string>
+    <string name="sport_all">All</string>
+    <string name="sport_football">Football</string>
+    <string name="sport_basketball">Basketball</string>
+    <string name="sport_ufc">UFC &amp; Combat</string>
+    <string name="sport_wrestling">Wrestling</string>
+    <string name="sport_tennis">Tennis</string>
+    <string name="sport_motorsport">Motorsport</string>
+    <string name="sport_hockey">Hockey &amp; Other</string>
 </resources>

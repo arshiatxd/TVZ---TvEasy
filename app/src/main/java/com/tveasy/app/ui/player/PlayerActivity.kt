@@ -186,6 +186,7 @@ class PlayerActivity : BaseActivity() {
         val hudBotBaseTop = binding.hudBottomBar.paddingTop
         val hudBotBaseRight = binding.hudBottomBar.paddingRight
         val hudBotBaseBottom = binding.hudBottomBar.paddingBottom
+        val loadingBaseTopMargin = (14 * resources.displayMetrics.density).toInt()
         ViewCompat.setOnApplyWindowInsetsListener(binding.hudOverlay) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             binding.hudTopBar.setPadding(
@@ -200,6 +201,10 @@ class PlayerActivity : BaseActivity() {
                 hudBotBaseRight + bars.right,
                 hudBotBaseBottom + bars.bottom
             )
+            (binding.loadingOverlay.layoutParams as? FrameLayout.LayoutParams)?.let { lp ->
+                lp.topMargin = loadingBaseTopMargin + bars.top
+                binding.loadingOverlay.layoutParams = lp
+            }
             insets
         }
         ViewCompat.requestApplyInsets(binding.hudOverlay)

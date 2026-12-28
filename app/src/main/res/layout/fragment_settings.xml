@@ -423,6 +423,22 @@
                 android:textSize="14sp" />
 
             <TextView
+                android:id="@+id/rowDownloadFolder"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_focusable_nav"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:minHeight="48dp"
+                android:paddingStart="12dp"
+                android:paddingTop="8dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="8dp"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp" />
+
+            <TextView
                 android:id="@+id/rowClearCache"
                 android:layout_width="match_parent"
                 android:layout_height="46dp"
@@ -457,6 +473,19 @@
 
             <TextView
                 android:id="@+id/rowTheme"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:background="@drawable/bg_focusable_nav"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/rowFontSize"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:background="@drawable/bg_focusable_nav"

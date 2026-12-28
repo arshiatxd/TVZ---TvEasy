@@ -3,7 +3,7 @@
 const I18N = {
   fa: {
     nav_tv: 'تلویزیون زنده',
-    nav_sports: 'ورزش و PPV',
+    nav_sports: 'ورزش',
     nav_movies: 'فیلم و سریال',
     nav_downloads: 'دانلودها',
     nav_settings: 'تنظیمات',
@@ -11,40 +11,43 @@ const I18N = {
     search_sports: 'جستجوی مسابقه یا کانال…',
     search_movies: 'جستجوی فیلم یا سریال…',
     select_channel_hint: 'یک کانال را برای پخش انتخاب کنید',
-    ppv_events: 'مسابقات زنده PPV.ST',
-    sports_channels: 'کانال‌های ورزشی TV',
+    live_matches: 'مسابقات زنده',
+    sports_channels: 'کانال‌های ورزشی',
     refresh: 'بروزرسانی',
-    open_ppv: 'باز کردن PPV.ST',
-    movies_title: 'فیلم و سریال (SweetFox)',
+    open_in_browser: 'باز کردن در مرورگر',
     search: 'جستجو',
     add_site: '+ افزودن سایت',
-    open_sweetfox: 'باز کردن SweetFox',
     downloads_title: 'مدیریت دانلود فیلم‌ها',
     open_folder: 'باز کردن پوشه',
+    change_folder: 'تغییر پوشه',
     set_appearance: 'ظاهر و زبان',
     set_language: 'زبان برنامه',
-    set_theme: 'تم Liquid Glass',
-    set_playback: 'پخش و سوییچ خودکار',
+    set_theme: 'تم برنامه',
+    set_font_size: 'اندازه فونت',
+    set_playback: 'پخش و دانلود',
     set_auto_failover: 'سوییچ خودکار سرور خراب',
     set_timeout: 'تایم‌اوت سرور (ثانیه)',
-    set_portals: 'آدرس پورتال‌ها',
+    set_dl_folder: 'پوشه دانلودها',
+    set_portals: 'آدرس منابع',
+    movies_source_url: 'آدرس منبع فیلم',
+    sports_source_url: 'آدرس منبع ورزش',
     set_playlists: 'لیست‌های M3U شخصی',
     playlist_name: 'نام لیست',
     save: 'ذخیره',
-    add: '+',
     credit_sub: 'پروژه متن‌باز برای تماشای بدون تبلیغ تلویزیون، ورزش و فیلم',
     check_update: 'بررسی آپدیت',
     play_native: 'پخش در پلیر',
     download_video: 'دانلود ویدیو',
-    open_browser: 'مرورگر',
     watch: 'پخش',
     download: 'دانلود',
     fav_label: 'علاقه‌مندی‌ها',
     recent_label: 'اخیر',
     custom_label: 'شخصی',
-    all_cat: 'همه',
+    media_all: 'همه',
+    media_movies: 'فیلم',
+    media_series: 'سریال',
     empty_channels: 'کانالی پیدا نشد.',
-    empty_downloads: 'هنوز فیلمی دانلود نشده است. از سایت‌ها یا دکمه «دانلود» روی فیلم استفاده کنید.',
+    empty_downloads: 'هنوز فیلمی دانلود نشده است.',
     play_offline: 'پخش آفلاین',
     show_folder: 'نمایش در پوشه',
     cancel: 'لغو',
@@ -53,7 +56,7 @@ const I18N = {
     downloading: 'در حال دانلود…',
     failed: 'ناموفق',
     cancelled: 'لغو شد',
-    dl_started: 'دانلود به صف اضافه شد:',
+    dl_started: 'دانلود آغاز شد:',
     saved: 'ذخیره شد',
     select_season: 'انتخاب فصل',
     select_episode: 'انتخاب قسمت',
@@ -63,52 +66,59 @@ const I18N = {
     up_to_date: 'شما روی آخرین نسخه هستید',
     site_name: 'نام سایت',
     site_url: 'آدرس https://',
-    blocked_ads: 'تبلیغ مسدودشده:'
+    blocked_ads: 'تبلیغ مسدودشده:',
+    dl_builtin: 'دانلود با برنامه',
+    dl_copy: 'کپی لینک دانلود',
+    link_copied: 'لینک کپی شد',
+    loading_more: 'در حال بارگذاری موارد بیشتر…'
   },
   en: {
     nav_tv: 'Live TV',
-    nav_sports: 'Sports & PPV',
-    nav_movies: 'Movies',
+    nav_sports: 'Sports',
+    nav_movies: 'Movies & Series',
     nav_downloads: 'Downloads',
     nav_settings: 'Settings',
     search_channels: 'Search channels…',
     search_sports: 'Search matches or channels…',
     search_movies: 'Search movies or series…',
     select_channel_hint: 'Pick a channel to start watching',
-    ppv_events: 'PPV.ST Live Events',
-    sports_channels: 'Sports TV Channels',
+    live_matches: 'Live Matches',
+    sports_channels: 'Sports Channels',
     refresh: 'Refresh',
-    open_ppv: 'Open PPV.ST',
-    movies_title: 'Movies & Series (SweetFox)',
+    open_in_browser: 'Open in Browser',
     search: 'Search',
     add_site: '+ Add Site',
-    open_sweetfox: 'Open SweetFox',
-    downloads_title: 'Movie Downloads',
+    downloads_title: 'Downloads',
     open_folder: 'Open Folder',
+    change_folder: 'Change Folder',
     set_appearance: 'Appearance & Language',
     set_language: 'App Language',
-    set_theme: 'Liquid Glass Theme',
-    set_playback: 'Playback & Failover',
+    set_theme: 'Theme',
+    set_font_size: 'Font Size',
+    set_playback: 'Playback & Downloads',
     set_auto_failover: 'Auto-switch failing servers',
     set_timeout: 'Server timeout (sec)',
-    set_portals: 'Portal URLs',
+    set_dl_folder: 'Download Folder',
+    set_portals: 'Source URLs',
+    movies_source_url: 'Movies source URL',
+    sports_source_url: 'Sports source URL',
     set_playlists: 'Custom M3U Playlists',
     playlist_name: 'Playlist name',
     save: 'Save',
-    add: '+',
     credit_sub: 'Open-source ad-free IPTV, sports & movie desktop player',
     check_update: 'Check for Updates',
     play_native: 'Play in Player',
     download_video: 'Download Video',
-    open_browser: 'Browser',
     watch: 'Watch',
     download: 'Download',
     fav_label: 'Favorites',
     recent_label: 'Recent',
     custom_label: 'Custom',
-    all_cat: 'All',
+    media_all: 'All',
+    media_movies: 'Movies',
+    media_series: 'Series',
     empty_channels: 'No channels found.',
-    empty_downloads: 'No downloaded movies yet. Open any movie site or click Download on a poster.',
+    empty_downloads: 'No downloaded movies yet.',
     play_offline: 'Play Offline',
     show_folder: 'Show in Folder',
     cancel: 'Cancel',
@@ -127,7 +137,11 @@ const I18N = {
     up_to_date: 'You are on the latest version',
     site_name: 'Site name',
     site_url: 'URL https://',
-    blocked_ads: 'Ads blocked:'
+    blocked_ads: 'Ads blocked:',
+    dl_builtin: 'Built-in Downloader',
+    dl_copy: 'Copy Download Link',
+    link_copied: 'Link copied',
+    loading_more: 'Loading more…'
   }
 };
 
@@ -142,14 +156,41 @@ const CATEGORIES = [
   { key: 'DOCUMENTARY', fa: 'مستند', en: 'Documentary' }
 ];
 
+const MOVIE_GENRES = [
+  { id: null, fa: 'همه ژانرها', en: 'All Genres' },
+  { id: 28, fa: 'اکشن', en: 'Action' },
+  { id: 35, fa: 'کمدی', en: 'Comedy' },
+  { id: 18, fa: 'درام', en: 'Drama' },
+  { id: 878, fa: 'علمی‌تخیلی', en: 'Sci-Fi' },
+  { id: 53, fa: 'هیجان‌انگیز', en: 'Thriller' },
+  { id: 27, fa: 'ترسناک', en: 'Horror' },
+  { id: 80, fa: 'جنایی', en: 'Crime' },
+  { id: 10749, fa: 'عاشقانه', en: 'Romance' },
+  { id: 16, fa: 'انیمیشن', en: 'Animation' },
+  { id: 99, fa: 'مستند', en: 'Documentary' },
+  { id: 10751, fa: 'خانوادگی', en: 'Family' }
+];
+
+const SPORT_FILTERS = [
+  { key: 'ALL', fa: 'همه', en: 'All' },
+  { key: 'FOOTBALL', fa: 'فوتبال', en: 'Football' },
+  { key: 'BASKETBALL', fa: 'بسکتبال', en: 'Basketball' },
+  { key: 'UFC', fa: 'UFC و مبارزه', en: 'UFC & Combat' },
+  { key: 'WRESTLING', fa: 'کشتی کج', en: 'Wrestling' },
+  { key: 'TENNIS', fa: 'تنیس', en: 'Tennis' },
+  { key: 'MOTORSPORT', fa: 'موتوراسپورت', en: 'Motorsport' },
+  { key: 'OTHER', fa: 'هاکی و سایر', en: 'Hockey & Other' }
+];
+
 const state = {
   version: '0.6',
-  settings: { language: 'fa', theme: 'dark', autoFailover: true, failoverTimeoutSeconds: 12 },
+  settings: { language: 'fa', theme: 'dark', fontScale: 1.0, autoFailover: true, failoverTimeoutSeconds: 12 },
   countries: [],
   bookmarks: [],
   customPlaylists: [],
   downloads: [],
   downloadsDir: '',
+  downloadManagers: [],
   activeTab: 'tv',
   activeCountry: 'IR_SAT',
   activeCategory: 'ALL',
@@ -160,9 +201,16 @@ const state = {
   hls: null,
   failoverTimer: null,
   sportSubTab: 'events',
+  activeSportFilter: 'ALL',
   ppvEvents: [],
   sportsChannels: [],
   movies: [],
+  moviesMediaFilter: 'all',
+  moviesGenreId: null,
+  moviesPage: 1,
+  moviesLoading: false,
+  moviesHasMore: true,
+  moviesSearchMode: false,
   portalServers: [],
   portalTitle: '',
   portalDetectedStream: null,
@@ -172,69 +220,75 @@ const state = {
 
 const $ = (id) => document.getElementById(id);
 const t = (key) => (I18N[state.settings.language] || I18N.fa)[key] || key;
+const flagMarkup = (code) => window.TVEASY_FLAGS(code);
 
 function toast(msg) {
   const el = document.createElement('div');
   el.className = 'toast';
   el.textContent = msg;
   $('toastHost').appendChild(el);
-  setTimeout(() => el.remove(), 3200);
+  setTimeout(() => el.remove(), 3000);
 }
 
 function escapeHtml(s) {
   return String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-function flagMarkup(code) {
-  const c = String(code || '').toUpperCase();
-  if (c === 'IR' || c === 'IR_SAT') {
-    return '<img src="../assets/ic_flag_ir.png" alt="IR" />';
-  }
-  if (c === 'TR') {
-    return '<svg viewBox="0 0 36 36"><rect width="36" height="36" fill="#E30A17"/><circle cx="15" cy="18" r="8" fill="#fff"/><circle cx="17.2" cy="18" r="6.4" fill="#E30A17"/><polygon points="24,18 26.8,19 25.1,16.5 25.1,19.5 26.8,17" fill="#fff"/></svg>';
-  }
-  if (c === 'SPORTS' || c === 'SPORTS_ALL') return '⚽';
-  if (c === 'FAV') return '★';
-  if (c === 'RECENT') return '🕒';
-  if (c === 'CUSTOM') return '⊕';
-  const emojiMap = { US: '🇺🇸', UK: '🇬🇧', DE: '🇩🇪', FR: '🇫🇷', AE: '🇦🇪', ES: '🇪🇸', IT: '🇮🇹', RU: '🇷🇺', NL: '🇳🇱', CA: '🇨🇦', AZ: '🇦🇿', AF: '🇦🇫', IQ: '🇮🇶', SA: '🇸🇦' };
-  return emojiMap[c] || '🌐';
+function matchesSport(text, key) {
+  if (key === 'ALL') return true;
+  const hay = String(text || '').toLowerCase();
+  if (key === 'FOOTBALL') return (hay.includes('football') && !hay.includes('american football')) || /soccer|liga|premier|champions|serie a|bundesliga|varzesh|bein|madrid|fifa/.test(hay);
+  if (key === 'BASKETBALL') return /basket|nba|euroleague/.test(hay);
+  if (key === 'UFC') return /ufc|mma|fight|box|combat/.test(hay);
+  if (key === 'WRESTLING') return /wrestl|wwe|aew/.test(hay);
+  if (key === 'TENNIS') return /tennis|atp|wta/.test(hay);
+  if (key === 'MOTORSPORT') return /f1|formula|moto|nascar|racing/.test(hay);
+  if (key === 'OTHER') return /hockey|nhl|cricket|american football|nfl|rugby|baseball/.test(hay);
+  return true;
 }
 
 function applyLocaleAndTheme() {
   const lang = state.settings.language === 'en' ? 'en' : 'fa';
+  const scale = Math.max(0.85, Math.min(1.35, Number(state.settings.fontScale) || 1));
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
   document.documentElement.dataset.theme = state.settings.theme === 'light' ? 'light' : 'dark';
-  $('btnLangQuick').textContent = lang === 'fa' ? 'EN' : 'FA';
+  document.documentElement.style.setProperty('--font-scale', String(scale));
+
+  $('langTriggerFlag').innerHTML = flagMarkup(lang === 'fa' ? 'FA' : 'EN');
+  $('langTriggerLabel').textContent = lang === 'fa' ? 'فارسی' : 'English';
+  $('optFlagFa').innerHTML = flagMarkup('FA');
+  $('optFlagEn').innerHTML = flagMarkup('EN');
+
   $('settingLanguage').value = lang;
   $('settingTheme').value = state.settings.theme === 'light' ? 'light' : 'dark';
+  $('settingFontSize').value = String(scale);
   $('settingAutoFailover').checked = Boolean(state.settings.autoFailover);
   $('settingTimeout').value = state.settings.failoverTimeoutSeconds || 12;
   $('settingSweetfoxUrl').value = state.settings.sweetfoxUrl || 'https://sweetfox.st/';
   $('settingPpvUrl').value = state.settings.ppvUrl || 'https://ppv.st/';
+  $('settingDownloadFolder').value = state.downloadsDir;
 
-  document.querySelectorAll('[data-i18n]').forEach((el) => {
-    el.textContent = t(el.dataset.i18n);
-  });
-  document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
-    el.placeholder = t(el.dataset.i18nPlaceholder);
-  });
+  document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+  document.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = t(el.dataset.i18nTitle); });
 
   renderCountries();
   renderCategoryChips();
+  renderSportFilterChips();
+  renderMovieGenreChips();
   renderDownloads();
 }
 
 function switchTab(tab) {
   state.activeTab = tab;
-  document.querySelectorAll('.nav-item[data-tab]').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.rail-btn[data-tab]').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
   document.querySelectorAll('.tab-view').forEach((v) => v.classList.toggle('active', v.id === `tab-${tab}`));
   if (tab === 'sports') {
     if (state.sportSubTab === 'events' && !state.ppvEvents.length) loadPpvEvents();
     if (state.sportSubTab === 'channels') loadSportsChannels();
   }
-  if (tab === 'movies' && !state.movies.length) loadMoviesTrending();
+  if (tab === 'movies' && !state.movies.length) loadMoviesPage(true);
   if (tab === 'downloads') renderDownloads();
 }
 
@@ -243,7 +297,7 @@ function renderCountries() {
   const items = [
     { code: 'FAV', label: t('fav_label') },
     { code: 'RECENT', label: t('recent_label') },
-    ...state.countries.filter((c) => ['IR_SAT', 'IR', 'TR', 'SPORTS', 'US', 'UK', 'DE', 'FR', 'AE', 'ES', 'IT'].includes(c.code))
+    ...state.countries.filter((c) => ['IR_SAT', 'IR', 'TR', 'SPORTS', 'US', 'UK', 'DE', 'FR', 'AE', 'ES', 'IT', 'RU', 'NL', 'CA', 'AZ', 'AF', 'IQ', 'SA'].includes(c.code))
       .map((c) => ({ code: c.code, label: isFa ? c.nameFa : c.nameEn })),
     { code: 'CUSTOM', label: t('custom_label') }
   ];
@@ -252,14 +306,15 @@ function renderCountries() {
   strip.innerHTML = '';
   for (const item of items) {
     const btn = document.createElement('button');
-    btn.className = `country-pill${state.activeCountry === item.code ? ' active' : ''}`;
+    btn.className = `country-item${state.activeCountry === item.code ? ' active' : ''}`;
+    btn.type = 'button';
     btn.innerHTML = `<span class="flag-circle">${flagMarkup(item.code)}</span><span>${escapeHtml(item.label)}</span>`;
-    btn.addEventListener('click', () => {
+    btn.onclick = () => {
       state.activeCountry = item.code;
       $('tvCountryTitle').textContent = item.label;
       renderCountries();
       loadChannels();
-    });
+    };
     strip.appendChild(btn);
   }
   const activeItem = items.find((i) => i.code === state.activeCountry);
@@ -272,25 +327,25 @@ function renderCategoryChips() {
   box.innerHTML = '';
   for (const c of CATEGORIES) {
     const btn = document.createElement('button');
+    btn.type = 'button';
     btn.className = `chip${state.activeCategory === c.key ? ' active' : ''}`;
     btn.textContent = isFa ? c.fa : c.en;
-    btn.addEventListener('click', () => {
+    btn.onclick = () => {
       state.activeCategory = c.key;
       renderCategoryChips();
       loadChannels();
-    });
+    };
     box.appendChild(btn);
   }
 }
 
 async function loadChannels() {
   const query = $('tvSearchInput').value.trim();
-  const list = await window.tveasy.listChannels({
+  state.channels = await window.tveasy.listChannels({
     countryCode: state.activeCountry,
     category: state.activeCategory,
     query
   });
-  state.channels = list;
   renderChannels();
 }
 
@@ -298,11 +353,12 @@ function renderChannels() {
   const box = $('channelList');
   box.innerHTML = '';
   if (!state.channels.length) {
-    box.innerHTML = `<p class="muted" style="padding:18px;text-align:center">${escapeHtml(t('empty_channels'))}</p>`;
+    box.innerHTML = `<p class="muted" style="padding:14px;text-align:center">${escapeHtml(t('empty_channels'))}</p>`;
     return;
   }
   for (const ch of state.channels) {
     const btn = document.createElement('button');
+    btn.type = 'button';
     btn.className = `channel-card${state.currentChannel && state.currentChannel.id === ch.id ? ' active' : ''}`;
     const initials = String(ch.name || 'TV').slice(0, 2).toUpperCase();
     const logoHtml = ch.logoUrl
@@ -314,11 +370,11 @@ function renderChannels() {
         <div class="ch-name">${ch.isFavorite ? '★ ' : ''}${escapeHtml(ch.name)}</div>
         <div class="ch-meta">
           <span class="mini-tag">${escapeHtml(ch.category)}</span>
-          <span>${ch.servers.length} srv</span>
+          <span>${ch.servers.length}</span>
         </div>
       </div>
     `;
-    btn.addEventListener('click', () => playChannel(ch, ch.lastWorkingServerIndex || 0));
+    btn.onclick = () => playChannel(ch, ch.lastWorkingServerIndex || 0);
     box.appendChild(btn);
   }
 }
@@ -334,14 +390,35 @@ function destroyHls() {
   }
 }
 
-function showPlayerStatus(msg, persistMs = 2600) {
+function showPlayerStatus(msg, persistMs = 2400) {
   const el = $('playerStatusToast');
   el.textContent = msg;
   el.classList.remove('hidden');
-  if (persistMs > 0) {
-    clearTimeout(el._t);
-    el._t = setTimeout(() => el.classList.add('hidden'), persistMs);
-  }
+  clearTimeout(el._t);
+  if (persistMs > 0) el._t = setTimeout(() => el.classList.add('hidden'), persistMs);
+}
+
+function closeHudPopovers() {
+  $('serverPopover').classList.add('hidden');
+  $('qualityPopover').classList.add('hidden');
+}
+
+function updatePlayPauseIcon(paused) {
+  $('playPauseSvg').innerHTML = paused
+    ? '<path d="M8 5v14l11-7z" fill="currentColor"/>'
+    : '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" fill="currentColor"/>';
+}
+
+function updateMuteIcon(muted) {
+  $('muteSvg').innerHTML = muted
+    ? '<path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3z" fill="currentColor"/>'
+    : '<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z" fill="currentColor"/>';
+}
+
+function updateFavIcon(isFav) {
+  $('favSvg').innerHTML = isFav
+    ? '<path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" fill="#fbbf24"/>'
+    : '<path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" fill="none" stroke="currentColor" stroke-width="1.9"/>';
 }
 
 async function playDirectStream({ title, url, referer = '', userAgent = '', cookie = '', offline = false }) {
@@ -351,7 +428,7 @@ async function playDirectStream({ title, url, referer = '', userAgent = '', cook
     name: title,
     category: offline ? 'OFFLINE' : 'STREAM',
     isFavorite: false,
-    servers: [{ url, label: offline ? 'Local File' : 'Detected Stream', referer, userAgent, cookie }]
+    servers: [{ url, label: offline ? 'Local File' : 'Stream', referer, userAgent, cookie }]
   };
   state.currentServerIdx = 0;
   switchTab('tv');
@@ -362,9 +439,7 @@ async function playChannel(ch, serverIdx = 0) {
   state.isOfflinePlayback = false;
   state.currentChannel = ch;
   state.currentServerIdx = Math.max(0, Math.min(serverIdx, ch.servers.length - 1));
-  if (!String(ch.id).startsWith('DIRECT:')) {
-    window.tveasy.recordWatch(ch.id);
-  }
+  if (!String(ch.id).startsWith('DIRECT:')) window.tveasy.recordWatch(ch.id);
   renderChannels();
   await startStreamAt(state.currentServerIdx);
 }
@@ -375,37 +450,40 @@ async function startStreamAt(idx) {
   state.currentServerIdx = idx;
   const srv = ch.servers[idx];
 
+  closeHudPopovers();
   destroyHls();
   const video = $('videoPlayer');
   $('videoPlaceholder').classList.add('hidden');
   $('hudChannelTitle').textContent = ch.name;
   $('nowPlayingName').textContent = ch.name;
-  $('nowPlayingMeta').textContent = ` • ${srv.label || 'Server ' + (idx + 1)}`;
+  $('nowPlayingMeta').textContent = srv.label ? `• ${srv.label}` : '';
   $('hudBadgeLabel').textContent = state.isOfflinePlayback ? 'OFFLINE' : 'LIVE';
   $('hudServerBadge').textContent = `${idx + 1} / ${ch.servers.length}`;
-  $('btnFavPlayer').textContent = ch.isFavorite ? '★' : '☆';
+  $('btnServerMenu').textContent = `S${idx + 1}`;
+  updateFavIcon(Boolean(ch.isFavorite));
 
-  // Populate server dropdown & quick pills
-  const sel = $('serverSelect');
-  sel.innerHTML = '';
+  const srvPop = $('serverPopover');
+  srvPop.innerHTML = '';
   const pills = $('serverPills');
   pills.innerHTML = '';
   ch.servers.forEach((s, i) => {
-    const opt = document.createElement('option');
-    opt.value = String(i);
-    opt.textContent = `${i + 1}. ${s.label || 'Server'}`;
-    if (i === idx) opt.selected = true;
-    sel.appendChild(opt);
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = `hud-pop-item${i === idx ? ' active' : ''}`;
+    item.textContent = `${i + 1}. ${s.label || 'Server'}`;
+    item.onclick = () => { closeHudPopovers(); startStreamAt(i); };
+    srvPop.appendChild(item);
 
     const p = document.createElement('button');
+    p.type = 'button';
     p.className = `chip${i === idx ? ' active' : ''}`;
     p.textContent = `S${i + 1}`;
     p.title = s.url;
-    p.addEventListener('click', () => startStreamAt(i));
+    p.onclick = () => startStreamAt(i);
     pills.appendChild(p);
   });
 
-  $('qualitySelect').classList.add('hidden');
+  $('qualityAnchor').classList.add('hidden');
   await window.tveasy.setStreamHeaders(state.isOfflinePlayback ? { url: '' } : {
     url: srv.url,
     referer: srv.referer || '',
@@ -417,7 +495,7 @@ async function startStreamAt(idx) {
     const ms = Math.max(5, Number(state.settings.failoverTimeoutSeconds) || 12) * 1000;
     state.failoverTimer = setTimeout(() => {
       const next = (state.currentServerIdx + 1) % ch.servers.length;
-      showPlayerStatus(`Switching → S${next + 1}/${ch.servers.length}`);
+      showPlayerStatus(`S${next + 1} / ${ch.servers.length}`);
       startStreamAt(next);
     }, ms);
   };
@@ -433,19 +511,28 @@ async function startStreamAt(idx) {
     hls.on(window.Hls.Events.MANIFEST_PARSED, (_e, data) => {
       clearTimeout(state.failoverTimer);
       video.play().catch(() => {});
-      if (!String(ch.id).startsWith('DIRECT:')) {
-        window.tveasy.saveWorkingServer(ch.id, idx);
-      }
+      if (!String(ch.id).startsWith('DIRECT:')) window.tveasy.saveWorkingServer(ch.id, idx);
       if (data.levels && data.levels.length > 1) {
-        const qSel = $('qualitySelect');
-        qSel.innerHTML = '<option value="-1">Auto</option>';
-        data.levels.forEach((lv, li) => {
-          const o = document.createElement('option');
-          o.value = String(li);
-          o.textContent = lv.height ? `${lv.height}p` : `L${li + 1}`;
-          qSel.appendChild(o);
-        });
-        qSel.classList.remove('hidden');
+        const qPop = $('qualityPopover');
+        qPop.innerHTML = '';
+        const addQ = (lvl, label) => {
+          const qb = document.createElement('button');
+          qb.type = 'button';
+          qb.className = `hud-pop-item${lvl === -1 ? ' active' : ''}`;
+          qb.textContent = label;
+          qb.onclick = () => {
+            if (state.hls) state.hls.currentLevel = lvl;
+            $('btnQualityMenu').textContent = label;
+            qPop.querySelectorAll('.hud-pop-item').forEach((n) => n.classList.remove('active'));
+            qb.classList.add('active');
+            closeHudPopovers();
+          };
+          qPop.appendChild(qb);
+        };
+        addQ(-1, 'Auto');
+        data.levels.forEach((lv, li) => addQ(li, lv.height ? `${lv.height}p` : `L${li + 1}`));
+        $('btnQualityMenu').textContent = 'Auto';
+        $('qualityAnchor').classList.remove('hidden');
       }
     });
 
@@ -454,10 +541,10 @@ async function startStreamAt(idx) {
         clearTimeout(state.failoverTimer);
         if (ch.servers.length > 1 && state.settings.autoFailover) {
           const next = (state.currentServerIdx + 1) % ch.servers.length;
-          showPlayerStatus(`Server error — S${next + 1}/${ch.servers.length}`);
-          setTimeout(() => startStreamAt(next), 500);
+          showPlayerStatus(`S${next + 1} / ${ch.servers.length}`);
+          setTimeout(() => startStreamAt(next), 400);
         } else {
-          showPlayerStatus('Stream failed to load', 4000);
+          showPlayerStatus('Stream failed', 3500);
         }
       }
     });
@@ -473,24 +560,41 @@ async function startStreamAt(idx) {
       clearTimeout(state.failoverTimer);
       if (!state.isOfflinePlayback && ch.servers.length > 1 && state.settings.autoFailover) {
         const next = (state.currentServerIdx + 1) % ch.servers.length;
-        showPlayerStatus(`Switching → S${next + 1}/${ch.servers.length}`);
-        setTimeout(() => startStreamAt(next), 500);
+        showPlayerStatus(`S${next + 1} / ${ch.servers.length}`);
+        setTimeout(() => startStreamAt(next), 400);
       } else {
-        showPlayerStatus('Playback error', 4000);
+        showPlayerStatus('Playback error', 3500);
       }
     };
   }
 }
 
-/* ===== Sports & PPV ===== */
+/* ===== Sports (with Category Filters) ===== */
+function renderSportFilterChips() {
+  const isFa = state.settings.language !== 'en';
+  const box = $('sportFilterChips');
+  box.innerHTML = '';
+  for (const s of SPORT_FILTERS) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `chip${state.activeSportFilter === s.key ? ' active' : ''}`;
+    b.textContent = isFa ? s.fa : s.en;
+    b.onclick = () => {
+      state.activeSportFilter = s.key;
+      renderSportFilterChips();
+      renderSports();
+    };
+    box.appendChild(b);
+  }
+}
+
 async function loadPpvEvents() {
-  const grid = $('sportsGrid');
-  grid.innerHTML = `<p class="muted" style="padding:18px">Loading PPV.ST…</p>`;
+  $('sportsGrid').innerHTML = `<p class="muted" style="padding:14px">Loading…</p>`;
   try {
     state.ppvEvents = await window.tveasy.fetchPpvEvents();
     renderSports();
   } catch (e) {
-    grid.innerHTML = `<p class="muted" style="padding:18px">${escapeHtml(e.message)}</p>`;
+    $('sportsGrid').innerHTML = `<p class="muted" style="padding:14px">${escapeHtml(e.message)}</p>`;
   }
 }
 
@@ -506,86 +610,137 @@ function renderSports() {
   const q = $('sportsSearchInput').value.trim().toLowerCase();
 
   if (state.sportSubTab === 'events') {
-    const filtered = q ? state.ppvEvents.filter((e) => `${e.name} ${e.category}`.toLowerCase().includes(q)) : state.ppvEvents;
+    const filtered = state.ppvEvents.filter((e) => {
+      const okSport = matchesSport(`${e.category} ${e.name} ${e.tag}`, state.activeSportFilter);
+      const okQ = !q || `${e.name} ${e.category}`.toLowerCase().includes(q);
+      return okSport && okQ;
+    });
     for (const ev of filtered) {
       const card = document.createElement('div');
-      card.className = 'event-card glass-surface';
+      card.className = 'event-card panel';
       const poster = ev.posterUrl ? `<img class="event-poster" src="${escapeHtml(ev.posterUrl)}" alt="" onerror="this.style.display='none'" />` : '';
       card.innerHTML = `
         ${poster}
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
           <span class="mini-tag">${escapeHtml(ev.category)}</span>
-          ${ev.viewers ? `<span class="muted">👁 ${escapeHtml(ev.viewers)}</span>` : ''}
+          ${ev.viewers ? `<span class="muted">${escapeHtml(ev.viewers)}</span>` : ''}
         </div>
-        <strong style="font-size:13.5px">${escapeHtml(ev.name)}</strong>
+        <strong style="font-size:12.5px">${escapeHtml(ev.name)}</strong>
       `;
-      card.addEventListener('click', () => {
+      card.onclick = () => {
         const base = ev.iframeUrl;
         const servers = [
           { label: ev.sourceTag || 'Server 1 (JW)', url: base },
           { label: 'Server 1 (Clappr)', url: `${base.split('#')[0]}#player=clappr` },
           ...(ev.substreams || []).map((s) => ({ label: s.label, url: s.iframeUrl }))
         ];
-        openPortal({ title: ev.name, servers, referer: state.settings.ppvUrl || 'https://ppv.st/' });
-      });
+        openPortal({ title: ev.name, servers });
+      };
       grid.appendChild(card);
     }
     return;
   }
 
-  for (const ch of state.sportsChannels) {
+  const chFiltered = state.sportsChannels.filter((c) => matchesSport(c.name, state.activeSportFilter));
+  for (const ch of chFiltered) {
     const card = document.createElement('div');
-    card.className = 'event-card glass-surface';
+    card.className = 'event-card panel';
     card.innerHTML = `
-      <div style="display:flex;align-items:center;gap:10px">
-        <div class="flag-circle">${flagMarkup(ch.countryCode)}</div>
+      <div style="display:flex;align-items:center;gap:9px">
+        <span class="flag-circle">${flagMarkup(ch.countryCode)}</span>
         <div>
           <strong>${escapeHtml(ch.name)}</strong>
           <div class="muted">${ch.servers.length} servers</div>
         </div>
       </div>
     `;
-    card.addEventListener('click', () => playChannel(ch, ch.lastWorkingServerIndex || 0));
+    card.onclick = () => playChannel(ch, ch.lastWorkingServerIndex || 0);
     grid.appendChild(card);
   }
 }
 
-/* ===== Movies & SweetFox ===== */
+/* ===== Movies & Series (Hover Titles + Genre/Type Filters + Infinite Scroll) ===== */
+function renderMovieGenreChips() {
+  const isFa = state.settings.language !== 'en';
+  const box = $('movieGenreChips');
+  box.innerHTML = '';
+  for (const g of MOVIE_GENRES) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `chip${state.moviesGenreId === g.id ? ' active' : ''}`;
+    b.textContent = isFa ? g.fa : g.en;
+    b.onclick = () => {
+      state.moviesGenreId = g.id;
+      renderMovieGenreChips();
+      loadMoviesPage(true);
+    };
+    box.appendChild(b);
+  }
+}
+
 function renderMovieBookmarks() {
   const strip = $('movieBookmarksStrip');
   strip.innerHTML = '';
+  strip.classList.toggle('hidden', !(state.bookmarks && state.bookmarks.length));
   for (const bm of state.bookmarks || []) {
     const el = document.createElement('div');
-    el.className = 'bookmark-chip glass-surface';
-    el.innerHTML = `<span>${escapeHtml(bm.name)}</span><button title="Delete">✕</button>`;
-    el.querySelector('span').addEventListener('click', () => openPortal({ title: bm.name, servers: [{ label: bm.name, url: bm.url }] }));
-    el.querySelector('button').addEventListener('click', async () => {
+    el.className = 'bookmark-chip panel';
+    el.innerHTML = `<span>${escapeHtml(bm.name)}</span><button type="button" title="Delete">✕</button>`;
+    el.querySelector('span').onclick = () => openPortal({ title: bm.name, servers: [{ label: bm.name, url: bm.url }] });
+    el.querySelector('button').onclick = async () => {
       state.bookmarks = await window.tveasy.deleteBookmark(bm.id);
       renderMovieBookmarks();
-    });
+    };
     strip.appendChild(el);
   }
 }
 
-async function loadMoviesTrending() {
-  const grid = $('moviesGrid');
-  grid.innerHTML = `<p class="muted" style="padding:18px">Loading SweetFox…</p>`;
-  try {
-    state.movies = await window.tveasy.fetchSweetFoxTrending();
-    renderMovies();
-  } catch (e) {
-    grid.innerHTML = `<p class="muted" style="padding:18px">${escapeHtml(e.message)}</p>`;
+async function loadMoviesPage(reset = true) {
+  if (state.moviesLoading && !reset) return;
+  const nextPage = reset ? 1 : state.moviesPage + 1;
+  state.moviesLoading = true;
+  if (!reset) {
+    $('moviesLoadingMore').textContent = t('loading_more');
+    $('moviesLoadingMore').classList.remove('hidden');
   }
-}
-
-async function searchMovies() {
-  const q = $('movieSearchInput').value.trim();
-  if (!q) return loadMoviesTrending();
   try {
-    state.movies = await window.tveasy.searchSweetFox(q);
+    const query = $('movieSearchInput').value.trim();
+    let batch;
+    if (query) {
+      state.moviesSearchMode = true;
+      const raw = await window.tveasy.searchSweetFox({ query, page: nextPage });
+      batch = raw.filter((item) => {
+        const typeOk = state.moviesMediaFilter === 'all' || item.mediaType === state.moviesMediaFilter;
+        const genreOk = !state.moviesGenreId || !item.genreIds?.length || item.genreIds.includes(state.moviesGenreId);
+        return typeOk && genreOk;
+      });
+    } else {
+      state.moviesSearchMode = false;
+      batch = await window.tveasy.fetchSweetFoxCatalog({
+        mediaFilter: state.moviesMediaFilter,
+        genreId: state.moviesGenreId,
+        page: nextPage
+      });
+    }
+    if (reset) {
+      state.movies = batch;
+      state.moviesPage = 1;
+      $('moviesGrid').scrollTop = 0;
+    } else {
+      const seen = new Set(state.movies.map((x) => `${x.mediaType}:${x.tmdbId || x.id}`));
+      for (const item of batch) {
+        const k = `${item.mediaType}:${item.tmdbId || item.id}`;
+        if (!seen.has(k)) { seen.add(k); state.movies.push(item); }
+      }
+      state.moviesPage = nextPage;
+    }
+    state.moviesHasMore = batch.length > 0;
     renderMovies();
   } catch (e) {
-    toast(e.message);
+    if (reset) $('moviesGrid').innerHTML = `<p class="muted" style="padding:14px">${escapeHtml(e.message)}</p>`;
+  } finally {
+    state.moviesLoading = false;
+    $('moviesLoadingMore').classList.add('hidden');
   }
 }
 
@@ -594,22 +749,29 @@ function renderMovies() {
   grid.innerHTML = '';
   for (const item of state.movies) {
     const card = document.createElement('div');
-    card.className = 'poster-card glass-surface';
-    const meta = [item.type, item.year, item.rating ? `★ ${item.rating}` : ''].filter(Boolean).join(' • ');
+    card.className = 'poster-card';
+    const meta = [item.year, item.rating ? `★ ${item.rating}` : ''].filter(Boolean).join(' • ');
+    const badge = item.mediaType === 'tv' ? (state.settings.language === 'en' ? 'SERIES' : 'سریال') : (state.settings.language === 'en' ? 'MOVIE' : 'فیلم');
     card.innerHTML = `
-      <img class="poster-img" src="${escapeHtml(item.posterUrl || '')}" alt="" onerror="this.style.opacity='0.2'" />
-      <div class="poster-body">
-        <div class="poster-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</div>
-        <div class="muted">${escapeHtml(meta)}</div>
+      <img class="poster-img" src="${escapeHtml(item.posterUrl || '')}" alt="${escapeHtml(item.title)}" onerror="this.style.opacity='0.2'" />
+      <span class="poster-badge">${badge}</span>
+      <div class="poster-overlay">
+        <div class="poster-title">${escapeHtml(item.title)}</div>
+        <div class="poster-meta">${escapeHtml(meta)}</div>
         <div class="poster-actions">
-          <button class="glass-btn primary btn-watch">${escapeHtml(t('watch'))}</button>
-          <button class="glass-btn btn-dl">${escapeHtml(t('download'))}</button>
+          <button type="button" class="btn primary btn-watch">${escapeHtml(t('watch'))}</button>
+          <button type="button" class="btn btn-dl">${escapeHtml(t('download'))}</button>
         </div>
       </div>
     `;
-    card.querySelector('.poster-img').addEventListener('click', () => handleMovieClick(item, false));
-    card.querySelector('.btn-watch').addEventListener('click', () => handleMovieClick(item, false));
-    card.querySelector('.btn-dl').addEventListener('click', () => handleMovieClick(item, true));
+    card.onclick = (e) => {
+      if (e.target.closest('.btn-dl')) return;
+      handleMovieClick(item, false);
+    };
+    card.querySelector('.btn-dl').onclick = (e) => {
+      e.stopPropagation();
+      handleMovieClick(item, true);
+    };
     grid.appendChild(card);
   }
 }
@@ -618,20 +780,20 @@ async function handleMovieClick(item, autoDownload) {
   let target = item;
   if (!target.tmdbId) {
     try {
-      const results = await window.tveasy.searchSweetFox(item.title);
+      const results = await window.tveasy.searchSweetFox({ query: item.title, page: 1 });
       target = results.find((r) => r.title.toLowerCase() === item.title.toLowerCase()) || results[0];
     } catch (_) {}
   }
   if (!target || !target.tmdbId) {
     const base = (state.settings.sweetfoxUrl || 'https://sweetfox.st').replace(/\/+$/, '');
-    return openPortal({ title: item.title, servers: [{ label: 'SweetFox', url: `${base}/search/${encodeURIComponent(item.title)}` }], autoDownload });
+    return openPortal({ title: item.title, servers: [{ label: 'Browser', url: `${base}/search/${encodeURIComponent(item.title)}` }], autoDownload });
   }
   if (target.mediaType === 'tv') {
     const seasons = await window.tveasy.fetchSweetFoxSeasons(target.tmdbId).catch(() => [{ seasonNumber: 1, episodeCount: 12, name: 'Season 1' }]);
     showSeasonModal(target, seasons, autoDownload);
   } else {
     const servers = await window.tveasy.buildSweetFoxServers({ mediaType: 'movie', tmdbId: target.tmdbId, season: 1, episode: 1 });
-    openPortal({ title: target.title, servers, referer: state.settings.sweetfoxUrl, autoDownload });
+    openPortal({ title: target.title, servers, autoDownload });
   }
 }
 
@@ -641,9 +803,10 @@ function showSeasonModal(series, seasons, autoDownload) {
     grid.className = 'modal-grid';
     for (const s of seasons) {
       const b = document.createElement('button');
-      b.className = 'glass-btn';
+      b.type = 'button';
+      b.className = 'btn';
       b.textContent = `${t('season_n')} ${s.seasonNumber} (${s.episodeCount})`;
-      b.addEventListener('click', () => showEpisodeModal(series, s, autoDownload));
+      b.onclick = () => showEpisodeModal(series, s, autoDownload);
       grid.appendChild(b);
     }
     body.appendChild(grid);
@@ -657,21 +820,22 @@ function showEpisodeModal(series, season, autoDownload) {
     const maxEp = Math.min(200, season.episodeCount || 12);
     for (let ep = 1; ep <= maxEp; ep++) {
       const b = document.createElement('button');
-      b.className = 'glass-btn';
+      b.type = 'button';
+      b.className = 'btn';
       b.textContent = `${t('episode_n')} ${ep}`;
-      b.addEventListener('click', async () => {
+      b.onclick = async () => {
         closeModal();
         const servers = await window.tveasy.buildSweetFoxServers({ mediaType: 'tv', tmdbId: series.tmdbId, season: season.seasonNumber, episode: ep });
-        openPortal({ title: `${series.title} S${season.seasonNumber}E${ep}`, servers, referer: state.settings.sweetfoxUrl, autoDownload });
-      });
+        openPortal({ title: `${series.title} S${season.seasonNumber}E${ep}`, servers, autoDownload });
+      };
       grid.appendChild(b);
     }
     body.appendChild(grid);
   });
 }
 
-/* ===== Portal Webview ===== */
-async function openPortal({ title, servers, referer = '', autoDownload = false }) {
+/* ===== Portal & Download Manager Chooser ===== */
+async function openPortal({ title, servers, autoDownload = false }) {
   state.portalTitle = title;
   state.portalServers = servers;
   state.portalDetectedStream = null;
@@ -696,16 +860,56 @@ async function openPortal({ title, servers, referer = '', autoDownload = false }
   } else {
     sel.classList.add('hidden');
   }
-
   $('portalOverlay').classList.remove('hidden');
-  const wv = $('portalWebview');
-  wv.src = servers[0].url;
+  $('portalWebview').src = servers[0].url;
 }
 
 function closePortal() {
   $('portalOverlay').classList.add('hidden');
   $('portalWebview').src = 'about:blank';
   state.portalDetectedStream = null;
+}
+
+async function showDownloadOptions(stream) {
+  const managers = await window.tveasy.detectDownloadManagers();
+  openModal(t('download_video'), (body) => {
+    const builtin = document.createElement('button');
+    builtin.type = 'button';
+    builtin.className = 'btn primary';
+    builtin.textContent = t('dl_builtin');
+    builtin.onclick = async () => {
+      closeModal();
+      const res = await window.tveasy.startDownload({ title: state.portalTitle, ...stream });
+      toast(`${t('dl_started')} ${res.fileName}`);
+      switchTab('downloads');
+      closePortal();
+    };
+    body.appendChild(builtin);
+
+    for (const m of managers) {
+      const mb = document.createElement('button');
+      mb.type = 'button';
+      mb.className = 'btn';
+      mb.textContent = m.name;
+      mb.onclick = async () => {
+        closeModal();
+        const r = await window.tveasy.sendToDownloadManager({ managerId: m.id, url: stream.url, title: state.portalTitle });
+        toast(`Sent to ${r.used}`);
+      };
+      body.appendChild(mb);
+    }
+
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'btn';
+    copyBtn.textContent = t('dl_copy');
+    copyBtn.onclick = async () => {
+      await window.tveasy.copyText(stream.url);
+      closeModal();
+      toast(t('link_copied'));
+    };
+    body.appendChild(copyBtn);
+  });
 }
 
 /* ===== Downloads ===== */
@@ -723,22 +927,21 @@ function renderDownloads() {
   badge.textContent = String(activeCount);
   badge.classList.toggle('hidden', activeCount === 0);
   $('downloadsPathLabel').textContent = state.downloadsDir;
+  $('settingDownloadFolder').value = state.downloadsDir;
 
   const box = $('downloadsList');
   box.innerHTML = '';
   if (!state.downloads.length) {
-    box.innerHTML = `<div class="glass-surface dl-card"><p class="muted">${escapeHtml(t('empty_downloads'))}</p></div>`;
+    box.innerHTML = `<div class="panel dl-card"><p class="muted">${escapeHtml(t('empty_downloads'))}</p></div>`;
     return;
   }
-
   for (const d of state.downloads) {
     const card = document.createElement('div');
-    card.className = 'dl-card glass-surface';
+    card.className = 'dl-card panel';
     const statusLabel = d.status === 'completed' ? t('completed') : (d.status === 'downloading' ? t('downloading') : (d.status === 'failed' ? t('failed') : t('cancelled')));
     const sizeInfo = d.totalBytes > 0 ? `${fmtBytes(d.receivedBytes)} / ${fmtBytes(d.totalBytes)}` : fmtBytes(d.receivedBytes);
     const speedInfo = d.status === 'downloading' && d.speedBps > 0 ? ` • ${fmtBytes(d.speedBps)}/s` : '';
-    const segInfo = d.kind === 'hls' && d.segmentsTotal > 0 ? ` • ${d.segmentsDone}/${d.segmentsTotal} seg` : '';
-
+    const segInfo = d.kind === 'hls' && d.segmentsTotal > 0 ? ` • ${d.segmentsDone}/${d.segmentsTotal}` : '';
     card.innerHTML = `
       <div class="dl-top">
         <strong>${escapeHtml(d.fileName || d.title)}</strong>
@@ -747,10 +950,10 @@ function renderDownloads() {
       <div class="muted">${escapeHtml(sizeInfo + speedInfo + segInfo)}${d.error ? ` • ${escapeHtml(d.error)}` : ''}</div>
       <div class="dl-bar"><i style="width:${Math.max(2, d.progress || 0)}%"></i></div>
       <div class="dl-actions">
-        ${d.status === 'completed' && d.fileUrl ? `<button class="glass-btn primary btn-play-off">${escapeHtml(t('play_offline'))}</button>` : ''}
-        ${d.status === 'downloading' ? `<button class="glass-btn btn-cancel">${escapeHtml(t('cancel'))}</button>` : ''}
-        <button class="glass-btn btn-folder">${escapeHtml(t('show_folder'))}</button>
-        <button class="glass-btn btn-del" style="color:var(--danger)">${escapeHtml(t('delete'))}</button>
+        ${d.status === 'completed' && d.fileUrl ? `<button type="button" class="btn primary btn-play-off">${escapeHtml(t('play_offline'))}</button>` : ''}
+        ${d.status === 'downloading' ? `<button type="button" class="btn btn-cancel">${escapeHtml(t('cancel'))}</button>` : ''}
+        <button type="button" class="btn btn-folder">${escapeHtml(t('show_folder'))}</button>
+        <button type="button" class="btn btn-del" style="color:var(--danger)">${escapeHtml(t('delete'))}</button>
       </div>
     `;
     card.querySelector('.btn-play-off')?.addEventListener('click', () => playDirectStream({ title: d.fileName, url: d.fileUrl, offline: true }));
@@ -777,13 +980,18 @@ function renderCustomPlaylists() {
   for (const pl of state.customPlaylists || []) {
     const row = document.createElement('div');
     row.className = 'mini-list-item';
-    row.innerHTML = `<span>${escapeHtml(pl.name)} (${pl.channelCount})</span><button class="win-btn close">✕</button>`;
-    row.querySelector('button').addEventListener('click', async () => {
+    row.innerHTML = `<span>${escapeHtml(pl.name)} (${pl.channelCount})</span><button type="button" class="icon-btn danger">✕</button>`;
+    row.querySelector('button').onclick = async () => {
       state.customPlaylists = await window.tveasy.deletePlaylist(pl.id);
       renderCustomPlaylists();
-    });
+    };
     box.appendChild(row);
   }
+}
+
+async function handleChooseFolder() {
+  state.downloadsDir = await window.tveasy.chooseDownloadsFolder();
+  renderDownloads();
 }
 
 function bindEvents() {
@@ -794,18 +1002,30 @@ function bindEvents() {
   $('modalClose').onclick = closeModal;
   $('modalOverlay').onclick = (e) => { if (e.target === $('modalOverlay')) closeModal(); };
 
-  $('btnLangQuick').onclick = async () => {
-    const next = state.settings.language === 'en' ? 'fa' : 'en';
-    state.settings = await window.tveasy.updateSettings({ language: next });
-    applyLocaleAndTheme();
+  // Flag Language Dropdown
+  $('langTrigger').onclick = (e) => {
+    e.stopPropagation();
+    $('langMenu').classList.toggle('hidden');
   };
+  document.querySelectorAll('.lang-option').forEach((opt) => {
+    opt.onclick = async () => {
+      $('langMenu').classList.add('hidden');
+      state.settings = await window.tveasy.updateSettings({ language: opt.dataset.lang });
+      applyLocaleAndTheme();
+    };
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#langDropdown')) $('langMenu').classList.add('hidden');
+    if (!e.target.closest('.popover-anchor')) closeHudPopovers();
+  });
+
   $('btnThemeQuick').onclick = async () => {
     const next = state.settings.theme === 'light' ? 'dark' : 'light';
     state.settings = await window.tveasy.updateSettings({ theme: next });
     applyLocaleAndTheme();
   };
 
-  document.querySelectorAll('.nav-item[data-tab]').forEach((b) => b.onclick = () => switchTab(b.dataset.tab));
+  document.querySelectorAll('.rail-btn[data-tab]').forEach((b) => { b.onclick = () => switchTab(b.dataset.tab); });
 
   $('tvSearchInput').oninput = () => loadChannels();
   $('btnSyncCountry').onclick = async () => {
@@ -816,28 +1036,33 @@ function bindEvents() {
       state.channels = res.channels;
       renderChannels();
       toast(`Synced ${res.count} channels`);
-    } catch (e) {
-      toast(e.message);
-    }
+    } catch (e) { toast(e.message); }
   };
 
-  // Player controls
+  // Player Controls
   const video = $('videoPlayer');
-  $('btnPlayPause').onclick = () => {
-    if (video.paused) { video.play().catch(() => {}); $('btnPlayPause').textContent = '⏸'; }
-    else { video.pause(); $('btnPlayPause').textContent = '▶'; }
+  video.onplay = () => updatePlayPauseIcon(false);
+  video.onpause = () => updatePlayPauseIcon(true);
+  $('btnPlayPause').onclick = () => { video.paused ? video.play().catch(() => {}) : video.pause(); };
+  $('btnMute').onclick = () => { video.muted = !video.muted; updateMuteIcon(video.muted); };
+  $('volumeSlider').oninput = (e) => {
+    video.volume = Number(e.target.value);
+    video.muted = video.volume === 0;
+    updateMuteIcon(video.muted);
   };
-  $('btnMute').onclick = () => {
-    video.muted = !video.muted;
-    $('btnMute').textContent = video.muted ? '🔇' : '🔊';
-  };
-  $('volumeSlider').oninput = (e) => { video.volume = Number(e.target.value); video.muted = video.volume === 0; };
   $('btnReloadStream').onclick = () => startStreamAt(state.currentServerIdx);
-  $('serverSelect').onchange = (e) => startStreamAt(Number(e.target.value));
-  $('qualitySelect').onchange = (e) => { if (state.hls) state.hls.currentLevel = Number(e.target.value); };
+  $('btnServerMenu').onclick = (e) => {
+    e.stopPropagation();
+    $('qualityPopover').classList.add('hidden');
+    $('serverPopover').classList.toggle('hidden');
+  };
+  $('btnQualityMenu').onclick = (e) => {
+    e.stopPropagation();
+    $('serverPopover').classList.add('hidden');
+    $('qualityPopover').classList.toggle('hidden');
+  };
   $('btnFullscreen').onclick = () => {
-    if (document.fullscreenElement) document.exitFullscreen();
-    else $('videoShell').requestFullscreen().catch(() => {});
+    document.fullscreenElement ? document.exitFullscreen() : $('videoShell').requestFullscreen().catch(() => {});
   };
   $('btnPrevCh').onclick = () => {
     if (!state.currentChannel || !state.channels.length) return;
@@ -853,7 +1078,7 @@ function bindEvents() {
     if (!state.currentChannel || String(state.currentChannel.id).startsWith('DIRECT:')) return;
     const fav = await window.tveasy.toggleFavorite(state.currentChannel.id);
     state.currentChannel.isFavorite = fav;
-    $('btnFavPlayer').textContent = fav ? '★' : '☆';
+    updateFavIcon(fav);
     loadChannels();
   };
 
@@ -862,23 +1087,36 @@ function bindEvents() {
     b.onclick = () => {
       state.sportSubTab = b.dataset.sportSub;
       document.querySelectorAll('.seg-btn[data-sport-sub]').forEach((x) => x.classList.toggle('active', x === b));
-      if (state.sportSubTab === 'events') loadPpvEvents(); else loadSportsChannels();
+      state.sportSubTab === 'events' ? loadPpvEvents() : loadSportsChannels();
     };
   });
   $('sportsSearchInput').oninput = () => (state.sportSubTab === 'events' ? renderSports() : loadSportsChannels());
   $('btnRefreshPpv').onclick = () => (state.sportSubTab === 'events' ? loadPpvEvents() : loadSportsChannels());
-  $('btnOpenPpvSite').onclick = () => openPortal({ title: 'PPV.ST', servers: [{ label: 'PPV.ST', url: state.settings.ppvUrl || 'https://ppv.st/' }] });
+  $('btnOpenPpvSite').onclick = () => window.tveasy.openExternal(state.settings.ppvUrl || 'https://ppv.st/');
 
-  // Movies
-  $('btnSearchMovies').onclick = searchMovies;
-  $('movieSearchInput').onkeydown = (e) => { if (e.key === 'Enter') searchMovies(); };
-  $('btnOpenSweetfox').onclick = () => openPortal({ title: 'SweetFox', servers: [{ label: 'SweetFox', url: state.settings.sweetfoxUrl || 'https://sweetfox.st/' }] });
+  // Movies Type Filter + Infinite Scroll
+  document.querySelectorAll('.seg-btn[data-media-type]').forEach((b) => {
+    b.onclick = () => {
+      state.moviesMediaFilter = b.dataset.mediaType;
+      document.querySelectorAll('.seg-btn[data-media-type]').forEach((x) => x.classList.toggle('active', x === b));
+      loadMoviesPage(true);
+    };
+  });
+  $('btnSearchMovies').onclick = () => loadMoviesPage(true);
+  $('movieSearchInput').onkeydown = (e) => { if (e.key === 'Enter') loadMoviesPage(true); };
+  $('moviesGrid').addEventListener('scroll', () => {
+    const g = $('moviesGrid');
+    if (state.moviesHasMore && !state.moviesLoading && g.scrollTop + g.clientHeight >= g.scrollHeight - 280) {
+      loadMoviesPage(false);
+    }
+  });
+  $('btnOpenSweetfox').onclick = () => window.tveasy.openExternal(state.settings.sweetfoxUrl || 'https://sweetfox.st/');
   $('btnAddMovieSite').onclick = () => {
     openModal(t('add_site'), (body) => {
       body.innerHTML = `
-        <input id="newSiteName" class="glass-input" placeholder="${escapeHtml(t('site_name'))}" />
-        <input id="newSiteUrl" class="glass-input" dir="ltr" placeholder="${escapeHtml(t('site_url'))}" />
-        <button id="saveNewSite" class="glass-btn primary">${escapeHtml(t('save'))}</button>
+        <input id="newSiteName" class="field" placeholder="${escapeHtml(t('site_name'))}" />
+        <input id="newSiteUrl" class="field" dir="ltr" placeholder="${escapeHtml(t('site_url'))}" />
+        <button id="saveNewSite" type="button" class="btn primary">${escapeHtml(t('save'))}</button>
       `;
       body.querySelector('#saveNewSite').onclick = async () => {
         const n = body.querySelector('#newSiteName').value.trim();
@@ -893,10 +1131,12 @@ function bindEvents() {
 
   // Downloads
   $('btnOpenDownloadsFolder').onclick = () => window.tveasy.openDownloadsDir();
+  $('btnChangeDownloadsFolder').onclick = handleChooseFolder;
+  $('btnSettingsChooseFolder').onclick = handleChooseFolder;
 
   // Portal
   $('portalClose').onclick = closePortal;
-  $('portalBack').onclick = () => { const wv = $('portalWebview'); if (wv.canGoBack()) wv.goBack(); else closePortal(); };
+  $('portalBack').onclick = () => { const wv = $('portalWebview'); wv.canGoBack() ? wv.goBack() : closePortal(); };
   $('portalReload').onclick = () => $('portalWebview').reload();
   $('portalOpenExt').onclick = () => window.tveasy.openExternal($('portalWebview').src);
   $('portalServerSelect').onchange = (e) => {
@@ -913,18 +1153,14 @@ function bindEvents() {
     closePortal();
     playDirectStream({ title: state.portalTitle, ...s });
   };
-  $('portalDownloadBtn').onclick = async () => {
-    const s = state.portalDetectedStream;
-    if (!s) return;
-    const res = await window.tveasy.startDownload({ title: state.portalTitle, ...s });
-    toast(`${t('dl_started')} ${res.fileName}`);
-    switchTab('downloads');
-    closePortal();
+  $('portalDownloadBtn').onclick = () => {
+    if (state.portalDetectedStream) showDownloadOptions(state.portalDetectedStream);
   };
 
   // Settings
   $('settingLanguage').onchange = async (e) => { state.settings = await window.tveasy.updateSettings({ language: e.target.value }); applyLocaleAndTheme(); };
   $('settingTheme').onchange = async (e) => { state.settings = await window.tveasy.updateSettings({ theme: e.target.value }); applyLocaleAndTheme(); };
+  $('settingFontSize').onchange = async (e) => { state.settings = await window.tveasy.updateSettings({ fontScale: Number(e.target.value) || 1 }); applyLocaleAndTheme(); };
   $('settingAutoFailover').onchange = async (e) => { state.settings = await window.tveasy.updateSettings({ autoFailover: e.target.checked }); };
   $('settingTimeout').onchange = async (e) => { state.settings = await window.tveasy.updateSettings({ failoverTimeoutSeconds: Math.max(5, Number(e.target.value) || 12) }); };
   $('btnSaveUrls').onclick = async () => {
@@ -944,10 +1180,8 @@ function bindEvents() {
       $('playlistNameInput').value = '';
       $('playlistUrlInput').value = '';
       renderCustomPlaylists();
-      toast(`Added (${res.count} channels)`);
-    } catch (e) {
-      toast(e.message);
-    }
+      toast(`Added (${res.count})`);
+    } catch (e) { toast(e.message); }
   };
   $('btnOpenGithub').onclick = () => window.tveasy.openExternal('https://github.com/arshiatxd/TVZ---TvEasy');
   $('btnCheckUpdate').onclick = async () => {
@@ -962,7 +1196,8 @@ function bindEvents() {
           pre.textContent = info.notes.slice(0, 1200);
           body.appendChild(pre);
           const btn = document.createElement('button');
-          btn.className = 'glass-btn primary';
+          btn.type = 'button';
+          btn.className = 'btn primary';
           btn.textContent = info.asset ? `Download ${info.asset.name}` : 'Open Releases';
           btn.onclick = () => window.tveasy.openExternal(info.asset?.browser_download_url || info.htmlUrl);
           body.appendChild(btn);
@@ -970,31 +1205,22 @@ function bindEvents() {
       } else {
         toast(`${t('up_to_date')} (v${state.version})`);
       }
-    } catch (e) {
-      toast(e.message);
-    }
+    } catch (e) { toast(e.message); }
   };
 
-  // Main-process push listeners
-  window.tveasy.onDownloadsUpdated((list) => {
-    state.downloads = list;
-    renderDownloads();
-  });
+  window.tveasy.onDownloadsUpdated((list) => { state.downloads = list; renderDownloads(); });
   window.tveasy.onPortalBlockedCount((count) => {
     state.portalBlockedCount = count;
     if (!state.portalDetectedStream) $('portalStatus').textContent = `${t('blocked_ads')} ${count}`;
   });
-  window.tveasy.onPortalStreamDetected(async (stream) => {
+  window.tveasy.onPortalStreamDetected((stream) => {
     state.portalDetectedStream = stream;
     $('portalPlayNative').classList.remove('hidden');
     $('portalDownloadBtn').classList.remove('hidden');
-    $('portalStatus').textContent = 'Stream detected — ready to play or download';
+    $('portalStatus').textContent = 'Stream detected';
     if (state.portalAutoDownload) {
       state.portalAutoDownload = false;
-      const res = await window.tveasy.startDownload({ title: state.portalTitle, ...stream });
-      toast(`${t('dl_started')} ${res.fileName}`);
-      switchTab('downloads');
-      closePortal();
+      showDownloadOptions(stream);
     }
   });
 }
@@ -1008,6 +1234,7 @@ async function init() {
   state.customPlaylists = boot.customPlaylists;
   state.downloadsDir = boot.downloadsDir;
   state.downloads = boot.downloads;
+  state.downloadManagers = boot.downloadManagers || [];
   $('versionPill').textContent = `v${boot.version}`;
 
   bindEvents();

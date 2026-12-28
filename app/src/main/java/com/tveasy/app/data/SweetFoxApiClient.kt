@@ -18,7 +18,8 @@ data class SweetFoxItem(
     val year: String,
     val flag: String,
     val tmdbId: Int? = null,
-    val mediaType: String = "movie"
+    val mediaType: String = "movie",
+    val genreIds: List<Int> = emptyList()
 )
 
 data class SweetFoxSeason(
@@ -74,37 +75,76 @@ class SweetFoxApiClient(
     private val network: NetworkModule,
     private val prefs: PrefsManager
 ) {
-    suspend fun fetchTrending(): Result<List<SweetFoxItem>> = withContext(Dispatchers.IO) {
+    suspend fun fetchTrending(page: Int = 1): Result<List<SweetFoxItem>> = fetchCatalogPage("all", null, page)
+
+    suspend fun fetchCatalogPage(
+        mediaFilter: String = "all",
+        genreId: Int? = null,
+        page: Int = 1
+    ): Result<List<SweetFoxItem>> = withContext(Dispatchers.IO) {
         val base = prefs.sweetfoxUrl.trimEnd('/')
-        val trendingUrl = "$base/tmdb/trending/all/week?language=en-US"
-        try {
-            val request = Request.Builder()
-                .url(trendingUrl)
-                .header("User-Agent", prefs.customUserAgent)
-                .header("Referer", "$base/")
-                .header("Accept", "application/json")
-                .build()
-            network.okHttpClient().newCall(request).execute().use { resp ->
-                if (resp.isSuccessful) {
-                    val body = resp.body?.string().orEmpty()
-                    val items = parseTmdbResultsJson(body)
-                    if (items.isNotEmpty()) {
-                        return@withContext Result.success(items)
-                    }
+        val p = page.coerceAtLeast(1)
+
+        fun fetchList(endpoint: String): List<SweetFoxItem> {
+            return try {
+                val request = Request.Builder()
+                    .url("$base$endpoint")
+                    .header("User-Agent", prefs.customUserAgent)
+                    .header("Referer", "$base/")
+                    .header("Accept", "application/json")
+                    .build()
+                network.okHttpClient().newCall(request).execute().use { resp ->
+                    if (!resp.isSuccessful) return emptyList()
+                    parseTmdbResultsJson(resp.body?.string().orEmpty())
                 }
+            } catch (_: Throwable) {
+                emptyList()
             }
-        } catch (_: Throwable) {
-            // Fall through to catalog.js fallback
         }
-        fetchCatalog()
+
+        val combined = when (mediaFilter.lowercase(Locale.ROOT)) {
+            "movie" -> {
+                val g = if (genreId != null && genreId > 0) "&with_genres=$genreId" else ""
+                fetchList("/tmdb/discover/movie?language=en-US&sort_by=popularity.desc&page=$p$g")
+                    .map { it.copy(mediaType = "movie", type = "Movie") }
+            }
+            "tv" -> {
+                val tvGenre = genreId?.takeIf { it > 0 }?.let { mapGenreForTv(it) }
+                val g = if (tvGenre != null) "&with_genres=$tvGenre" else ""
+                fetchList("/tmdb/discover/tv?language=en-US&sort_by=popularity.desc&page=$p$g")
+                    .map { it.copy(mediaType = "tv", type = "Series") }
+            }
+            else -> {
+                val movies = if (genreId != null && genreId > 0) {
+                    fetchList("/tmdb/discover/movie?language=en-US&sort_by=popularity.desc&page=$p&with_genres=$genreId")
+                        .map { it.copy(mediaType = "movie", type = "Movie") }
+                } else {
+                    fetchList("/tmdb/trending/all/week?language=en-US&page=$p")
+                }
+                val tvGenre = genreId?.takeIf { it > 0 }?.let { mapGenreForTv(it) }
+                val g = if (tvGenre != null) "&with_genres=$tvGenre" else ""
+                val series = fetchList("/tmdb/discover/tv?language=en-US&sort_by=popularity.desc&page=$p$g")
+                    .map { it.copy(mediaType = "tv", type = "Series") }
+
+                interleaveAndDedupe(movies, series)
+            }
+        }
+
+        if (combined.isNotEmpty()) {
+            Result.success(combined)
+        } else if (p == 1) {
+            fetchCatalog()
+        } else {
+            Result.success(emptyList())
+        }
     }
 
-    suspend fun searchTitles(query: String): Result<List<SweetFoxItem>> = withContext(Dispatchers.IO) {
+    suspend fun searchTitles(query: String, page: Int = 1): Result<List<SweetFoxItem>> = withContext(Dispatchers.IO) {
         val trimmed = query.trim()
-        if (trimmed.isBlank()) return@withContext fetchTrending()
+        if (trimmed.isBlank()) return@withContext fetchCatalogPage("all", null, page)
         val base = prefs.sweetfoxUrl.trimEnd('/')
         val encoded = URLEncoder.encode(trimmed, "UTF-8")
-        val url = "$base/tmdb/search/multi?language=en-US&query=$encoded"
+        val url = "$base/tmdb/search/multi?language=en-US&query=$encoded&page=${page.coerceAtLeast(1)}"
         try {
             val request = Request.Builder()
                 .url(url)
@@ -195,6 +235,33 @@ class SweetFoxApiClient(
     companion object {
         private const val TMDB_BASE = "https://image.tmdb.org/t/p/w342/"
 
+        fun mapGenreForTv(movieGenreId: Int): Int {
+            return when (movieGenreId) {
+                28, 12 -> 10759 // Action & Adventure
+                878, 14 -> 10765 // Sci-Fi & Fantasy
+                53, 27 -> 9648 // Mystery / Thriller
+                10749 -> 18 // Drama
+                else -> movieGenreId
+            }
+        }
+
+        private fun interleaveAndDedupe(first: List<SweetFoxItem>, second: List<SweetFoxItem>): List<SweetFoxItem> {
+            val out = ArrayList<SweetFoxItem>(first.size + second.size)
+            val seen = HashSet<String>()
+            val max = maxOf(first.size, second.size)
+            for (i in 0 until max) {
+                if (i < first.size) {
+                    val item = first[i]
+                    if (seen.add("${item.mediaType}:${item.tmdbId ?: item.id}")) out.add(item)
+                }
+                if (i < second.size) {
+                    val item = second[i]
+                    if (seen.add("${item.mediaType}:${item.tmdbId ?: item.id}")) out.add(item)
+                }
+            }
+            return out
+        }
+
         fun parseTmdbResultsJson(rawJson: String): List<SweetFoxItem> {
             if (rawJson.isBlank()) return emptyList()
             val root = JSONObject(rawJson)
@@ -231,6 +298,12 @@ class SweetFoxApiClient(
 
                 val voteAvg = obj.optDouble("vote_average", 0.0)
                 val rating = if (voteAvg > 0.0) String.format(Locale.US, "%.1f", voteAvg) else ""
+                val genresArr = obj.optJSONArray("genre_ids")
+                val genreIds = if (genresArr != null) {
+                    List(genresArr.length()) { idx -> genresArr.optInt(idx, 0) }.filter { it > 0 }
+                } else {
+                    emptyList()
+                }
 
                 items.add(
                     SweetFoxItem(
@@ -242,7 +315,8 @@ class SweetFoxApiClient(
                         year = year,
                         flag = "",
                         tmdbId = tmdbId,
-                        mediaType = mediaType
+                        mediaType = mediaType,
+                        genreIds = genreIds
                     )
                 )
             }

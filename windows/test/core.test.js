@@ -45,12 +45,12 @@ test('ranks Top-25 channels and prioritizes Filbox mirrors for Turkey', () => {
   assert.equal(rankChannel('TR', 'trt1', 'TRT 1'), 1);
   assert.equal(rankChannel('IR_SAT', 'iraninternational', 'Iran International'), 1);
   const agg = aggregateChannels([
-    { tvgId: 'StarTV.tr', name: 'Star TV', groupTitle: 'General', url: 'https://dogus.daioncdn.net/startv/startv.m3u8', sourceName: 'daion' },
-    { tvgId: 'StarTV.tr', name: 'Star TV', groupTitle: 'General', url: 'https://example.com/filbox/startv.m3u8', sourceName: 'filbox' }
+    { tvgId: 'StarTV.tr', name: 'Star TV', groupTitle: 'General', url: 'https://dogus.daioncdn.net/startv/startv.m3u8?sid=old', sourceName: 'daion' },
+    { tvgId: 'StarTV.tr', name: 'Star TV', groupTitle: 'General', url: 'https://dygvideo.dygdigital.com/live/hls/startv4puhu?m3u8', sourceName: 'puhu' }
   ], 'TR');
   assert.equal(agg.length, 1);
   assert.equal(agg[0].servers.length, 2);
-  assert.ok(agg[0].servers[0].url.includes('filbox/'));
+  assert.ok(agg[0].servers[0].url.includes('dygvideo.dygdigital.com'));
 });
 
 test('AdBlockEngine, StreamSniffer, SweetFox embeds and Windows updater asset selection', () => {

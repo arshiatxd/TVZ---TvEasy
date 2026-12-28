@@ -56,6 +56,8 @@ object CountryCatalog {
             flagRes = R.drawable.ic_flag_tr,
             playlistUrls = listOf(
                 "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_turkey.m3u8",
+                "https://raw.githubusercontent.com/merihfiliz/m3u-tv-list/main/tr-tv.m3u",
+                "https://raw.githubusercontent.com/alpayaydemir-ui/tv-kanal-listesi/main/turkiye-ucretsiz.m3u",
                 "https://iptv-org.github.io/iptv/countries/tr.m3u",
                 "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/tr.m3u",
                 "https://iptv-org.github.io/iptv/languages/tur.m3u"

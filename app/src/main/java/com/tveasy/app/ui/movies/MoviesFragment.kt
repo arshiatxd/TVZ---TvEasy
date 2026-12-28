@@ -13,6 +13,8 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.widget.AppCompatButton
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
@@ -47,7 +49,13 @@ class MoviesFragment : Fragment() {
     private lateinit var bookmarkAdapter: BookmarkAdapter
 
     private var trendingItems: List<SweetFoxItem> = emptyList()
+    private var displayedItems: MutableList<SweetFoxItem> = mutableListOf()
     private var currentQuery: String = ""
+    private var activeMediaFilter: String = "all"
+    private var activeGenreId: Int? = null
+    private var currentPage: Int = 1
+    private var isLoadingPage: Boolean = false
+    private var hasMorePages: Boolean = true
     private var searchJob: Job? = null
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
@@ -88,14 +96,13 @@ class MoviesFragment : Fragment() {
                 binding.btnClearSweetfoxSearch.visibility = if (currentQuery.isNotEmpty()) View.VISIBLE else View.GONE
                 searchJob?.cancel()
                 if (currentQuery.isBlank()) {
-                    sweetFoxAdapter.submit(trendingItems)
-                    binding.moviesEmptyText.visibility = View.GONE
+                    loadCatalogPage(reset = true)
                     return
                 }
                 if (currentQuery.length >= 2) {
                     searchJob = viewLifecycleOwner.lifecycleScope.launch {
                         delay(400)
-                        executeLiveSearch(currentQuery, openWebOnEmpty = false)
+                        executeLiveSearch(currentQuery, openWebOnEmpty = false, reset = true)
                     }
                 } else {
                     applyLocalFallbackFilter()
@@ -119,6 +126,22 @@ class MoviesFragment : Fragment() {
         binding.sweetfoxGrid.layoutManager = sfLm
         binding.sweetfoxGrid.adapter = sweetFoxAdapter
         binding.sweetfoxGrid.itemAnimator = null
+        binding.sweetfoxGrid.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                if (dy <= 0 || isLoadingPage || !hasMorePages) return
+                val total = sfLm.itemCount
+                val lastVisible = sfLm.findLastVisibleItemPosition()
+                if (total > 0 && lastVisible >= total - 6) {
+                    if (currentQuery.isNotBlank()) {
+                        executeLiveSearch(currentQuery, openWebOnEmpty = false, reset = false)
+                    } else {
+                        loadCatalogPage(reset = false)
+                    }
+                }
+            }
+        })
+
+        renderFilterChips()
 
         bookmarkAdapter = BookmarkAdapter(
             onClick = { bm -> openPortal(bm.name, bm.url, wrapInIframe = false) },
@@ -131,7 +154,7 @@ class MoviesFragment : Fragment() {
         binding.bookmarksList.adapter = bookmarkAdapter
 
         loadBookmarks()
-        loadTrendingCatalog()
+        loadCatalogPage(reset = true)
     }
 
     override fun onDestroyView() {
@@ -303,41 +326,111 @@ class MoviesFragment : Fragment() {
         )
     }
 
-    private fun executeLiveSearch(query: String, openWebOnEmpty: Boolean) {
+    private fun renderFilterChips() {
+        val container = _binding?.moviesFilterChips ?: return
+        container.removeAllViews()
+        val ctx = requireContext()
+        val density = resources.displayMetrics.density
+        val marginEnd = (6 * density).toInt()
+        val padH = (12 * density).toInt()
+
+        fun addChip(label: String, selected: Boolean, onClick: () -> Unit) {
+            val btn = AppCompatButton(ctx).apply {
+                text = label
+                isAllCaps = false
+                textSize = 11.5f
+                isSelected = selected
+                setTextColor(ContextCompat.getColorStateList(ctx, R.color.focus_button_text))
+                setBackgroundResource(R.drawable.bg_focusable_chip)
+                setPadding(padH, 0, padH, 0)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    (32 * density).toInt()
+                ).apply { setMargins(0, 0, marginEnd, 0) }
+                setOnClickListener { onClick() }
+            }
+            container.addView(btn)
+        }
+
+        addChip(getString(R.string.media_all), activeMediaFilter == "all") {
+            activeMediaFilter = "all"; renderFilterChips(); loadCatalogPage(reset = true)
+        }
+        addChip(getString(R.string.media_movies), activeMediaFilter == "movie") {
+            activeMediaFilter = "movie"; renderFilterChips(); loadCatalogPage(reset = true)
+        }
+        addChip(getString(R.string.media_series), activeMediaFilter == "tv") {
+            activeMediaFilter = "tv"; renderFilterChips(); loadCatalogPage(reset = true)
+        }
+
+        val genres = listOf(
+            null to R.string.genre_all,
+            28 to R.string.genre_action,
+            35 to R.string.genre_comedy,
+            18 to R.string.genre_drama,
+            878 to R.string.genre_scifi,
+            53 to R.string.genre_thriller,
+            27 to R.string.genre_horror,
+            80 to R.string.genre_crime,
+            10749 to R.string.genre_romance,
+            16 to R.string.genre_animation,
+            99 to R.string.genre_documentary,
+            10751 to R.string.genre_family
+        )
+        genres.forEach { (id, labelRes) ->
+            addChip(getString(labelRes), activeGenreId == id) {
+                activeGenreId = id; renderFilterChips(); loadCatalogPage(reset = true)
+            }
+        }
+    }
+
+    private fun executeLiveSearch(query: String, openWebOnEmpty: Boolean, reset: Boolean = true) {
         if (query.isBlank()) {
-            sweetFoxAdapter.submit(trendingItems)
-            binding.moviesEmptyText.visibility = View.GONE
+            loadCatalogPage(reset = true)
             if (openWebOnEmpty) {
                 openPortal(getString(R.string.sweetfox_title), app.prefs.sweetfoxUrl, wrapInIframe = false)
             }
             return
         }
+        if (isLoadingPage && !reset) return
+        val nextPage = if (reset) 1 else currentPage + 1
+        isLoadingPage = true
 
         viewLifecycleOwner.lifecycleScope.launch {
             _binding?.moviesProgress?.visibility = View.VISIBLE
-            _binding?.moviesEmptyText?.visibility = View.GONE
-            val res = app.sweetFoxClient.searchTitles(query)
+            if (reset) _binding?.moviesEmptyText?.visibility = View.GONE
+            val res = app.sweetFoxClient.searchTitles(query, nextPage)
+            isLoadingPage = false
             if (_binding == null) return@launch
             binding.moviesProgress.visibility = View.INVISIBLE
 
             res.onSuccess { list ->
-                if (list.isNotEmpty()) {
-                    sweetFoxAdapter.submit(list)
-                    binding.moviesEmptyText.visibility = View.GONE
+                val filtered = list.filter { item ->
+                    val typeOk = activeMediaFilter == "all" || item.mediaType.equals(activeMediaFilter, true)
+                    val genreOk = activeGenreId == null || item.genreIds.isEmpty() ||
+                        item.genreIds.contains(activeGenreId) ||
+                        item.genreIds.contains(com.tveasy.app.data.SweetFoxApiClient.mapGenreForTv(activeGenreId!!))
+                    typeOk && genreOk
+                }
+                if (reset) {
+                    displayedItems = filtered.toMutableList()
+                    currentPage = 1
                 } else {
-                    sweetFoxAdapter.submit(emptyList())
-                    binding.moviesEmptyText.setText(R.string.sweetfox_no_local_results)
-                    binding.moviesEmptyText.visibility = View.VISIBLE
-                    if (openWebOnEmpty) {
-                        val base = app.prefs.sweetfoxUrl.trimEnd('/')
-                        openPortal("SweetFox: $query", "$base/search/${Uri.encode(query)}", wrapInIframe = false)
-                    }
+                    val seen = displayedItems.map { "${it.mediaType}:${it.tmdbId ?: it.id}" }.toHashSet()
+                    filtered.forEach { if (seen.add("${it.mediaType}:${it.tmdbId ?: it.id}")) displayedItems.add(it) }
+                    currentPage = nextPage
+                }
+                hasMorePages = list.isNotEmpty()
+                sweetFoxAdapter.submit(displayedItems.toList())
+                binding.moviesEmptyText.visibility = if (displayedItems.isEmpty()) View.VISIBLE else View.GONE
+                if (displayedItems.isEmpty() && reset && openWebOnEmpty) {
+                    val base = app.prefs.sweetfoxUrl.trimEnd('/')
+                    openPortal("Movies: $query", "$base/search/${Uri.encode(query)}", wrapInIframe = false)
                 }
             }.onFailure {
-                applyLocalFallbackFilter()
+                if (reset) applyLocalFallbackFilter()
                 if (openWebOnEmpty) {
                     val base = app.prefs.sweetfoxUrl.trimEnd('/')
-                    openPortal("SweetFox: $query", "$base/search/${Uri.encode(query)}", wrapInIframe = false)
+                    openPortal("Movies: $query", "$base/search/${Uri.encode(query)}", wrapInIframe = false)
                 }
             }
         }
@@ -365,21 +458,38 @@ class MoviesFragment : Fragment() {
             }
     }
 
-    private fun loadTrendingCatalog() {
+    private fun loadCatalogPage(reset: Boolean) {
+        if (isLoadingPage && !reset) return
+        val nextPage = if (reset) 1 else currentPage + 1
+        isLoadingPage = true
         viewLifecycleOwner.lifecycleScope.launch {
             _binding?.moviesProgress?.visibility = View.VISIBLE
-            val res = app.sweetFoxClient.fetchTrending()
+            val res = app.sweetFoxClient.fetchCatalogPage(activeMediaFilter, activeGenreId, nextPage)
+            isLoadingPage = false
             if (_binding == null) return@launch
             binding.moviesProgress.visibility = View.INVISIBLE
             res.onSuccess { list ->
-                trendingItems = list
+                if (reset) {
+                    displayedItems = list.toMutableList()
+                    currentPage = 1
+                } else {
+                    val seen = displayedItems.map { "${it.mediaType}:${it.tmdbId ?: it.id}" }.toHashSet()
+                    list.forEach { if (seen.add("${it.mediaType}:${it.tmdbId ?: it.id}")) displayedItems.add(it) }
+                    currentPage = nextPage
+                }
+                if (activeMediaFilter == "all" && activeGenreId == null && reset) {
+                    trendingItems = displayedItems.toList()
+                }
+                hasMorePages = list.isNotEmpty()
                 if (currentQuery.isBlank()) {
-                    sweetFoxAdapter.submit(list)
-                    binding.moviesEmptyText.visibility = View.GONE
+                    sweetFoxAdapter.submit(displayedItems.toList())
+                    binding.moviesEmptyText.visibility = if (displayedItems.isEmpty()) View.VISIBLE else View.GONE
                 }
             }
         }
     }
+
+    private fun loadTrendingCatalog() = loadCatalogPage(reset = true)
 
     private fun loadBookmarks() {
         val list = app.repository.getWebBookmarks("MOVIES")

@@ -12,7 +12,6 @@ contextBridge.exposeInMainWorld('tveasy', {
   toggleFavorite: (id) => ipcRenderer.invoke('channels:toggleFavorite', id),
   recordWatch: (id) => ipcRenderer.invoke('channels:recordWatch', id),
   saveWorkingServer: (channelId, serverIndex) => ipcRenderer.invoke('channels:saveWorkingServer', { channelId, serverIndex }),
-  setCountryEnabled: (code, enabled) => ipcRenderer.invoke('countries:setEnabled', { code, enabled }),
 
   addPlaylist: (name, url) => ipcRenderer.invoke('playlists:add', { name, url }),
   deletePlaylist: (id) => ipcRenderer.invoke('playlists:delete', id),
@@ -23,8 +22,8 @@ contextBridge.exposeInMainWorld('tveasy', {
   resetPortalBlocked: () => ipcRenderer.invoke('portal:resetBlocked'),
 
   fetchPpvEvents: () => ipcRenderer.invoke('ppv:fetch'),
-  fetchSweetFoxTrending: () => ipcRenderer.invoke('sweetfox:trending'),
-  searchSweetFox: (query) => ipcRenderer.invoke('sweetfox:search', query),
+  fetchSweetFoxCatalog: (params) => ipcRenderer.invoke('sweetfox:catalog', params),
+  searchSweetFox: (payload) => ipcRenderer.invoke('sweetfox:search', payload),
   fetchSweetFoxSeasons: (tmdbId) => ipcRenderer.invoke('sweetfox:seasons', tmdbId),
   buildSweetFoxServers: (payload) => ipcRenderer.invoke('sweetfox:servers', payload),
 
@@ -34,7 +33,11 @@ contextBridge.exposeInMainWorld('tveasy', {
   removeDownload: (id, deleteFile = true) => ipcRenderer.invoke('downloads:remove', { id, deleteFile }),
   showDownloadInFolder: (filePath) => ipcRenderer.invoke('downloads:showInFolder', filePath),
   openDownloadsDir: () => ipcRenderer.invoke('downloads:openDir'),
+  chooseDownloadsFolder: () => ipcRenderer.invoke('downloads:chooseFolder'),
+  detectDownloadManagers: () => ipcRenderer.invoke('downloads:detectManagers'),
+  sendToDownloadManager: (payload) => ipcRenderer.invoke('downloads:sendToManager', payload),
 
+  copyText: (text) => ipcRenderer.invoke('clipboard:write', text),
   openExternal: (url) => ipcRenderer.invoke('shell:openExternal', url),
   checkUpdate: () => ipcRenderer.invoke('update:check'),
 

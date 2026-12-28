@@ -189,6 +189,7 @@ function parseTmdbResultsJson(root) {
     const dateStr = String(obj.release_date || obj.first_air_date || '');
     const year = dateStr.length >= 4 && dateStr !== 'null' ? dateStr.slice(0, 4) : '';
     const voteAvg = Number(obj.vote_average || 0);
+    const genreIds = Array.isArray(obj.genre_ids) ? obj.genre_ids.map((n) => Number(n)).filter((n) => n > 0) : [];
     items.push({
       id: tmdbId,
       tmdbId,
@@ -197,7 +198,8 @@ function parseTmdbResultsJson(root) {
       rating: voteAvg > 0 ? voteAvg.toFixed(1) : '',
       type: mediaType === 'tv' ? 'Series' : 'Movie',
       year,
-      mediaType
+      mediaType,
+      genreIds
     });
   }
   return items;
@@ -263,6 +265,62 @@ function isNewerVersion(remoteTag, currentVersion) {
   return false;
 }
 
+function mapGenreForTv(movieGenreId) {
+  const id = Number(movieGenreId);
+  if (id === 28 || id === 12) return 10759;
+  if (id === 878 || id === 14) return 10765;
+  if (id === 53 || id === 27) return 9648;
+  if (id === 10749) return 18;
+  return id;
+}
+
+function interleaveAndDedupe(first, second) {
+  const out = [];
+  const seen = new Set();
+  const max = Math.max(first.length, second.length);
+  for (let i = 0; i < max; i++) {
+    for (const arr of [first, second]) {
+      if (i < arr.length) {
+        const item = arr[i];
+        const key = `${item.mediaType}:${item.tmdbId || item.id}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          out.push(item);
+        }
+      }
+    }
+  }
+  return out;
+}
+
+function matchesSportCategory(text, sportKey) {
+  const key = String(sportKey || 'ALL').toUpperCase();
+  if (key === 'ALL') return true;
+  const hay = String(text || '').toLowerCase();
+  switch (key) {
+    case 'FOOTBALL':
+      return (hay.includes('football') && !hay.includes('american football')) ||
+        hay.includes('soccer') || hay.includes('liga') || hay.includes('premier') ||
+        hay.includes('champions') || hay.includes('serie a') || hay.includes('bundesliga') ||
+        hay.includes('varzesh') || hay.includes('bein') || hay.includes('madrid') || hay.includes('fifa');
+    case 'BASKETBALL':
+      return hay.includes('basket') || hay.includes('nba') || hay.includes('euroleague');
+    case 'UFC':
+      return hay.includes('ufc') || hay.includes('mma') || hay.includes('fight') || hay.includes('box') || hay.includes('combat');
+    case 'WRESTLING':
+      return hay.includes('wrestl') || hay.includes('wwe') || hay.includes('aew');
+    case 'TENNIS':
+      return hay.includes('tennis') || hay.includes('atp') || hay.includes('wta');
+    case 'MOTORSPORT':
+      return hay.includes('f1') || hay.includes('formula') || hay.includes('moto') || hay.includes('nascar') || hay.includes('racing');
+    case 'OTHER':
+      return hay.includes('hockey') || hay.includes('nhl') || hay.includes('cricket') ||
+        hay.includes('american football') || hay.includes('nfl') || hay.includes('rugby') || hay.includes('baseball');
+    default:
+      return true;
+  }
+}
+
 module.exports = {
   AdBlockEngine,
   StreamSniffer,
@@ -272,5 +330,8 @@ module.exports = {
   parseTvSeasonsJson,
   parseCatalogJs,
   selectWindowsReleaseAsset,
-  isNewerVersion
+  isNewerVersion,
+  mapGenreForTv,
+  interleaveAndDedupe,
+  matchesSportCategory
 };

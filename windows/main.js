@@ -2,10 +2,12 @@
 
 const fs = require('fs');
 const path = require('path');
-const os = require('os');
+const { spawn } = require('child_process');
 const {
   app,
   BrowserWindow,
+  clipboard,
+  dialog,
   ipcMain,
   session,
   shell
@@ -26,11 +28,14 @@ const {
   parseTvSeasonsJson,
   parseCatalogJs,
   selectWindowsReleaseAsset,
-  isNewerVersion
+  isNewerVersion,
+  mapGenreForTv,
+  interleaveAndDedupe
 } = require('./src/portal');
 const { DownloadManagerService } = require('./src/downloader');
 
 const APP_VERSION = '0.6';
+const STARTER_VERSION = 7;
 const DEFAULT_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36';
 const DEFAULT_SWEETFOX = 'https://sweetfox.st/';
 const DEFAULT_PPV = 'https://ppv.st/';
@@ -47,17 +52,13 @@ let portalSessionConfigured = false;
 let defaultSessionConfigured = false;
 const activeExternalDownloads = new Map();
 
-function isWin11AcrylicSupported() {
-  if (process.platform !== 'win32') return false;
-  const parts = os.release().split('.').map((n) => parseInt(n, 10) || 0);
-  return parts[0] >= 10 && (parts[2] || 0) >= 22621;
-}
-
 function defaultStore() {
   return {
     settings: {
       language: 'fa',
       theme: 'dark',
+      fontScale: 1.0,
+      downloadsDir: '',
       autoFailover: true,
       failoverTimeoutSeconds: 12,
       dohEnabled: true,
@@ -66,6 +67,7 @@ function defaultStore() {
       userAgent: DEFAULT_UA,
       dismissedUpdateTag: ''
     },
+    starterVersion: 0,
     enabledCountries: PINNED_COUNTRIES.map((c) => c.code),
     channelsByCountry: {},
     lastSyncedAt: {},
@@ -135,13 +137,20 @@ function loadStarterEntriesByCountry() {
 function seedStarterIfNeeded() {
   const starters = loadStarterEntriesByCountry();
   const favSet = new Set(store.favorites || []);
+  const needUpgrade = (store.starterVersion || 0) < STARTER_VERSION;
+  const refreshCodes = new Set(['IR', 'IR_SAT', 'TR', 'SPORTS']);
   let changed = false;
+
   for (const [code, entries] of Object.entries(starters)) {
     const existing = store.channelsByCountry[code];
-    if (!Array.isArray(existing) || existing.length === 0) {
+    if (!Array.isArray(existing) || existing.length === 0 || (needUpgrade && refreshCodes.has(code))) {
       store.channelsByCountry[code] = aggregateChannels(entries, code, favSet, store.serverMemory, store.watchHistory);
       changed = true;
     }
+  }
+  if (needUpgrade) {
+    store.starterVersion = STARTER_VERSION;
+    changed = true;
   }
   if (changed) saveStore();
 }
@@ -218,6 +227,15 @@ async function fetchText(url, extraHeaders = {}, timeoutMs = 15000) {
   }
 }
 
+async function fetchJsonSafe(url, extraHeaders = {}) {
+  try {
+    const text = await fetchText(url, { Accept: 'application/json', ...extraHeaders }, 14000);
+    return JSON.parse(text);
+  } catch (_) {
+    return null;
+  }
+}
+
 async function syncCountry(code) {
   const upper = String(code || '').toUpperCase();
   const def = ALL_COUNTRIES.find((c) => c.code === upper);
@@ -262,6 +280,19 @@ function sendToRenderer(channel, payload) {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send(channel, payload);
   }
+}
+
+function detectDownloadManagers() {
+  const candidates = [
+    { id: 'idm', name: 'Internet Download Manager (IDM)', paths: ['C:\\Program Files (x86)\\Internet Download Manager\\IDMan.exe', 'C:\\Program Files\\Internet Download Manager\\IDMan.exe'] },
+    { id: 'fdm', name: 'Free Download Manager (FDM)', paths: [path.join(process.env.LOCALAPPDATA || '', 'Softdeluxe', 'Free Download Manager', 'fdm.exe'), 'C:\\Program Files\\Softdeluxe\\Free Download Manager\\fdm.exe'] }
+  ];
+  const found = [];
+  for (const c of candidates) {
+    const exe = c.paths.find((p) => p && fs.existsSync(p));
+    if (exe) found.push({ id: c.id, name: c.name, exePath: exe });
+  }
+  return found;
 }
 
 function configureSessions() {
@@ -399,16 +430,15 @@ function configureSessions() {
 }
 
 function createWindow() {
-  const acrylic = isWin11AcrylicSupported();
-  const winOptions = {
-    width: 1380,
-    height: 850,
+  mainWindow = new BrowserWindow({
+    width: 1360,
+    height: 820,
     minWidth: 960,
-    minHeight: 620,
+    minHeight: 600,
     frame: false,
     titleBarStyle: 'hidden',
     icon: path.join(__dirname, 'assets', 'icon.ico'),
-    backgroundColor: acrylic ? '#00000000' : '#0b1020',
+    backgroundColor: '#0d111a',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -416,12 +446,7 @@ function createWindow() {
       webviewTag: true,
       spellcheck: false
     }
-  };
-  if (acrylic) {
-    winOptions.backgroundMaterial = 'acrylic';
-  }
-
-  mainWindow = new BrowserWindow(winOptions);
+  });
   mainWindow.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   mainWindow.on('closed', () => {
     mainWindow = null;
@@ -434,22 +459,17 @@ function registerIpc() {
     if (action === 'minimize') mainWindow.minimize();
     if (action === 'maximize') mainWindow.isMaximized() ? mainWindow.unmaximize() : mainWindow.maximize();
     if (action === 'close') mainWindow.close();
-    if (action === 'alwaysOnTop') {
-      const next = !mainWindow.isAlwaysOnTop();
-      mainWindow.setAlwaysOnTop(next);
-      return next;
-    }
     if (action === 'miniPlayer') {
       const isMini = mainWindow.getBounds().width <= 540;
       if (isMini) {
         mainWindow.setAlwaysOnTop(false);
-        mainWindow.setMinimumSize(960, 620);
-        mainWindow.setSize(1380, 850);
+        mainWindow.setMinimumSize(960, 600);
+        mainWindow.setSize(1360, 820);
         mainWindow.center();
         return false;
       }
       mainWindow.setMinimumSize(380, 240);
-      mainWindow.setSize(480, 310);
+      mainWindow.setSize(480, 300);
       mainWindow.setAlwaysOnTop(true);
       return true;
     }
@@ -463,7 +483,8 @@ function registerIpc() {
     bookmarks: store.bookmarks || [],
     customPlaylists: store.customPlaylists || [],
     downloadsDir: downloader.downloadsDir,
-    downloads: downloader.list()
+    downloads: downloader.list(),
+    downloadManagers: detectDownloadManagers()
   }));
 
   ipcMain.handle('settings:update', (_e, patch) => {
@@ -481,12 +502,8 @@ function registerIpc() {
   ipcMain.handle('channels:toggleFavorite', (_e, channelId) => {
     const set = new Set(store.favorites || []);
     let nowFav = false;
-    if (set.has(channelId)) {
-      set.delete(channelId);
-    } else {
-      set.add(channelId);
-      nowFav = true;
-    }
+    if (set.has(channelId)) set.delete(channelId);
+    else { set.add(channelId); nowFav = true; }
     store.favorites = Array.from(set);
     saveStore();
     return nowFav;
@@ -500,14 +517,6 @@ function registerIpc() {
   ipcMain.handle('channels:saveWorkingServer', (_e, { channelId, serverIndex }) => {
     store.serverMemory[channelId] = serverIndex;
     saveStore();
-  });
-
-  ipcMain.handle('countries:setEnabled', (_e, { code, enabled }) => {
-    const set = new Set(store.enabledCountries || []);
-    if (enabled) set.add(code); else set.delete(code);
-    store.enabledCountries = Array.from(set);
-    saveStore();
-    return store.enabledCountries;
   });
 
   ipcMain.handle('playlists:add', async (_e, { name, url }) => {
@@ -573,23 +582,48 @@ function registerIpc() {
         if (events.length > 0) return events;
       } catch (_) {}
     }
-    throw new Error('Could not load PPV.ST events');
+    throw new Error('Could not load live matches');
   });
 
-  ipcMain.handle('sweetfox:trending', async () => {
+  ipcMain.handle('sweetfox:catalog', async (_e, { mediaFilter = 'all', genreId = null, page = 1 } = {}) => {
     const base = (store.settings.sweetfoxUrl || DEFAULT_SWEETFOX).replace(/\/+$/, '');
-    try {
-      const text = await fetchText(`${base}/tmdb/trending/all/week?language=en-US`, { Referer: `${base}/`, Accept: 'application/json' }, 14000);
-      const items = parseTmdbResultsJson(JSON.parse(text));
-      if (items.length > 0) return items;
-    } catch (_) {}
-    const js = await fetchText(`${base}/catalog.js`, { Referer: `${base}/` }, 14000);
+    const headers = { Referer: `${base}/` };
+    const p = Math.max(1, Number(page) || 1);
+    const gid = genreId ? Number(genreId) : null;
+    const filter = String(mediaFilter || 'all').toLowerCase();
+
+    if (filter === 'movie') {
+      const g = gid ? `&with_genres=${gid}` : '';
+      const json = await fetchJsonSafe(`${base}/tmdb/discover/movie?language=en-US&sort_by=popularity.desc&page=${p}${g}`, headers);
+      return parseTmdbResultsJson(json).map((x) => ({ ...x, mediaType: 'movie', type: 'Movie' }));
+    }
+    if (filter === 'tv') {
+      const g = gid ? `&with_genres=${mapGenreForTv(gid)}` : '';
+      const json = await fetchJsonSafe(`${base}/tmdb/discover/tv?language=en-US&sort_by=popularity.desc&page=${p}${g}`, headers);
+      return parseTmdbResultsJson(json).map((x) => ({ ...x, mediaType: 'tv', type: 'Series' }));
+    }
+
+    const [moviesJson, seriesJson] = await Promise.all([
+      gid
+        ? fetchJsonSafe(`${base}/tmdb/discover/movie?language=en-US&sort_by=popularity.desc&page=${p}&with_genres=${gid}`, headers)
+        : fetchJsonSafe(`${base}/tmdb/trending/all/week?language=en-US&page=${p}`, headers),
+      fetchJsonSafe(`${base}/tmdb/discover/tv?language=en-US&sort_by=popularity.desc&page=${p}${gid ? `&with_genres=${mapGenreForTv(gid)}` : ''}`, headers)
+    ]);
+
+    const movies = parseTmdbResultsJson(moviesJson).map((x) => gid ? { ...x, mediaType: 'movie', type: 'Movie' } : x);
+    const series = parseTmdbResultsJson(seriesJson).map((x) => ({ ...x, mediaType: 'tv', type: 'Series' }));
+    const combined = interleaveAndDedupe(movies, series);
+    if (combined.length > 0 || p > 1) return combined;
+
+    const js = await fetchText(`${base}/catalog.js`, headers, 14000);
     return parseCatalogJs(js);
   });
 
-  ipcMain.handle('sweetfox:search', async (_e, query) => {
+  ipcMain.handle('sweetfox:search', async (_e, payload) => {
+    const query = typeof payload === 'string' ? payload : String(payload?.query || '');
+    const page = Math.max(1, Number(typeof payload === 'object' ? payload?.page : 1) || 1);
     const base = (store.settings.sweetfoxUrl || DEFAULT_SWEETFOX).replace(/\/+$/, '');
-    const text = await fetchText(`${base}/tmdb/search/multi?language=en-US&query=${encodeURIComponent(query)}`, { Referer: `${base}/`, Accept: 'application/json' }, 14000);
+    const text = await fetchText(`${base}/tmdb/search/multi?language=en-US&query=${encodeURIComponent(query)}&page=${page}`, { Referer: `${base}/`, Accept: 'application/json' }, 14000);
     return parseTmdbResultsJson(JSON.parse(text));
   });
 
@@ -617,13 +651,42 @@ function registerIpc() {
     return downloader.list();
   });
   ipcMain.handle('downloads:showInFolder', (_e, filePath) => {
-    if (filePath && fs.existsSync(filePath)) {
-      shell.showItemInFolder(filePath);
-    } else {
-      shell.openPath(downloader.downloadsDir);
-    }
+    if (filePath && fs.existsSync(filePath)) shell.showItemInFolder(filePath);
+    else shell.openPath(downloader.downloadsDir);
   });
   ipcMain.handle('downloads:openDir', () => shell.openPath(downloader.downloadsDir));
+  ipcMain.handle('downloads:chooseFolder', async () => {
+    const result = await dialog.showOpenDialog(mainWindow, {
+      properties: ['openDirectory', 'createDirectory'],
+      defaultPath: downloader.downloadsDir
+    });
+    if (result.canceled || !result.filePaths.length) return downloader.downloadsDir;
+    const chosen = downloader.setDownloadsDir(result.filePaths[0]);
+    store.settings.downloadsDir = chosen;
+    saveStore();
+    return chosen;
+  });
+  ipcMain.handle('downloads:detectManagers', () => detectDownloadManagers());
+  ipcMain.handle('downloads:sendToManager', (_e, { managerId, url, title }) => {
+    const managers = detectDownloadManagers();
+    const mgr = managers.find((m) => m.id === managerId);
+    clipboard.writeText(String(url || ''));
+    if (mgr && mgr.id === 'idm') {
+      spawn(mgr.exePath, ['/d', url, '/p', downloader.downloadsDir], { detached: true, stdio: 'ignore' }).unref();
+      return { ok: true, used: mgr.name };
+    }
+    if (mgr && mgr.id === 'fdm') {
+      spawn(mgr.exePath, [url], { detached: true, stdio: 'ignore' }).unref();
+      return { ok: true, used: mgr.name };
+    }
+    if (/^https?:\/\//i.test(String(url || ''))) shell.openExternal(url);
+    return { ok: true, used: 'Browser' };
+  });
+
+  ipcMain.handle('clipboard:write', (_e, text) => {
+    clipboard.writeText(String(text || ''));
+    return true;
+  });
 
   ipcMain.handle('shell:openExternal', (_e, url) => {
     if (/^https?:\/\//i.test(String(url || ''))) shell.openExternal(url);
@@ -652,8 +715,11 @@ app.on('web-contents-created', (_event, contents) => {
 
 app.whenReady().then(() => {
   loadStore();
+  const initialDownloadsDir = store.settings.downloadsDir && fs.existsSync(store.settings.downloadsDir)
+    ? store.settings.downloadsDir
+    : path.join(app.getPath('downloads'), 'TvEasy');
   downloader = new DownloadManagerService({
-    downloadsDir: path.join(app.getPath('downloads'), 'TvEasy'),
+    downloadsDir: initialDownloadsDir,
     historyFile: path.join(app.getPath('userData'), 'downloads.json'),
     onUpdate: (items) => sendToRenderer('downloads:updated', items)
   });

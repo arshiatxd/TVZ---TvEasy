@@ -9,36 +9,41 @@
 <div dir="rtl">
 
 ### فارسی (Patch Notes)
-- **رفع کامل باگ هم‌پوشانی نوار ناوبری سه‌دکمه‌ای و نوار وضعیت در اندروید (`MainActivity`، `WebPortalActivity` و `PlayerActivity`):**
-  - فعال‌سازی `WindowCompat.setDecorFitsSystemWindows(window, false)` به همراه تنظیم دقیق `WindowInsetsCompat.Type.systemBars() or displayCutout()` تا در گوشی‌های دارای نوار ناوبری سه‌دکمه‌ای (یا اندروید ۱۵ Edge-to-Edge)، تب‌های پایین، هدر بالا و کنترل‌های پلیر هرگز زیر دکمه‌های سیستم یا بریدگی دوربین نروند.
-  - تنظیم خودکار رنگ آیکون‌های نوار وضعیت و ناوبری متناسب با حالت تیره و روشن (`Light / Dark`).
-- **افزودن قابلیت دانلود فیلم از وبسایت‌ها (اندروید گوشی، تلویزیون و ویندوز):**
-  - افزودن `MovieDownloadManager`: پشتیبانی از دانلود مستقیم لینک‌های `.mp4` / `.mkv` / `.webm` از طریق `DownloadManager` (ذخیره خودکار در `Downloads/TvEasy` در اندروید ۱۰+ و حافظه داخلی اختصاصی اپ در اندروید ۸ و ۹ بدون نیاز به مجوز اضافه).
-  - افزودن **دانلودر استریم HLS (`.m3u8`) با رمزگشایی AES-128**، نوار پیشرفت شیشه‌ای، دکمه لغو و پیشنهاد پخش آفلاین بلافاصله پس از اتمام دانلود.
-  - دکمه **دانلود ویدیو** در نوار بالای `WebPortalActivity`، رهگیری خودکار دانلودهای وبسایت (`setDownloadListener`)، منوی نگه‌داشتن روی پوستر فیلم‌های SweetFox (**پخش آنلاین** / **دانلود از وبسایت**) و بخش **فیلم‌های دانلودشده** در هدر صفحه فیلم‌ها (پخش آفلاین و حذف).
-- **انتشار نسخه جدید ویندوز (`TvEasy-Windows-v0.6-Portable.exe`) با طراحی Liquid Glass:**
-  - رابط شیشه‌ای **Liquid Glass** (شفافیت Acrylic در ویندوز ۱۱، هاله‌های نوری ملایم پس‌زمینه، `backdrop-filter: blur(28px) saturate(190%)`) با دو تم **Dark Glass** و **Light Glass** و پشتیبانی کامل از فارسی راست‌به‌چپ (`RTL`) و انگلیسی (`LTR`).
-  - شامل تمام بخش‌های **تلویزیون زنده** (`hls.js` + ۵/۱۵ سرور و سوییچ خودکار)، **ورزش و `PPV.ST`**، **فیلم و سریال `SweetFox`** (جستجو، انتخاب فصل و قسمت، ۱۱ سرور)، **مرورگر داخلی با مسدودکننده تبلیغات و تشخیص استریم**، **مدیریت دانلود (لینک مستقیم و HLS با تبدیل بی‌افت `ffmpeg` به `.mp4`)**، حالت **Mini-Player** و بررسی آپدیت ویندوز از گیتهاب.
-- **اصلاح راست‌به‌چپ شدن پچ‌نوت‌های فارسی** با استفاده از `<div dir="rtl">` در مستندات و Release Notes.
-- **ارتقای نسخه به `v0.6`** (`versionCode = 7`, `versionName = "0.6"`) با حفظ کلید امضای ثابت و نادیده‌گرفتن فایل `.exe` در آپدیتر اندروید.
+- **بازطراحی کامل نسخه ویندوز (مات و ۳ستونه مشابه تلویزیون + نسخه نصبی `Setup`):**
+  - حذف کامل نام و افکت‌های شیشه‌ای/نئونی/براق و جایگزینی با رابط **مات، فشرده و تمیز** با گوشه‌های متعادل (`4px–8px`) و انیمیشن‌های روان.
+  - طراحی **۳ستونه مشابه اندروید تیوی** در بخش تلویزیون زنده (نوار آیکون باریک ۵۴ پیکسلی، لیست عمودی کشورها با **پرچم دایره‌ای تمام ۲۸ کشور**، لیست کانال‌ها و پلیر سینمایی).
+  - لوگوی **شفاف و بدون پس‌زمینه** روی هدر، حذف حباب دور آیکون‌های هدر و تبدیل دکمه `FA/EN` به **دراپ‌داون پرچم‌دار زبان**.
+  - بازطراحی کامل **کنترل ویدیو** با آیکون‌های یکدست SVG و منوی بازشونده سرور/کیفیت، سوئیچ‌های هماهنگ با تم و انتقال پیام کوچک سوییچ سرور به **بالا-وسط صفحه** (در همه پلتفرم‌ها).
+  - عرضه هر دو نسخه **پرتابل (`TvEasy-Windows-v0.6-Portable.exe`)** و **نصبی (`TvEasy-Windows-v0.6-Setup.exe`)** برای ویندوز ۶۴بیتی.
+- **فیلتر فیلم و سریال، فیلتر ورزش و اسکرول بی‌نهایت (همه پلتفرم‌ها):**
+  - حذف عنوان «PPV» از تب ورزش (تغییر نام به **«ورزش»**) و تغییر دکمه‌های باز کردن سایت به **«باز کردن در مرورگر»** در همه پلتفرم‌ها.
+  - افزودن **فیلتر رشته ورزشی** (**فوتبال، بسکتبال، UFC و مبارزه، کشتی کج، تنیس، موتوراسپورت، هاکی و سایر**).
+  - افزودن **فیلتر نوع (همه / فیلم / سریال)** و **فیلتر ژانر** (**اکشن، کمدی، درام، علمی‌تخیلی، هیجان‌انگیز، ترسناک، جنایی، عاشقانه، انیمیشن، مستند، خانوادگی**)، افزودن سریال‌های بیشتر به لیست اولیه، **اسکرول بی‌نهایت** و **نمایش نام فیلم/سریال با Hover** در ویندوز.
+- **دانلود فیلم، دانلود منیجر خارجی، تغییر پوشه دانلود و اندازه فونت:**
+  - دانلود مستقیم (`.mp4`/`.mkv`/`.webm`) و **HLS (`.m3u8`) با رمزگشایی AES-128**، پخش آفلاین، انتخاب **دانلود منیجر خارجی (`IDM` / `FDM` در ویندوز و `ADM` / `1DM` در اندروید)** و کپی لینک دانلود.
+  - امکان **تغییر پوشه دانلودها** از داخل برنامه و تنظیم **اندازه فونت** (`کوچک / متوسط / بزرگ / خیلی بزرگ`) در هر دو نسخه اندروید و ویندوز.
+- **رفع هم‌پوشانی نوار ناوبری سه‌دکمه‌ای و نوار وضعیت در اندروید (`MainActivity`، `WebPortalActivity` و `PlayerActivity`).**
+- **به‌روزرسانی سرورهای `Star TV` (`starterVersion = 7`):** حذف لینک خراب Filbox (403) و افزودن ۳ آدرس زنده با `Referer: https://www.startv.com.tr/` و ۲ منبع جدید ترکیه. *(یادداشت: در زمان پخش برخی برنامه‌ها/مسابقات دارای حق پخش، خود سرور رسمی Doğuş پیام محدودیت منطقه‌ای نمایش می‌دهد.)*
 
 </div>
 
 <div dir="ltr">
 
 ### English (Patch Notes)
-- **Fixed Android 3-Button Navigation Bar & Status Bar Overlap (`MainActivity`, `WebPortalActivity`, `PlayerActivity`):**
-  - Enabled `WindowCompat.setDecorFitsSystemWindows(window, false)` with proper `WindowInsetsCompat.Type.systemBars() or displayCutout()` safe padding so bottom nav tabs, web portal toolbar, and player HUD controls never overlap system buttons or display cutouts on Android 15 or 3-button nav phones.
-  - Dynamically matches status/navigation bar icon contrast to Dark and Light themes.
-- **Added Movie Downloads from Websites (Android & Windows):**
-  - Added `MovieDownloadManager` supporting direct `.mp4`/`.mkv`/`.webm` downloads via Android `DownloadManager` (`MediaStore`/public `Downloads/TvEasy` on API 29+, app-scoped `Downloads/TvEasy` on API 26–28 with no storage permission prompt).
-  - Added native **HLS `.m3u8` stream downloader** with **AES-128** decryption, frosted-glass progress dialog, instant cancel, and **Play Offline** action.
-  - Added `btnDownloadStream` and `setDownloadListener` in `WebPortalActivity`, long-press Watch / Download actions on SweetFox cards, and an offline **Downloads** manager button inside `MoviesFragment`.
-- **New Windows Desktop App (`TvEasy-Windows-v0.6-Portable.exe`) with Liquid Glass UI:**
-  - Frameless **Liquid Glass** desktop UI (Windows 11 Acrylic + animated aurora backdrop + `backdrop-filter: blur(28px) saturate(190%)`) with **Dark Glass** and **Light Glass** themes and full Persian RTL / English LTR switching.
-  - Includes **Live TV** (`hls.js` + auto-failover), **Sports & `PPV.ST`**, **Movies (`SweetFox`)** with search, season/episode picker & 11 embed servers, ad-blocking WebView portal with stream sniffing, **Download Manager** (direct + HLS with lossless `ffmpeg` MP4 remux), Mini-Player, and GitHub update checks.
-- **Fixed Persian RTL Rendering** in patch notes and Persian documentation using `<div dir="rtl">`.
-- **Bumped to `v0.6`** (`versionCode = 7`, `versionName = "0.6"`) with the same Android signing key and unit tests verifying Android's updater ignores `.exe` assets.
+- **Redesigned Windows Desktop App (Matte TV-Style 3-Column UI + NSIS Installer):**
+  - Removed all neon/shiny/glass branding and styling in favor of a **compact, matte, tight-cornered (`4px–8px`)** desktop UI with smooth animations.
+  - **TV-style 3-column Live TV layout** (slim 54px icon rail, vertical country selector with **crisp circular vector flags for all 28+ countries**, channel list, and cinema player).
+  - Bare transparent header logo, borderless ghost header icons, **flag-based language dropdown**, redesigned SVG video player controls with custom Server/Quality popovers, custom toggle switches, and compact **top-center server-switching pill** across all platforms.
+  - Ships BOTH **`TvEasy-Windows-v0.6-Portable.exe`** and **`TvEasy-Windows-v0.6-Setup.exe`** (NSIS installer).
+- **Movies/Series & Sports Filters + Infinite Scroll (All Platforms):**
+  - Removed `PPV` branding from nav/tab labels (**Sports**), replaced site buttons with **Open in Browser** across Android TV, Android Phone, and Windows.
+  - Added **Sport Category Filters** (Football, Basketball, UFC & Combat, Wrestling, Tennis, Motorsport, Hockey & Other).
+  - Added **Type (`All / Movies / Series`)** and **Genre filters** (Action, Comedy, Drama, Sci-Fi, Thriller, Horror, Crime, Romance, Animation, Documentary, Family), interleaved popular TV series discovery, **infinite scroll**, and **hover title overlays** on Windows posters.
+- **Movie Downloads, External Download Managers, Custom Folder & Font Size:**
+  - Direct `.mp4`/`.mkv`/`.webm` + native **HLS `.m3u8` (AES-128)** downloader, offline playback, **IDM / FDM** (Windows) & **ADM / 1DM** (Android) handoff, and Copy Link.
+  - Added **Change Download Folder** (SAF on Android, folder dialog on Windows) and **Font Size** selector (`Small / Medium / Large / Extra Large`) on all platforms.
+- **Fixed Android 3-Button Navigation Bar & Status Bar Overlap (`MainActivity`, `WebPortalActivity`, `PlayerActivity`).**
+- **Refreshed `Star TV` Mirrors (`starterVersion = 7`):** Replaced dead HTTP 403 Filbox link with 3 live `startv.com.tr`-referred streams and 2 active Turkish M3U repositories. *(Note: During copyrighted broadcasts, Doğuş's official CDN still displays its own regional licensing slate.)*
 
 </div>
 

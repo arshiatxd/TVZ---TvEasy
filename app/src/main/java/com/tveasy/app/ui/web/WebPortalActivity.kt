@@ -3,6 +3,9 @@ package com.tveasy.app.ui.web
 import android.annotation.SuppressLint
 import android.app.Dialog
 import android.app.PictureInPictureParams
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
@@ -324,6 +327,41 @@ class WebPortalActivity : BaseActivity() {
     }
 
     private fun startDownloadForStream(stream: SniffedStream) {
+        val options = arrayOf(
+            getString(R.string.download_via_builtin),
+            getString(R.string.download_via_manager),
+            getString(R.string.download_copy_link)
+        )
+        AlertDialog.Builder(this, R.style.ThemeOverlay_TvEasy_GlassDialog)
+            .setTitle(R.string.btn_download_video)
+            .setItems(options) { dialog, which ->
+                dialog.dismiss()
+                when (which) {
+                    0 -> startBuiltInDownload(stream)
+                    1 -> openInExternalDownloadManager(stream)
+                    2 -> {
+                        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        cm.setPrimaryClip(ClipData.newPlainText(portalTitle, stream.url))
+                        Toast.makeText(this, R.string.link_copied, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun openInExternalDownloadManager(stream: SniffedStream) {
+        try {
+            val viewIntent = Intent(Intent.ACTION_VIEW, Uri.parse(stream.url)).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(Intent.createChooser(viewIntent, getString(R.string.download_via_manager)))
+        } catch (_: Exception) {
+            Toast.makeText(this, R.string.web_no_browser, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun startBuiltInDownload(stream: SniffedStream) {
         val referer = stream.referer ?: customReferer ?: initialUrl
         val ua = stream.userAgent ?: app.prefs.customUserAgent
         if (StreamSniffer.isHlsUrl(stream.url)) {
