@@ -110,6 +110,9 @@ class MoviesFragment : Fragment() {
         binding.sweetfoxGrid.layoutManager = GridLayoutManager(requireContext(), cols)
         binding.sweetfoxGrid.adapter = sweetFoxAdapter
         binding.sweetfoxGrid.itemAnimator = null
+        if (DeviceUtils.isLowRamModeActive(requireContext(), app.prefs)) {
+            binding.sweetfoxGrid.setItemViewCacheSize(2)
+        }
 
         bookmarkAdapter = BookmarkAdapter(
             onClick = { bm -> openPortal(bm.name, bm.url, wrapInIframe = false) },

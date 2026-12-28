@@ -11,6 +11,10 @@
 -dontwarn androidx.media3.**
 -dontwarn org.jellyfin.media3.**
 
+# LibVLC native JNI callbacks
+-keep class org.videolan.libvlc.** { *; }
+-dontwarn org.videolan.libvlc.**
+
 # OkHttp & DoH
 -dontwarn okhttp3.**
 -dontwarn okio.**

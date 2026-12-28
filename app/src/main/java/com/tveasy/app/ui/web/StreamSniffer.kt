@@ -26,6 +26,11 @@ object StreamSniffer {
         "playlist.m3u8"
     )
 
+    private val EMBED_CDN_HINTS = listOf(
+        "/hls", "/stream", "/video", "/media", "/vod", "/cdn",
+        "vsembed", "vidora", "vidrift", "vidcine", "vidqueen", "streamer.st"
+    )
+
     fun isStreamUrl(url: String): Boolean {
         if (url.isBlank()) return false
         val lower = url.lowercase(Locale.ROOT)
@@ -38,6 +43,11 @@ object StreamSniffer {
         // Ignore tiny tracking/preview videos commonly used by ad networks
         if (lower.contains("favicon") || lower.contains("sprite") || lower.contains("thumb") || lower.contains("analytics")) {
             return false
+        }
+
+        // Common obfuscated HLS master playlist served as master.txt on video embed CDNs
+        if (pathOnly.endsWith("/master.txt") && EMBED_CDN_HINTS.any { lower.contains(it) }) {
+            return true
         }
 
         // Direct playlist/manifest/video match

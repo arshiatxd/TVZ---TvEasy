@@ -16,6 +16,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.ConsoleMessage
+import android.webkit.JavascriptInterface
 import android.webkit.RenderProcessGoneDetail
 import androidx.appcompat.app.AlertDialog
 import android.webkit.CookieManager
@@ -68,8 +69,22 @@ class WebPortalActivity : BaseActivity() {
     private var rendererGone = false
     private var help: AlertDialog? = null
     private var pageGeneration = 0
+    private var autoHandedOffGeneration = -1
     private var pageFailed = false
+    private var activeUserAgent: String = ""
+    private val streamBridge = TvEasyStreamBridge()
     private val engineVersion by lazy { WebView.getCurrentWebViewPackage()?.versionName ?: "—" }
+
+    private inner class TvEasyStreamBridge {
+        @JavascriptInterface
+        fun onStreamUrl(url: String?, pageReferer: String?) {
+            val candidate = url?.trim().orEmpty()
+            if (candidate.isBlank() || candidate.startsWith("blob:", ignoreCase = true)) return
+            if (!StreamSniffer.isStreamUrl(candidate)) return
+            val ref = pageReferer?.trim()?.takeIf { it.startsWith("http", ignoreCase = true) }
+            onStreamDetected(candidate, null, activeUserAgent.ifBlank { app.prefs.customUserAgent }, ref)
+        }
+    }
     private val checkBlank = Runnable {
         if (!tv || rendererGone || pageFailed || isFinishing || isDestroyed) return@Runnable
         val generation = pageGeneration
@@ -124,6 +139,7 @@ class WebPortalActivity : BaseActivity() {
         setContentView(binding.root)
 
         app = application as TvEasyApp
+        app.releaseUiMemoryForPlayback()
         initialUrl = intent.getStringExtra(EXTRA_URL).orEmpty().ifBlank { app.prefs.sweetfoxUrl }
         customReferer = intent.getStringExtra(EXTRA_REFERER)?.takeIf { it.isNotBlank() }
         wrapInIframe = intent.getBooleanExtra(EXTRA_WRAP_IN_IFRAME, false)
@@ -172,6 +188,7 @@ class WebPortalActivity : BaseActivity() {
         detectedStream = null
         binding.btnPlayDetectedStream.visibility = View.GONE
         binding.btnExternalStream.visibility = View.GONE
+        binding.nativeHandoffBanner.visibility = View.GONE
         if (!AdBlockEngine.isAllowedNavigation(url, null)) {
             binding.webErrorBox.visibility = View.VISIBLE
             cursorModeEnabled = false
@@ -244,6 +261,7 @@ class WebPortalActivity : BaseActivity() {
             detectedStream = null
             binding.btnPlayDetectedStream.visibility = View.GONE
             binding.btnExternalStream.visibility = View.GONE
+            binding.nativeHandoffBanner.visibility = View.GONE
             val nextUrl = portalUrls[currentUrlIndex]
             val nextLabel = portalLabels.getOrNull(currentUrlIndex).orEmpty().ifBlank { "Server ${currentUrlIndex + 1}" }
             binding.webTitle.text = "$portalTitle • $nextLabel"
@@ -258,30 +276,18 @@ class WebPortalActivity : BaseActivity() {
         binding.btnOpenExternal.setOnClickListener { openExternalBrowser() }
         binding.btnWebClose.setOnClickListener { finish() }
 
-        binding.btnPlayDetectedStream.setOnClickListener {
-            val stream = detectedStream ?: return@setOnClickListener
-            startActivity(
-                Intent(this, PlayerActivity::class.java).apply {
-                    putExtra(PlayerActivity.EXTRA_DIRECT_URL, stream.url)
-                    putExtra(PlayerActivity.EXTRA_DIRECT_TITLE, portalTitle)
-                    putExtra(PlayerActivity.EXTRA_REFERER, stream.referer ?: customReferer ?: initialUrl)
-                    putExtra(PlayerActivity.EXTRA_USER_AGENT, stream.userAgent)
-                    putExtra(PlayerActivity.EXTRA_COOKIE, stream.cookie)
-                }
-            )
+        binding.btnPlayDetectedStream.setOnClickListener { launchDetectedStreamInNativePlayer() }
+        binding.btnBannerPlayNative.setOnClickListener { launchDetectedStreamInNativePlayer() }
+        binding.btnBannerExternal.setOnClickListener { openDetectedStreamExternally() }
+        binding.btnBannerDismiss.setOnClickListener {
+            binding.nativeHandoffBanner.visibility = View.GONE
+            if (tv) {
+                cursorModeEnabled = true
+                updateCursorVisibility()
+            }
         }
 
-        binding.btnExternalStream.setOnClickListener {
-            val stream = detectedStream ?: return@setOnClickListener
-            ExternalPlayerLauncher.open(
-                context = this,
-                url = stream.url,
-                title = portalTitle,
-                userAgent = stream.userAgent ?: app.prefs.customUserAgent,
-                referer = stream.referer ?: customReferer ?: initialUrl,
-                cookie = stream.cookie
-            )
-        }
+        binding.btnExternalStream.setOnClickListener { openDetectedStreamExternally() }
 
         binding.btnWebErrorRetry.setOnClickListener {
             binding.webErrorBox.visibility = View.GONE
@@ -328,8 +334,47 @@ class WebPortalActivity : BaseActivity() {
         binding.btnToggleCursor.alpha = if (cursorModeEnabled) 1f else 0.45f
     }
 
-    private fun onStreamDetected(reqUrl: String, request: WebResourceRequest?, uaFallback: String) {
-        val referer = request?.requestHeaders?.get("Referer")
+    private fun launchDetectedStreamInNativePlayer() {
+        val stream = detectedStream ?: return
+        if (!rendererGone) {
+            try {
+                binding.webView.evaluateJavascript(PAUSE_ALL_VIDEOS_JS, null)
+                binding.webView.onPause()
+            } catch (_: Exception) {
+                // Safe pause before handoff
+            }
+        }
+        startActivity(
+            Intent(this, PlayerActivity::class.java).apply {
+                putExtra(PlayerActivity.EXTRA_DIRECT_URL, stream.url)
+                putExtra(PlayerActivity.EXTRA_DIRECT_TITLE, portalTitle)
+                putExtra(PlayerActivity.EXTRA_REFERER, stream.referer ?: customReferer ?: initialUrl)
+                putExtra(PlayerActivity.EXTRA_USER_AGENT, stream.userAgent)
+                putExtra(PlayerActivity.EXTRA_COOKIE, stream.cookie)
+            }
+        )
+    }
+
+    private fun openDetectedStreamExternally() {
+        val stream = detectedStream ?: return
+        ExternalPlayerLauncher.open(
+            context = this,
+            url = stream.url,
+            title = portalTitle,
+            userAgent = stream.userAgent ?: app.prefs.customUserAgent,
+            referer = stream.referer ?: customReferer ?: initialUrl,
+            cookie = stream.cookie
+        )
+    }
+
+    private fun onStreamDetected(
+        reqUrl: String,
+        request: WebResourceRequest?,
+        uaFallback: String,
+        explicitReferer: String? = null
+    ) {
+        val referer = explicitReferer
+            ?: request?.requestHeaders?.get("Referer")
             ?: request?.requestHeaders?.get("referer")
             ?: customReferer
             ?: initialUrl
@@ -343,10 +388,26 @@ class WebPortalActivity : BaseActivity() {
         val stream = SniffedStream(reqUrl, referer, ua, cookie)
         if (detectedStream?.url != stream.url) {
             detectedStream = stream
+            val shouldAutoHandoff = tv &&
+                app.prefs.autoNativeMoviePlayer &&
+                autoHandedOffGeneration != pageGeneration &&
+                !isFinishing && !isDestroyed
+            if (shouldAutoHandoff) {
+                autoHandedOffGeneration = pageGeneration
+            }
             runOnUiThread {
                 binding.btnPlayDetectedStream.visibility = View.VISIBLE
                 binding.btnExternalStream.visibility = View.VISIBLE
+                binding.nativeHandoffBanner.visibility = View.VISIBLE
                 binding.webStatus.text = getString(R.string.stream_detected)
+                if (shouldAutoHandoff) {
+                    Toast.makeText(this, R.string.handoff_to_native_toast, Toast.LENGTH_SHORT).show()
+                    launchDetectedStreamInNativePlayer()
+                } else if (tv) {
+                    cursorModeEnabled = false
+                    updateCursorVisibility()
+                    binding.btnBannerPlayNative.requestFocus()
+                }
             }
         }
     }
@@ -515,12 +576,24 @@ class WebPortalActivity : BaseActivity() {
         settings.useWideViewPort = true
         settings.builtInZoomControls = true
         settings.displayZoomControls = false
+        val lowRam = DeviceUtils.isLowRamModeActive(this, app.prefs)
+        if (tv || lowRam) {
+            webView.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+            settings.setNeedInitialFocus(false)
+        }
         settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
         settings.cacheMode = WebSettings.LOAD_DEFAULT
         if (!tv || app.prefs.customUserAgent != PrefsManager.DEFAULT_USER_AGENT) {
             settings.userAgentString = app.prefs.customUserAgent
         }
         val pageAgent = settings.userAgentString
+        activeUserAgent = pageAgent
+
+        try {
+            webView.addJavascriptInterface(streamBridge, "TvEasyBridge")
+        } catch (_: Exception) {
+            // Ignore duplicate registration
+        }
 
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
@@ -600,6 +673,7 @@ class WebPortalActivity : BaseActivity() {
                 super.onPageFinished(view, url)
                 binding.webProgress.visibility = View.GONE
                 if (!tv) view?.evaluateJavascript(ANTI_POPUP_AND_POLYFILL_JS, null)
+                view?.evaluateJavascript(buildLegacyOptimizerAndSnifferJs(tv || DeviceUtils.isLowRamModeActive(this@WebPortalActivity, app.prefs)), null)
                 view?.title?.takeIf { it.isNotBlank() && portalUrls.size <= 1 && !wrapInIframe }?.let {
                     binding.webTitle.text = it
                 }
@@ -805,6 +879,11 @@ class WebPortalActivity : BaseActivity() {
     override fun onResume() {
         super.onResume()
         if (!rendererGone) binding.webView.onResume()
+        if (tv && detectedStream != null && binding.nativeHandoffBanner.visibility == View.VISIBLE) {
+            cursorModeEnabled = false
+            updateCursorVisibility()
+            binding.btnBannerPlayNative.post { binding.btnBannerPlayNative.requestFocus() }
+        }
     }
 
     override fun onDestroy() {
@@ -836,6 +915,80 @@ class WebPortalActivity : BaseActivity() {
         const val EXTRA_ALT_URLS = "portal_alt_urls"
         const val EXTRA_ALT_LABELS = "portal_alt_labels"
         const val EXTRA_WRAP_IN_IFRAME = "wrap_in_iframe"
+
+        private const val PAUSE_ALL_VIDEOS_JS =
+            "(function(){try{var v=document.getElementsByTagName('video');for(var i=0;i<v.length;i++){try{v[i].pause();}catch(e){}}}catch(e){}})();"
+
+        private fun buildLegacyOptimizerAndSnifferJs(disableHeavyCss: Boolean): String {
+            val cssFlag = if (disableHeavyCss) "true" else "false"
+            return """
+                (function(){
+                  if(window.__tvEasySnifferInstalled){return;}
+                  window.__tvEasySnifferInstalled=true;
+                  if($cssFlag){
+                    try{
+                      if(!document.getElementById('tveasy-perf')){
+                        var st=document.createElement('style');
+                        st.id='tveasy-perf';
+                        st.type='text/css';
+                        st.appendChild(document.createTextNode('*{animation-duration:0s!important;animation-delay:0s!important;transition-duration:0s!important;transition-delay:0s!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}'));
+                        (document.head||document.documentElement).appendChild(st);
+                      }
+                    }catch(e){}
+                  }
+                  var reported=false;
+                  function report(u){
+                    if(!u||typeof u!=='string'){return;}
+                    if(u.indexOf('blob:')===0||u.indexOf('http')!==0){return;}
+                    var l=u.toLowerCase();
+                    if(l.indexOf('.m3u8')===-1&&l.indexOf('.mpd')===-1&&l.indexOf('.mp4')===-1&&l.indexOf('/hls/')===-1&&l.indexOf('/master.txt')===-1){return;}
+                    if(reported){return;}
+                    reported=true;
+                    try{
+                      if(window.TvEasyBridge&&window.TvEasyBridge.onStreamUrl){
+                        window.TvEasyBridge.onStreamUrl(u,window.location.href||'');
+                      }
+                    }catch(e){}
+                  }
+                  try{
+                    if(window.XMLHttpRequest&&window.XMLHttpRequest.prototype&&window.XMLHttpRequest.prototype.open){
+                      var origOpen=window.XMLHttpRequest.prototype.open;
+                      window.XMLHttpRequest.prototype.open=function(method,url){
+                        try{report(String(url));}catch(e){}
+                        return origOpen.apply(this,arguments);
+                      };
+                    }
+                  }catch(e){}
+                  try{
+                    if(typeof window.fetch==='function'){
+                      var origFetch=window.fetch;
+                      window.fetch=function(input){
+                        try{
+                          var fUrl=(typeof input==='string')?input:(input&&input.url?input.url:'');
+                          report(String(fUrl));
+                        }catch(e){}
+                        return origFetch.apply(this,arguments);
+                      };
+                    }
+                  }catch(e){}
+                  var ticks=0;
+                  var timer=window.setInterval(function(){
+                    ticks++;
+                    if(reported||ticks>40){window.clearInterval(timer);return;}
+                    try{
+                      var vids=document.getElementsByTagName('video');
+                      for(var i=0;i<vids.length;i++){
+                        report(vids[i].currentSrc||vids[i].src||'');
+                      }
+                      var srcs=document.getElementsByTagName('source');
+                      for(var j=0;j<srcs.length;j++){
+                        report(srcs[j].src||'');
+                      }
+                    }catch(e){}
+                  },1200);
+                })();
+            """.trimIndent()
+        }
 
         private val ANTI_POPUP_AND_POLYFILL_JS = """
             (function(){

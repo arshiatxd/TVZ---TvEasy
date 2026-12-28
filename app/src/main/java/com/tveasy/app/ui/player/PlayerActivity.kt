@@ -68,6 +68,7 @@ class PlayerActivity : BaseActivity() {
     private var player: ExoPlayer? = null
     private var trackSelector: DefaultTrackSelector? = null
     private var systemPlayer: MediaPlayer? = null
+    private var vlcController: VlcPlayerController? = null
     private val tvReport by lazy { if (DeviceUtils.isTv(this)) TvAudioReport() else null }
     private var started = false
     private var systemPrepared = false
@@ -174,6 +175,7 @@ class PlayerActivity : BaseActivity() {
         ViewUtils.applyCircleClip(binding.hudFlag)
 
         app = application as TvEasyApp
+        app.releaseUiMemoryForPlayback()
         audioFocusController = TvAudioFocusController(this)
         volumeControlStream = AudioManager.STREAM_MUSIC
         audioFocusController.acquire(this)
@@ -242,6 +244,9 @@ class PlayerActivity : BaseActivity() {
         started = true
         audioFocusController.acquire(this)
         if (!isUserPaused) {
+            if (isVlcEngine()) {
+                vlcController?.setPaused(false)
+            }
             if (systemPrepared) {
                 try {
                     systemPlayer?.start()
@@ -260,6 +265,9 @@ class PlayerActivity : BaseActivity() {
         super.onStop()
         cancelTimers()
         player?.playWhenReady = false
+        if (isVlcEngine()) {
+            vlcController?.setPaused(true)
+        }
         try {
             if (systemPrepared && systemPlayer?.isPlaying == true) systemPlayer?.pause()
         } catch (_: Exception) {
@@ -384,21 +392,80 @@ class PlayerActivity : BaseActivity() {
         }
     }
 
+    private fun isVlcEngine(engine: PrefsManager.PlayerEngine = activeEngine): Boolean {
+        return engine == PrefsManager.PlayerEngine.LIBVLC_OPENSL ||
+            engine == PrefsManager.PlayerEngine.LIBVLC_AUDIOTRACK
+    }
+
     private fun initActivePlayer() {
         releaseAllPlayers()
         activeEngine = app.prefs.playerEngine
-        if (activeEngine == PrefsManager.PlayerEngine.SYSTEM_MEDIA_PLAYER) {
-            binding.playerView.visibility = View.GONE
-            binding.systemSurfaceView.visibility = View.VISIBLE
-        } else {
-            binding.systemSurfaceView.visibility = View.GONE
-            binding.playerView.visibility = View.VISIBLE
-            val factoryMode = when (activeEngine) {
-                PrefsManager.PlayerEngine.EXO_FFMPEG_TV -> TvSafeRenderersFactory.Mode.FFMPEG_PCM
-                PrefsManager.PlayerEngine.EXO_TV_SAFE -> TvSafeRenderersFactory.Mode.SOFTWARE_CODEC_PCM
-                else -> TvSafeRenderersFactory.Mode.DEFAULT
+        when (activeEngine) {
+            PrefsManager.PlayerEngine.LIBVLC_OPENSL,
+            PrefsManager.PlayerEngine.LIBVLC_AUDIOTRACK -> {
+                binding.playerView.visibility = View.GONE
+                binding.systemSurfaceView.visibility = View.GONE
+                binding.vlcVideoLayout.visibility = View.VISIBLE
+                val lowRam = DeviceUtils.isLowRamModeActive(this, app.prefs)
+                val useOpenSlEs = activeEngine == PrefsManager.PlayerEngine.LIBVLC_OPENSL
+                val ctrl = VlcPlayerController(
+                    context = this,
+                    onBuffering = {
+                        if (!isUserPaused && !isInPictureInPictureMode) {
+                            binding.loadingOverlay.visibility = View.VISIBLE
+                            scheduleBufferingTimeout()
+                        }
+                    },
+                    onPlaying = {
+                        binding.loadingOverlay.visibility = View.GONE
+                        binding.errorOverlay.visibility = View.GONE
+                        handler.removeCallbacks(bufferingTimeoutRunnable)
+                        if (!isUserPaused) {
+                            handler.removeCallbacks(markWorkingRunnable)
+                            handler.postDelayed(markWorkingRunnable, 3_000L)
+                        }
+                        updatePlayPauseIcon()
+                    },
+                    onError = {
+                        handler.removeCallbacks(bufferingTimeoutRunnable)
+                        handler.removeCallbacks(markWorkingRunnable)
+                        if (!isUserPaused) {
+                            triggerFailover(isImmediate = true)
+                        }
+                    },
+                    onEnded = {
+                        if (!isUserPaused) {
+                            triggerFailover(isImmediate = true)
+                        }
+                    }
+                )
+                if (ctrl.init(binding.vlcVideoLayout, useOpenSlEs = useOpenSlEs, lowRam = lowRam)) {
+                    vlcController = ctrl
+                    ctrl.setAspectMode(aspectIndex)
+                } else {
+                    // Clean fallback to ExoPlayer + FFmpeg if native LibVLC cannot initialize
+                    activeEngine = PrefsManager.PlayerEngine.EXO_FFMPEG_TV
+                    binding.vlcVideoLayout.visibility = View.GONE
+                    binding.playerView.visibility = View.VISIBLE
+                    initExoPlayer(TvSafeRenderersFactory.Mode.FFMPEG_PCM)
+                }
             }
-            initExoPlayer(factoryMode)
+            PrefsManager.PlayerEngine.SYSTEM_MEDIA_PLAYER -> {
+                binding.playerView.visibility = View.GONE
+                binding.vlcVideoLayout.visibility = View.GONE
+                binding.systemSurfaceView.visibility = View.VISIBLE
+            }
+            else -> {
+                binding.systemSurfaceView.visibility = View.GONE
+                binding.vlcVideoLayout.visibility = View.GONE
+                binding.playerView.visibility = View.VISIBLE
+                val factoryMode = when (activeEngine) {
+                    PrefsManager.PlayerEngine.EXO_FFMPEG_TV -> TvSafeRenderersFactory.Mode.FFMPEG_PCM
+                    PrefsManager.PlayerEngine.EXO_TV_SAFE -> TvSafeRenderersFactory.Mode.SOFTWARE_CODEC_PCM
+                    else -> TvSafeRenderersFactory.Mode.DEFAULT
+                }
+                initExoPlayer(factoryMode)
+            }
         }
     }
 
@@ -410,7 +477,8 @@ class PlayerActivity : BaseActivity() {
 
         val loadControl = if (lowRam) {
             DefaultLoadControl.Builder()
-                .setBufferDurationsMs(10_000, 24_000, 2_500, 5_000)
+                .setBufferDurationsMs(8_000, 18_000, 2_000, 4_000)
+                .setTargetBufferBytes(12 * 1024 * 1024)
                 .setBackBuffer(0, false)
                 .setPrioritizeTimeOverSizeThresholds(true)
                 .build()
@@ -525,7 +593,7 @@ class PlayerActivity : BaseActivity() {
                 if (lowRam) {
                     builder
                         .setMaxVideoSize(1280, 720)
-                        .setMaxVideoBitrate(2_800_000)
+                        .setMaxVideoBitrate(2_200_000)
                         .setMaxVideoFrameRate(30)
                         .setExceedVideoConstraintsIfNecessary(true)
                 } else {
@@ -587,6 +655,29 @@ class PlayerActivity : BaseActivity() {
         }
         updateHudInfo()
         updatePlayPauseIcon()
+
+        if (isVlcEngine()) {
+            audioFocusController.acquire(this)
+            val ctrl = vlcController ?: return
+            val ua = stream.userAgent?.takeIf { it.isNotBlank() && !it.contains("TvEasy/") }
+                ?: app.prefs.customUserAgent
+            val resolvedHeaders = StreamHeaderResolver.resolveDefaultHeaders(stream.url, stream.referer)
+            val effectiveRef = stream.referer?.takeIf { it.isNotBlank() } ?: resolvedHeaders["Referer"]
+            val ok = ctrl.play(
+                url = stream.url,
+                userAgent = ua,
+                referer = effectiveRef,
+                cookie = directCookie,
+                muted = isMuted
+            )
+            if (ok) {
+                if (!started) ctrl.setPaused(true)
+                scheduleBufferingTimeout()
+            } else if (!isUserPaused) {
+                triggerFailover(isImmediate = true)
+            }
+            return
+        }
 
         if (activeEngine == PrefsManager.PlayerEngine.SYSTEM_MEDIA_PLAYER) {
             if (!systemSurfaceReady) {
@@ -854,6 +945,9 @@ class PlayerActivity : BaseActivity() {
     private fun pauseForExternalPlayback() {
         isUserPaused = true
         player?.playWhenReady = false
+        if (isVlcEngine()) {
+            vlcController?.setPaused(true)
+        }
         try {
             if (systemPrepared && systemPlayer?.isPlaying == true) systemPlayer?.pause()
         } catch (_: Exception) {
@@ -866,25 +960,34 @@ class PlayerActivity : BaseActivity() {
 
     private fun togglePlayPause() {
         isUserPaused = !isUserPaused
-        if (activeEngine == PrefsManager.PlayerEngine.SYSTEM_MEDIA_PLAYER) {
-            try {
-                if (isUserPaused) {
-                    if (systemPrepared && systemPlayer?.isPlaying == true) systemPlayer?.pause()
-                } else {
-                    if (systemPrepared && started) systemPlayer?.start()
-                    val vol = if (isMuted) 0f else 1f
-                    systemPlayer?.setVolume(vol, vol)
+        when {
+            isVlcEngine() -> {
+                vlcController?.setPaused(isUserPaused)
+                if (!isUserPaused) {
+                    vlcController?.setMuted(isMuted)
                 }
-            } catch (_: Exception) {
-                // Safe toggle
             }
-        } else {
-            val exo = player ?: return
-            if (isUserPaused) {
-                exo.playWhenReady = false
-            } else {
-                exo.playWhenReady = true
-                exo.volume = if (isMuted) 0f else 1f
+            activeEngine == PrefsManager.PlayerEngine.SYSTEM_MEDIA_PLAYER -> {
+                try {
+                    if (isUserPaused) {
+                        if (systemPrepared && systemPlayer?.isPlaying == true) systemPlayer?.pause()
+                    } else {
+                        if (systemPrepared && started) systemPlayer?.start()
+                        val vol = if (isMuted) 0f else 1f
+                        systemPlayer?.setVolume(vol, vol)
+                    }
+                } catch (_: Exception) {
+                    // Safe toggle
+                }
+            }
+            else -> {
+                val exo = player ?: return
+                if (isUserPaused) {
+                    exo.playWhenReady = false
+                } else {
+                    exo.playWhenReady = true
+                    exo.volume = if (isMuted) 0f else 1f
+                }
             }
         }
 
@@ -910,6 +1013,7 @@ class PlayerActivity : BaseActivity() {
         isMuted = !isMuted
         val vol = if (isMuted) 0f else 1f
         player?.volume = vol
+        vlcController?.setMuted(isMuted)
         try {
             systemPlayer?.setVolume(vol, vol)
         } catch (_: Exception) {
@@ -991,6 +1095,8 @@ class PlayerActivity : BaseActivity() {
         )
 
         val engineValues = arrayOf(
+            PrefsManager.PlayerEngine.LIBVLC_OPENSL,
+            PrefsManager.PlayerEngine.LIBVLC_AUDIOTRACK,
             PrefsManager.PlayerEngine.EXO_FFMPEG_TV,
             PrefsManager.PlayerEngine.EXO_TV_SAFE,
             PrefsManager.PlayerEngine.EXO_DEFAULT,
@@ -998,6 +1104,10 @@ class PlayerActivity : BaseActivity() {
         )
         val enginePrefix = getString(R.string.settings_player_engine)
         val engineLabels = listOf(
+            "$enginePrefix: ${getString(R.string.engine_libvlc_opensl)}" +
+                if (activeEngine == PrefsManager.PlayerEngine.LIBVLC_OPENSL) " ✓" else "",
+            "$enginePrefix: ${getString(R.string.engine_libvlc_audiotrack)}" +
+                if (activeEngine == PrefsManager.PlayerEngine.LIBVLC_AUDIOTRACK) " ✓" else "",
             "$enginePrefix: ${getString(R.string.engine_exo_ffmpeg)}" +
                 if (activeEngine == PrefsManager.PlayerEngine.EXO_FFMPEG_TV) " ✓" else "",
             "$enginePrefix: ${getString(R.string.engine_exo_tv_safe)}" +
@@ -1015,9 +1125,19 @@ class PlayerActivity : BaseActivity() {
         items.addAll(engineLabels)
 
         val audioGroups = mutableListOf<Pair<Tracks.Group, Int>>()
+        val vlcAudioTracks = mutableListOf<Int>()
         val exo = player
         var currentAudioSummary: String? = null
-        if (exo != null) {
+        if (isVlcEngine()) {
+            val ctrl = vlcController
+            currentAudioSummary = ctrl?.getCurrentAudioSummary()
+            val activeId = ctrl?.getCurrentAudioTrackId() ?: -1
+            ctrl?.getAudioTracks()?.forEach { (id, name) ->
+                val selectedMark = if (id == activeId) " ✓" else ""
+                items.add("${getString(R.string.audio_track_label)}: $name$selectedMark")
+                vlcAudioTracks.add(id)
+            }
+        } else if (exo != null) {
             val af = exo.audioFormat
             if (af != null) {
                 currentAudioSummary = "${af.sampleMimeType ?: "?"} ${af.sampleRate}Hz ${af.channelCount}ch"
@@ -1075,6 +1195,13 @@ class PlayerActivity : BaseActivity() {
                         }
                         Toast.makeText(this, engineLabels[which - qualityCount].replace(" ✓", ""), Toast.LENGTH_SHORT).show()
                     }
+                    isVlcEngine() -> {
+                        val audioIdx = which - engineEnd
+                        if (audioIdx in vlcAudioTracks.indices) {
+                            vlcController?.selectAudioTrack(vlcAudioTracks[audioIdx])
+                            Toast.makeText(this, items[position], Toast.LENGTH_SHORT).show()
+                        }
+                    }
                     else -> {
                         val selector = trackSelector
                         val audioIdx = which - engineEnd
@@ -1098,6 +1225,7 @@ class PlayerActivity : BaseActivity() {
     private fun cycleAspectRatio() {
         aspectIndex = (aspectIndex + 1) % aspectModes.size
         binding.playerView.resizeMode = aspectModes[aspectIndex]
+        vlcController?.setAspectMode(aspectIndex)
         applySystemSurfaceAspect()
         Toast.makeText(this, aspectLabelRes[aspectIndex], Toast.LENGTH_SHORT).show()
         resetHudTimer()
@@ -1210,6 +1338,8 @@ class PlayerActivity : BaseActivity() {
         player?.release()
         player = null
         trackSelector = null
+        vlcController?.release()
+        vlcController = null
         releaseSystemPlayer()
     }
 

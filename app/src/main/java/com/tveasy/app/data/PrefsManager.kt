@@ -27,6 +27,8 @@ class PrefsManager(context: Context) {
     }
 
     enum class PlayerEngine(val value: String) {
+        LIBVLC_OPENSL("LIBVLC_OPENSL"),
+        LIBVLC_AUDIOTRACK("LIBVLC_AUDIOTRACK"),
         EXO_FFMPEG_TV("EXO_FFMPEG_TV"),
         EXO_TV_SAFE("EXO_TV_SAFE"),
         EXO_DEFAULT("EXO_DEFAULT"),
@@ -67,16 +69,34 @@ class PrefsManager(context: Context) {
         get() = prefs.getBoolean(KEY_WEB_DOH_PROXY, !BuildConfig.IS_TV_FLAVOR)
         set(value) = prefs.edit().putBoolean(KEY_WEB_DOH_PROXY, value).apply()
 
+    var tvAudioVlcMigrated: Boolean
+        get() = prefs.getBoolean(KEY_TV_AUDIO_VLC_MIGRATED, false)
+        set(value) = prefs.edit().putBoolean(KEY_TV_AUDIO_VLC_MIGRATED, value).apply()
+
+    var autoNativeMoviePlayer: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_NATIVE_MOVIE_PLAYER, BuildConfig.IS_TV_FLAVOR)
+        set(value) = prefs.edit().putBoolean(KEY_AUTO_NATIVE_MOVIE_PLAYER, value).apply()
+
     var playerEngine: PlayerEngine
         get() {
+            if (BuildConfig.IS_TV_FLAVOR && !tvAudioVlcMigrated) {
+                tvAudioVlcMigrated = true
+                prefs.edit().putString(KEY_PLAYER_ENGINE, PlayerEngine.LIBVLC_OPENSL.value).apply()
+                return PlayerEngine.LIBVLC_OPENSL
+            }
             val defaultEngine = if (BuildConfig.IS_TV_FLAVOR) {
-                PlayerEngine.EXO_FFMPEG_TV
+                PlayerEngine.LIBVLC_OPENSL
             } else {
                 PlayerEngine.EXO_DEFAULT
             }
             return PlayerEngine.from(prefs.getString(KEY_PLAYER_ENGINE, null), defaultEngine)
         }
-        set(value) = prefs.edit().putString(KEY_PLAYER_ENGINE, value.value).apply()
+        set(value) {
+            if (BuildConfig.IS_TV_FLAVOR) {
+                tvAudioVlcMigrated = true
+            }
+            prefs.edit().putString(KEY_PLAYER_ENGINE, value.value).apply()
+        }
 
     var proxyType: ProxyType
         get() = ProxyType.from(prefs.getString(KEY_PROXY_TYPE, ProxyType.NONE.value))
@@ -169,6 +189,8 @@ class PrefsManager(context: Context) {
         private const val KEY_DOH_ENABLED = "doh_enabled"
         private const val KEY_WEB_DOH_PROXY = "web_doh_proxy_enabled"
         private const val KEY_PLAYER_ENGINE = "player_engine"
+        private const val KEY_TV_AUDIO_VLC_MIGRATED = "tv_audio_vlc_migrated"
+        private const val KEY_AUTO_NATIVE_MOVIE_PLAYER = "auto_native_movie_player"
         private const val KEY_PROXY_TYPE = "proxy_type"
         private const val KEY_PROXY_HOST = "proxy_host"
         private const val KEY_PROXY_PORT = "proxy_port"

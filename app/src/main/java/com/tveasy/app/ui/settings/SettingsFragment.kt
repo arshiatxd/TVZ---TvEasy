@@ -80,6 +80,8 @@ class SettingsFragment : Fragment() {
         binding.rowFailoverTimeout.text =
             "${getString(R.string.settings_failover_timeout)}: ${getString(R.string.settings_failover_seconds, prefs.failoverTimeoutSeconds)}"
         val engineLabel = when (prefs.playerEngine) {
+            PrefsManager.PlayerEngine.LIBVLC_OPENSL -> getString(R.string.engine_libvlc_opensl)
+            PrefsManager.PlayerEngine.LIBVLC_AUDIOTRACK -> getString(R.string.engine_libvlc_audiotrack)
             PrefsManager.PlayerEngine.EXO_FFMPEG_TV -> getString(R.string.engine_exo_ffmpeg)
             PrefsManager.PlayerEngine.EXO_TV_SAFE -> getString(R.string.engine_exo_tv_safe)
             PrefsManager.PlayerEngine.EXO_DEFAULT -> getString(R.string.engine_exo_default)
@@ -87,6 +89,7 @@ class SettingsFragment : Fragment() {
         }
         binding.rowPlayerEngine.text = "${getString(R.string.settings_player_engine)}: $engineLabel"
         binding.rowMaxQuality.text = "${getString(R.string.settings_max_quality)}: ${prefs.maxQuality}"
+        binding.switchAutoNativeMovies.isChecked = prefs.autoNativeMoviePlayer
 
         val hwLow = DeviceUtils.isHardwareLowRam(ctx)
         val lowRamText = when (prefs.lowRamMode) {
@@ -172,6 +175,10 @@ class SettingsFragment : Fragment() {
         }
         binding.rowMaxQuality.setOnClickListener { showMaxQualityDialog() }
         binding.rowLowRam.setOnClickListener { showLowRamDialog() }
+        binding.rowAutoNativeMovies.setOnClickListener {
+            app.prefs.autoNativeMoviePlayer = !app.prefs.autoNativeMoviePlayer
+            refreshLabels()
+        }
         binding.rowClearCache.setOnClickListener { clearCache() }
         binding.rowTheme.setOnClickListener { showThemeDialog() }
         binding.rowLanguage.setOnClickListener { showLanguageDialog() }
@@ -399,12 +406,16 @@ class SettingsFragment : Fragment() {
 
     private fun showPlayerEngineDialog() {
         val values = arrayOf(
+            PrefsManager.PlayerEngine.LIBVLC_OPENSL,
+            PrefsManager.PlayerEngine.LIBVLC_AUDIOTRACK,
             PrefsManager.PlayerEngine.EXO_FFMPEG_TV,
             PrefsManager.PlayerEngine.EXO_TV_SAFE,
             PrefsManager.PlayerEngine.EXO_DEFAULT,
             PrefsManager.PlayerEngine.SYSTEM_MEDIA_PLAYER
         )
         val labels = arrayOf(
+            getString(R.string.engine_libvlc_opensl),
+            getString(R.string.engine_libvlc_audiotrack),
             getString(R.string.engine_exo_ffmpeg),
             getString(R.string.engine_exo_tv_safe),
             getString(R.string.engine_exo_default),

@@ -271,17 +271,29 @@
     <string name="web_tv_retry">Retry</string>
     <string name="web_tv_unavailable">The TV web engine stopped. Try the browser or reopen this page.</string>
 
-    <!-- v0.5: FFmpeg Audio Engine, Audio Diagnostics & Legacy WebView -->
-    <string name="engine_exo_ffmpeg">ExoPlayer + FFmpeg Audio (TV)</string>
+    <!-- v0.5: LibVLC OpenSL ES, FFmpeg Audio Engine, Audio Diagnostics & Legacy WebView -->
+    <string name="engine_libvlc_opensl">VLC Native (OpenSL ES — TV Recommended)</string>
+    <string name="engine_libvlc_audiotrack">VLC Native (AudioTrack)</string>
+    <string name="engine_exo_ffmpeg">ExoPlayer + FFmpeg (48kHz Stereo TV)</string>
     <string name="settings_audio_diag">TV Audio Test &amp; Diagnostics</string>
     <string name="audio_diag_title">TV Audio Diagnostics</string>
     <string name="audio_diag_test_pcm">Test 1: PCM AudioTrack Beep (48kHz)</string>
     <string name="audio_diag_test_tone">Test 2: System ToneGenerator Beep</string>
     <string name="audio_diag_reset_focus">Test 3: Reset Audio Focus &amp; Unmute</string>
-    <string name="audio_diag_beep_sent">Test beep sent to STREAM_MUSIC</string>
+    <string name="audio_diag_test_opensl">Test 1: OpenSL ES Beep (LibVLC WAV)</string>
+    <string name="audio_diag_test_stream_at">Test 2: AudioTrack STREAM (Native Hz)</string>
+    <string name="audio_diag_test_mp_wav">Test 3: Android MediaPlayer (WAV)</string>
+    <string name="audio_diag_test_multi_reset">Test 4: Focus Reset + Vol 80% + Multi-Stream Tone</string>
+    <string name="audio_diag_beep_sent">Test beep sent to TV output</string>
     <string name="audio_diag_beep_failed">Audio test failed on this device</string>
-    <string name="audio_diag_reset_done">Audio focus acquired &amp; unmuted</string>
+    <string name="audio_diag_reset_done">Audio focus acquired, volume set to 80%, &amp; unmuted</string>
     <string name="audio_diag_focus_failed">TV refused audio focus request</string>
+    <string name="settings_auto_native_movies">Auto-open movies in lightweight player</string>
+    <string name="settings_auto_native_movies_sub">Handoff detected WebView movie streams to native player on TV</string>
+    <string name="native_handoff_banner_text">Stream detected — play smoothly in lightweight native player</string>
+    <string name="play_smooth_native">Play Smoothly</string>
+    <string name="handoff_to_native_toast">Opening stream in lightweight native player…</string>
+    <string name="dismiss">Dismiss</string>
     <string name="legacy_webview_status">Older WebView v%1$d — try Next Server or Browser if blank</string>
     <string name="legacy_webview_sweetfox_tip">Your TV uses an older WebView. Use TvEasy\'s built-in search &amp; movie grid for better playback.</string>
 </resources>

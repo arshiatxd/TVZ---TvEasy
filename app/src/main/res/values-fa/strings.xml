@@ -271,17 +271,29 @@
     <string name="web_tv_retry">تلاش دوباره</string>
     <string name="web_tv_unavailable">موتور وب تلویزیون متوقف شد. صفحه را دوباره باز کنید یا از مرورگر استفاده کنید.</string>
 
-    <!-- v0.5: FFmpeg Audio Engine, Audio Diagnostics & Legacy WebView -->
-    <string name="engine_exo_ffmpeg">ExoPlayer + FFmpeg (صدای تلویزیون)</string>
+    <!-- v0.5: LibVLC OpenSL ES, FFmpeg Audio Engine, Audio Diagnostics & Legacy WebView -->
+    <string name="engine_libvlc_opensl">VLC داخلی (OpenSL ES — پیشنهادی TV)</string>
+    <string name="engine_libvlc_audiotrack">VLC داخلی (AudioTrack)</string>
+    <string name="engine_exo_ffmpeg">ExoPlayer + FFmpeg (استریو 48kHz تلویزیون)</string>
     <string name="settings_audio_diag">تست صدا و عیب‌یابی تلویزیون</string>
     <string name="audio_diag_title">عیب‌یابی صدای تلویزیون</string>
     <string name="audio_diag_test_pcm">تست ۱: بوق PCM AudioTrack (48kHz)</string>
     <string name="audio_diag_test_tone">تست ۲: بوق سیستمی ToneGenerator</string>
     <string name="audio_diag_reset_focus">تست ۳: بازنشانی Audio Focus و رفع میوت</string>
-    <string name="audio_diag_beep_sent">بوق تست به STREAM_MUSIC ارسال شد</string>
+    <string name="audio_diag_test_opensl">تست ۱: بوق OpenSL ES (فایل WAV با LibVLC)</string>
+    <string name="audio_diag_test_stream_at">تست ۲: بوق AudioTrack STREAM (نرخ بومی تلویزیون)</string>
+    <string name="audio_diag_test_mp_wav">تست ۳: بوق MediaPlayer اندروید (فایل WAV)</string>
+    <string name="audio_diag_test_multi_reset">تست ۴: بازنشانی Focus + ولوم ۸۰٪ + بوق چندگانه</string>
+    <string name="audio_diag_beep_sent">بوق تست به خروجی صدای تلویزیون ارسال شد</string>
     <string name="audio_diag_beep_failed">اجرای تست صدا روی این دستگاه ناموفق بود</string>
-    <string name="audio_diag_reset_done">فوکوس صدا گرفته شد و میوت برداشته شد</string>
+    <string name="audio_diag_reset_done">فوکوس صدا گرفته شد، ولوم روی ۸۰٪ رفت و میوت برداشته شد</string>
     <string name="audio_diag_focus_failed">سیستم تلویزیون درخواست فوکوس صدا را رد کرد</string>
+    <string name="settings_auto_native_movies">انتقال خودکار فیلم به پلیر سبک در تلویزیون</string>
+    <string name="settings_auto_native_movies_sub">اجرای روان استریم‌های فیلم شناسایی‌شده در پلیر داخلی به جای WebView</string>
+    <string name="native_handoff_banner_text">استریم فیلم شناسایی شد — پخش روان در پلیر سبک داخلی</string>
+    <string name="play_smooth_native">پخش روان</string>
+    <string name="handoff_to_native_toast">در حال انتقال فیلم به پلیر سبک داخلی…</string>
+    <string name="dismiss">بستن</string>
     <string name="legacy_webview_status">نسخه WebView قدیمی (v%1$d) — در صورت صفحه سیاه، سرور بعدی یا مرورگر را امتحان کنید</string>
     <string name="legacy_webview_sweetfox_tip">نسخه WebView تلویزیون قدیمی است؛ برای پخش بهتر از جستجو و لیست فیلم داخلی TvEasy استفاده کنید.</string>
 </resources>

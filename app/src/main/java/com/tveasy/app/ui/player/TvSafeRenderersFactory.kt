@@ -1,8 +1,13 @@
 package com.tveasy.app.ui.player
 
 import android.content.Context
+import android.media.AudioManager
+import android.media.AudioTrack
 import androidx.annotation.OptIn
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.audio.ChannelMixingAudioProcessor
+import androidx.media3.common.audio.ChannelMixingMatrix
+import androidx.media3.common.audio.SonicAudioProcessor
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.audio.AudioCapabilities
@@ -47,8 +52,25 @@ class TvSafeRenderersFactory(
         enableAudioTrackPlaybackParams: Boolean
     ): AudioSink? {
         if (mode == Mode.FFMPEG_PCM || mode == Mode.SOFTWARE_CODEC_PCM) {
+            val channelMixer = ChannelMixingAudioProcessor().apply {
+                for (ch in 1..8) {
+                    putChannelMixingMatrix(
+                        ChannelMixingMatrix(ch, 2, TvAudioPolicy.stereoMatrix(ch))
+                    )
+                }
+            }
+            val nativeRate = try {
+                AudioTrack.getNativeOutputSampleRate(AudioManager.STREAM_MUSIC)
+                    .takeIf { it in 32_000..96_000 } ?: 48_000
+            } catch (_: Exception) {
+                48_000
+            }
+            val sonic = SonicAudioProcessor().apply {
+                setOutputSampleRateHz(nativeRate)
+            }
             return DefaultAudioSink.Builder(context)
                 .setAudioCapabilities(AudioCapabilities.DEFAULT_AUDIO_CAPABILITIES)
+                .setAudioProcessors(arrayOf(channelMixer, sonic))
                 .setEnableFloatOutput(false)
                 .setEnableAudioTrackPlaybackParams(false)
                 .build()
@@ -71,10 +93,7 @@ class TvSafeRenderersFactory(
                 return decoders
             }
             return decoders.sortedBy { info ->
-                val isSw = info.softwareOnly ||
-                    info.name.startsWith("OMX.google.", ignoreCase = true) ||
-                    info.name.startsWith("c2.android.", ignoreCase = true)
-                if (isSw) 0 else 1
+                TvAudioPolicy.decoderRank(info.name, info.softwareOnly)
             }.toMutableList()
         }
     }

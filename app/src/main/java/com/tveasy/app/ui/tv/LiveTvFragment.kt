@@ -149,6 +149,10 @@ class LiveTvFragment : Fragment() {
             false
         )
         countryStrip.adapter = countryAdapter
+        if (DeviceUtils.isLowRamModeActive(requireContext(), app.prefs)) {
+            countryStrip.itemAnimator = null
+            countryStrip.setItemViewCacheSize(2)
+        }
     }
 
     private fun rebuildCountryItems(activeCount: Int) {
@@ -228,6 +232,9 @@ class LiveTvFragment : Fragment() {
         channelList.layoutManager = LinearLayoutManager(requireContext())
         channelList.adapter = channelAdapter
         channelList.itemAnimator = null
+        if (DeviceUtils.isLowRamModeActive(requireContext(), app.prefs)) {
+            channelList.setItemViewCacheSize(2)
+        }
     }
 
     private fun setupControls() {
