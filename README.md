@@ -47,11 +47,3 @@ Release APK outputs:
 - `app/build/outputs/apk/tv/release/app-tv-release.apk` → copied to `releases/android-tv/TvEasy-TV-v0.3.apk`
 - `app/build/outputs/apk/phone/release/app-phone-release.apk` → copied to `releases/android-phone/TvEasy-Phone-v0.3.apk`
 
-## Target Device Install (TELENOVA TTX-V033 / Android TV)
-
-- **USB:** Copy `TvEasy-TV-v0.3.apk` to a USB drive, open with TV File Manager, and install.
-- **ADB:**
-  ```powershell
-  adb connect <TV_IP>:5555
-  adb install -r releases/android-tv/TvEasy-TV-v0.3.apk
-  ```
