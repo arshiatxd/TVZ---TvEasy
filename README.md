@@ -23,13 +23,18 @@ Universal lightweight Android TV & Android Phone IPTV / streaming app built with
   - Optional Cloudflare DNS-over-HTTPS (`1.1.1.1`), HTTP/SOCKS proxy support, per-stream `Referer`/`User-Agent`, and non-geoblocked mirror prioritization.
 - **Bilingual:** Persian (RTL, default) and English (LTR).
 
+## Build Flavors & Separate Folders
+
+- **Android TV flavor (`tv`):** Always launches in the calm 3-column D-Pad TV layout with virtual mouse cursor support — ideal even on budget Android 8.0 TVs (like TELENOVA TTX-V033) that omit `FEATURE_LEANBACK`.
+  - Release output: `releases/android-tv/TvEasy-TV-v0.1.apk`
+- **Android Phone flavor (`phone`):** Always launches in the clean touch mobile layout with bottom navigation bar.
+  - Release output: `releases/android-phone/TvEasy-Phone-v0.1.apk`
+
 ## Build Requirements
 
 - JDK 21 (`JAVA_HOME` pointing to OpenJDK 21)
 - Android SDK Platform 35, Build Tools 35.0.0 (`minSdk 26`, `targetSdk 35`)
 
 ```bash
-./gradlew testDebugUnitTest assembleDebug assembleRelease
+./gradlew testTvDebugUnitTest testPhoneDebugUnitTest assembleTvRelease assemblePhoneRelease
 ```
-
-Release APK output: `app/build/outputs/apk/release/app-release.apk` (~3.6 MB, R8 minified).

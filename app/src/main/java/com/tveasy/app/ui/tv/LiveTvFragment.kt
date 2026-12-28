@@ -70,9 +70,7 @@ class LiveTvFragment : Fragment() {
     private var syncJob: Job? = null
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        isTvLayout = DeviceUtils.isTv(requireContext()) ||
-            (resources.configuration.smallestScreenWidthDp >= 600 &&
-                resources.configuration.screenWidthDp > resources.configuration.screenHeightDp)
+        isTvLayout = DeviceUtils.isTv(requireContext())
 
         val layoutRes = if (isTvLayout) R.layout.fragment_live_tv_tv else R.layout.fragment_live_tv_phone
         return inflater.inflate(layoutRes, container, false)

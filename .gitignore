@@ -20,7 +20,7 @@ local.properties
 
 # Compiled APK outputs (publish via GitHub Releases)
 *.apk
-releases/*.apk
+releases/**/*.apk
 
 # OS files
 .DS_Store

@@ -1,22 +1,15 @@
 package com.tveasy.app.util
 
 import android.app.ActivityManager
-import android.app.UiModeManager
 import android.content.Context
-import android.content.pm.PackageManager
-import android.content.res.Configuration
+import com.tveasy.app.BuildConfig
 import com.tveasy.app.data.PrefsManager
 
 object DeviceUtils {
 
     private const val LOW_RAM_THRESHOLD_BYTES = 1_600_000_000L
 
-    fun isTv(context: Context): Boolean {
-        val uiMode = context.getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
-        if (uiMode?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION) return true
-        return context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) &&
-            !context.packageManager.hasSystemFeature("android.hardware.type.pc")
-    }
+    fun isTv(context: Context): Boolean = BuildConfig.IS_TV_FLAVOR
 
     fun getTotalRamMb(context: Context): Int {
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return 0

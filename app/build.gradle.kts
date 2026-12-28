@@ -17,6 +17,20 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    flavorDimensions += "device"
+    productFlavors {
+        create("tv") {
+            dimension = "device"
+            buildConfigField("Boolean", "IS_TV_FLAVOR", "true")
+            buildConfigField("String", "DEVICE_FLAVOR", "\"tv\"")
+        }
+        create("phone") {
+            dimension = "device"
+            buildConfigField("Boolean", "IS_TV_FLAVOR", "false")
+            buildConfigField("String", "DEVICE_FLAVOR", "\"phone\"")
+        }
+    }
+
     buildFeatures {
         viewBinding = true
         buildConfig = true

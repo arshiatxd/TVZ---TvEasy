@@ -29,8 +29,7 @@ class MainActivity : BaseActivity() {
             app.repository.ensureStarterSeeded()
         }
 
-        val isTv = DeviceUtils.isTv(this) || resources.configuration.smallestScreenWidthDp >= 600 &&
-            resources.configuration.screenWidthDp > resources.configuration.screenHeightDp
+        val isTv = DeviceUtils.isTv(this)
 
         binding.tvNavRail.visibility = if (isTv) View.VISIBLE else View.GONE
         binding.phoneBottomNav.visibility = if (isTv) View.GONE else View.VISIBLE
