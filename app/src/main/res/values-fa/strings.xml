@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TvEasy</string>
+
+    <!-- Navigation -->
+    <string name="nav_tv">تلویزیون زنده</string>
+    <string name="nav_sports">ورزش و PPV</string>
+    <string name="nav_movies">فیلم و سریال</string>
+    <string name="nav_settings">تنظیمات</string>
+
+    <!-- Live TV filters & actions -->
+    <string name="filter_favorites">علاقه‌مندی‌ها</string>
+    <string name="filter_recent">اخیر</string>
+    <string name="filter_more_countries">+ کشورها</string>
+    <string name="search_hint">جستجوی کانال…</string>
+    <string name="refresh">بروزرسانی</string>
+    <string name="syncing">در حال دریافت…</string>
+    <string name="channels_count">%1$d کانال</string>
+    <string name="servers_count">%1$d سرور</string>
+    <string name="single_server">۱ سرور</string>
+    <string name="empty_channels">کانالی پیدا نشد. فیلترها را تغییر دهید یا بروزرسانی کنید.</string>
+    <string name="empty_favorites">هنوز کانالی در علاقه‌مندی‌ها نیست. روی کانال نگه‌دارید یا داخل پلیر ★ بزنید.</string>
+    <string name="empty_recent">هنوز کانالی پخش نکرده‌اید.</string>
+    <string name="country_picker_title">افزودن و مدیریت کشورها</string>
+    <string name="done">تأیید</string>
+    <string name="cancel">انصراف</string>
+    <string name="save">ذخیره</string>
+    <string name="delete">حذف</string>
+    <string name="added_favorite">به علاقه‌مندی‌ها اضافه شد</string>
+    <string name="removed_favorite">از علاقه‌مندی‌ها حذف شد</string>
+    <string name="sync_complete">%1$d کانال همگام‌سازی شد</string>
+    <string name="sync_failed">خطا در بروزرسانی — نمایش نسخه کش‌شده</string>
+    <string name="offline_starter_loaded">نمایش کانال‌های پیش‌فرض داخلی</string>
+
+    <!-- Categories -->
+    <string name="cat_all">همه</string>
+    <string name="cat_sports">ورزشی</string>
+    <string name="cat_news">خبری</string>
+    <string name="cat_movies">فیلم و سریال</string>
+    <string name="filter_category_label">فیلتر: %1$s ▾</string>
+    <string name="watch_now">پخش زنده</string>
+    <string name="version_label">TvEasy v%1$s</string>
+    <string name="ppv_tab_events">مسابقات زنده PPV.ST</string>
+    <string name="ppv_tab_channels">کانال‌های ورزشی TV</string>
+    <string name="ppv_viewers">%1$s بیننده</string>
+    <string name="ppv_live_tag">زنده</string>
+    <string name="ppv_loading">در حال دریافت مسابقات زنده…</string>
+    <string name="ppv_empty">دریافت لیست مسابقات ناموفق بود — روی باز کردن PPV.ST یا بروزرسانی بزنید.</string>
+    <string name="sweetfox_trending">برترین فیلم و سریال‌های SweetFox</string>
+    <string name="sweetfox_loading">در حال دریافت لیست…</string>
+    <string name="next_server">سرور بعدی</string>
+    <string name="select_category">انتخاب دسته‌بندی</string>
+    <string name="cat_entertainment">سرگرمی</string>
+    <string name="cat_documentary">مستند</string>
+    <string name="cat_kids">کودک</string>
+    <string name="cat_music">موسیقی</string>
+    <string name="cat_general">عمومی</string>
+
+    <!-- Countries -->
+    <string name="country_ir_sat">ماهواره ایران</string>
+    <string name="country_ir">ایران (ملی)</string>
+    <string name="country_tr">ترکیه</string>
+    <string name="country_sports">ورزش جهانی</string>
+    <string name="country_us">آمریکا</string>
+    <string name="country_uk">انگلیس</string>
+    <string name="country_de">آلمان</string>
+    <string name="country_fr">فرانسه</string>
+    <string name="country_ae">امارات</string>
+    <string name="country_es">اسپانیا</string>
+    <string name="country_it">ایتالیا</string>
+    <string name="country_ru">روسیه</string>
+    <string name="country_nl">هلند</string>
+    <string name="country_ca">کانادا</string>
+    <string name="country_au">استرالیا</string>
+    <string name="country_br">برزیل</string>
+    <string name="country_ar">آرژانتین</string>
+    <string name="country_in">هند</string>
+    <string name="country_jp">ژاپن</string>
+    <string name="country_kr">کره جنوبی</string>
+    <string name="country_sa">عربستان</string>
+    <string name="country_iq">عراق</string>
+    <string name="country_af">افغانستان</string>
+    <string name="country_az">آذربایجان</string>
+    <string name="country_se">سوئد</string>
+    <string name="country_ch">سوئیس</string>
+    <string name="country_pl">لهستان</string>
+    <string name="country_gr">یونان</string>
+    <string name="country_pt">پرتغال</string>
+
+    <!-- Sports & PPV -->
+    <string name="ppv_title">پخش زنده فوتبال و ورزش — PPV.ST</string>
+    <string name="ppv_subtitle">مسابقات زنده، رویدادهای ورزشی و لینک‌های PPV در محیط بهینه‌شده بدون پاپ‌آپ</string>
+    <string name="ppv_open">باز کردن PPV.ST</string>
+    <string name="sports_channels_heading">کانال‌های تلویزیونی زنده فوتبال و ورزش</string>
+
+    <!-- Movies & SweetFox -->
+    <string name="sweetfox_title">فیلم و سریال — SweetFox.st</string>
+    <string name="sweetfox_subtitle">صفحه اختصاصی فیلم با مسدودکننده تبلیغات، موس مجازی کنترل TV و انتقال به پلیر سبک</string>
+    <string name="sweetfox_open">باز کردن SweetFox</string>
+    <string name="custom_portals_heading">سایت‌های استریم اضافی</string>
+    <string name="add_portal">+ افزودن سایت</string>
+    <string name="portal_protection_info">محافظت فعال: مسدودسازی تبلیغات و پاپ‌آپ • تشخیص خودکار استریم • آزادسازی خودکار رم</string>
+    <string name="portal_name_hint">نام سایت</string>
+    <string name="portal_url_hint">https://example.com/</string>
+    <string name="edit_url">ویرایش آدرس</string>
+
+    <!-- Player -->
+    <string name="live_badge">زنده</string>
+    <string name="server_label">سرور %1$d از %2$d</string>
+    <string name="server_item_title">سرور %1$d</string>
+    <string name="server_active">فعال</string>
+    <string name="server_switching">در حال سوییچ به سرور %1$d از %2$d…</string>
+    <string name="server_buffering">در حال بارگذاری…</string>
+    <string name="btn_servers">سرورها</string>
+    <string name="btn_quality">کیفیت</string>
+    <string name="btn_aspect">نسبت تصویر</string>
+    <string name="btn_favorite">علاقه‌مندی</string>
+    <string name="btn_reload">تلاش مجدد</string>
+    <string name="aspect_fit">مناسب</string>
+    <string name="aspect_fill">تمام‌صفحه</string>
+    <string name="aspect_zoom">زوم</string>
+    <string name="aspect_16_9">16:9</string>
+    <string name="quality_auto">خودکار</string>
+    <string name="quality_720">720p</string>
+    <string name="quality_1080">1080p</string>
+    <string name="quality_max">حداکثر</string>
+    <string name="all_servers_failed">هیچ‌کدام از سرورها باز نشد</string>
+    <string name="all_servers_failed_sub">اتصال اینترنت یا DoH را بررسی کنید یا سرور را دستی انتخاب نمایید.</string>
+    <string name="retry_all">تلاش مجدد همه</string>
+    <string name="pick_server">انتخاب سرور</string>
+    <string name="go_back">بازگشت</string>
+    <string name="player_hint">OK: منو • ↑↓: تعویض کانال • ←→: تعویض سرور</string>
+
+    <!-- WebView Portal -->
+    <string name="play_in_exoplayer">پخش در پلیر سبک</string>
+    <string name="stream_detected">استریم شناسایی شد! برای پخش روان در ExoPlayer لمس کنید</string>
+    <string name="cursor_on">موس فعال</string>
+    <string name="cursor_off">موس غیرفعال</string>
+    <string name="open_external">مرورگر خارجی</string>
+    <string name="blocked_ads_count">تبلیغ مسدودشده: %1$d</string>
+    <string name="web_error">صفحه باز نشد. DNS/VPN دستگاه را بررسی کنید یا در مرورگر خارجی باز کنید.</string>
+    <string name="web_tv_hint">جهت‌ها: حرکت موس • OK: کلیک • Menu: دسترسی به نوار بالا</string>
+    <string name="web_no_browser">مرورگر خارجی پیدا نشد</string>
+
+    <!-- Settings -->
+    <string name="settings_sources">منابع و لیست‌های پخش</string>
+    <string name="settings_add_m3u">افزودن لینک لیست M3U</string>
+    <string name="settings_add_channel">افزودن کانال دستی (چندسروره)</string>
+    <string name="settings_sync_all">بروزرسانی همه کشورهای فعال</string>
+    <string name="settings_custom_playlists">لیست‌های M3U شخصی</string>
+    <string name="settings_no_custom_playlists">هنوز لیست شخصی اضافه نشده است.</string>
+    <string name="settings_portals">آدرس سایت‌های فیلم و ورزش</string>
+    <string name="settings_sweetfox_url">آدرس SweetFox</string>
+    <string name="settings_ppv_url">آدرس PPV.ST</string>
+    <string name="settings_reset_urls">بازنشانی آدرس‌های پیش‌فرض</string>
+    <string name="settings_network">شبکه (آی‌پی ترکیه)</string>
+    <string name="settings_doh">DNS-over-HTTPS کلودفلر (1.1.1.1)</string>
+    <string name="settings_doh_sub">کمک به عبور از محدودیت DNS اینترنت ترکیه برای لیست‌ها و استریم‌ها</string>
+    <string name="settings_proxy">تنظیمات Proxy</string>
+    <string name="settings_proxy_none">مستقیم (بدون Proxy)</string>
+    <string name="settings_user_agent">User-Agent سفارشی</string>
+    <string name="settings_playback">پخش و بهینه‌سازی رم پایین</string>
+    <string name="settings_auto_failover">سوییچ خودکار سرور خراب</string>
+    <string name="settings_failover_timeout">زمان انتظار قبل از سوییچ</string>
+    <string name="settings_failover_seconds">%1$d ثانیه</string>
+    <string name="settings_max_quality">حداکثر کیفیت پیش‌فرض</string>
+    <string name="settings_low_ram">حالت رم پایین (تلویزیون ۱ گیگ)</string>
+    <string name="settings_low_ram_auto">خودکار (%1$s)</string>
+    <string name="settings_low_ram_on">همیشه فعال</string>
+    <string name="settings_low_ram_off">خاموش</string>
+    <string name="settings_clear_cache">پاک کردن کش لوگوها و لیست‌ها</string>
+    <string name="settings_cache_cleared">کش پاک شد</string>
+    <string name="settings_language_section">زبان و اطلاعات دستگاه</string>
+    <string name="settings_language">زبان برنامه</string>
+    <string name="lang_fa">فارسی (RTL)</string>
+    <string name="lang_en">English (LTR)</string>
+    <string name="settings_device_info">مشخصات دستگاه</string>
+    <string name="device_info_format">رم: %1$d مگابایت • حالت: %2$s • رم پایین: %3$s • اندروید %4$s</string>
+    <string name="mode_tv">اندروید تیوی</string>
+    <string name="mode_phone">گوشی/تبلت</string>
+    <string name="state_on">فعال</string>
+    <string name="state_off">خاموش</string>
+    <string name="playlist_name_hint">نام لیست</string>
+    <string name="playlist_url_hint">https://.../list.m3u</string>
+    <string name="channel_name_hint">نام کانال</string>
+    <string name="channel_urls_hint">لینک سرورها (هر لینک در یک خط)</string>
+    <string name="channel_logo_hint">لینک لوگو (اختیاری)</string>
+    <string name="proxy_host_hint">آدرس / IP (مثلاً 127.0.0.1)</string>
+    <string name="proxy_port_hint">پورت (مثلاً 1080 یا 8080)</string>
+    <string name="invalid_url">لطفاً یک لینک معتبر http یا https وارد کنید</string>
+    <string name="channel_added">کانال دستی اضافه شد</string>
+    <string name="playlist_added">لیست اضافه و همگام‌سازی شد</string>
+</resources>

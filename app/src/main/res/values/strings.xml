@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TvEasy</string>
+
+    <!-- Navigation -->
+    <string name="nav_tv">Live TV</string>
+    <string name="nav_sports">Sports &amp; PPV</string>
+    <string name="nav_movies">Movies</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Live TV filters & actions -->
+    <string name="filter_favorites">Favorites</string>
+    <string name="filter_recent">Recent</string>
+    <string name="filter_more_countries">+ Countries</string>
+    <string name="search_hint">Search channels…</string>
+    <string name="refresh">Refresh</string>
+    <string name="syncing">Syncing…</string>
+    <string name="channels_count">%1$d channels</string>
+    <string name="servers_count">%1$d servers</string>
+    <string name="single_server">1 server</string>
+    <string name="empty_channels">No channels found. Try refreshing or changing filters.</string>
+    <string name="empty_favorites">No favorites yet. Long-press any channel or press ★ in the player.</string>
+    <string name="empty_recent">No recently watched channels yet.</string>
+    <string name="country_picker_title">Add / Manage Countries</string>
+    <string name="done">Done</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="added_favorite">Added to favorites</string>
+    <string name="removed_favorite">Removed from favorites</string>
+    <string name="sync_complete">Synced %1$d channels</string>
+    <string name="sync_failed">Sync failed — using cached channels</string>
+    <string name="offline_starter_loaded">Showing built-in channels</string>
+
+    <!-- Categories -->
+    <string name="cat_all">All</string>
+    <string name="cat_sports">Sports</string>
+    <string name="cat_news">News</string>
+    <string name="cat_movies">Movies &amp; Series</string>
+    <string name="filter_category_label">Filter: %1$s ▾</string>
+    <string name="watch_now">Watch Now</string>
+    <string name="version_label">TvEasy v%1$s</string>
+    <string name="ppv_tab_events">PPV.ST Live Events</string>
+    <string name="ppv_tab_channels">Sports TV Channels</string>
+    <string name="ppv_viewers">%1$s watching</string>
+    <string name="ppv_live_tag">LIVE</string>
+    <string name="ppv_loading">Loading live matches…</string>
+    <string name="ppv_empty">Could not load PPV.ST events — tap Open PPV.ST or retry.</string>
+    <string name="sweetfox_trending">Trending on SweetFox</string>
+    <string name="sweetfox_loading">Loading catalog…</string>
+    <string name="next_server">Next Server</string>
+    <string name="select_category">Select Category</string>
+    <string name="cat_entertainment">Entertainment</string>
+    <string name="cat_documentary">Documentary</string>
+    <string name="cat_kids">Kids</string>
+    <string name="cat_music">Music</string>
+    <string name="cat_general">General</string>
+
+    <!-- Countries -->
+    <string name="country_ir_sat">Iran (Satellite)</string>
+    <string name="country_ir">Iran (National)</string>
+    <string name="country_tr">Turkey</string>
+    <string name="country_sports">World Sports</string>
+    <string name="country_us">USA</string>
+    <string name="country_uk">UK</string>
+    <string name="country_de">Germany</string>
+    <string name="country_fr">France</string>
+    <string name="country_ae">UAE</string>
+    <string name="country_es">Spain</string>
+    <string name="country_it">Italy</string>
+    <string name="country_ru">Russia</string>
+    <string name="country_nl">Netherlands</string>
+    <string name="country_ca">Canada</string>
+    <string name="country_au">Australia</string>
+    <string name="country_br">Brazil</string>
+    <string name="country_ar">Argentina</string>
+    <string name="country_in">India</string>
+    <string name="country_jp">Japan</string>
+    <string name="country_kr">South Korea</string>
+    <string name="country_sa">Saudi Arabia</string>
+    <string name="country_iq">Iraq</string>
+    <string name="country_af">Afghanistan</string>
+    <string name="country_az">Azerbaijan</string>
+    <string name="country_se">Sweden</string>
+    <string name="country_ch">Switzerland</string>
+    <string name="country_pl">Poland</string>
+    <string name="country_gr">Greece</string>
+    <string name="country_pt">Portugal</string>
+
+    <!-- Sports & PPV -->
+    <string name="ppv_title">PPV.ST Live Football &amp; Sports</string>
+    <string name="ppv_subtitle">Watch live matches, PPV events and sports streams in optimized portal</string>
+    <string name="ppv_open">Open PPV.ST</string>
+    <string name="sports_channels_heading">Live Sports &amp; Football TV Channels</string>
+
+    <!-- Movies & SweetFox -->
+    <string name="sweetfox_title">SweetFox.st Movies &amp; Series</string>
+    <string name="sweetfox_subtitle">Dedicated streaming portal with ad-blocker, TV cursor &amp; ExoPlayer handoff</string>
+    <string name="sweetfox_open">Open SweetFox</string>
+    <string name="custom_portals_heading">Extra Streaming Portals</string>
+    <string name="add_portal">+ Add Site</string>
+    <string name="portal_protection_info">Protection: Ad &amp; Popup Block ON • Stream Sniffer ON • Auto RAM Cleanup ON</string>
+    <string name="portal_name_hint">Site name</string>
+    <string name="portal_url_hint">https://example.com/</string>
+    <string name="edit_url">Edit URL</string>
+
+    <!-- Player -->
+    <string name="live_badge">LIVE</string>
+    <string name="server_label">Server %1$d / %2$d</string>
+    <string name="server_item_title">Server %1$d</string>
+    <string name="server_active">ACTIVE</string>
+    <string name="server_switching">Switching to server %1$d / %2$d…</string>
+    <string name="server_buffering">Buffering…</string>
+    <string name="btn_servers">Servers</string>
+    <string name="btn_quality">Quality</string>
+    <string name="btn_aspect">Aspect</string>
+    <string name="btn_favorite">Favorite</string>
+    <string name="btn_reload">Reload</string>
+    <string name="aspect_fit">Fit</string>
+    <string name="aspect_fill">Fill</string>
+    <string name="aspect_zoom">Zoom</string>
+    <string name="aspect_16_9">16:9</string>
+    <string name="quality_auto">Auto</string>
+    <string name="quality_720">720p</string>
+    <string name="quality_1080">1080p</string>
+    <string name="quality_max">Max</string>
+    <string name="all_servers_failed">All servers failed to load</string>
+    <string name="all_servers_failed_sub">Check your internet/DoH or try switching servers manually.</string>
+    <string name="retry_all">Retry All</string>
+    <string name="pick_server">Pick Server</string>
+    <string name="go_back">Back</string>
+    <string name="player_hint">OK: Controls • ↑↓: Channel • ←→: Server</string>
+
+    <!-- WebView Portal -->
+    <string name="play_in_exoplayer">Play in Player</string>
+    <string name="stream_detected">Stream detected! Tap to open in lightweight ExoPlayer</string>
+    <string name="cursor_on">Cursor ON</string>
+    <string name="cursor_off">Cursor OFF</string>
+    <string name="open_external">Browser</string>
+    <string name="blocked_ads_count">Ads blocked: %1$d</string>
+    <string name="web_error">Failed to load page. Try enabling VPN/DNS or open in external browser.</string>
+    <string name="web_tv_hint">D-Pad: Move Cursor • OK: Click • Menu: Toggle Toolbar</string>
+    <string name="web_no_browser">No external browser found</string>
+
+    <!-- Settings -->
+    <string name="settings_sources">Sources &amp; Playlists</string>
+    <string name="settings_add_m3u">Add M3U Playlist URL</string>
+    <string name="settings_add_channel">Add Custom Channel (Multi-Server)</string>
+    <string name="settings_sync_all">Sync Enabled Countries Now</string>
+    <string name="settings_custom_playlists">Custom Playlists</string>
+    <string name="settings_no_custom_playlists">No custom playlists added yet.</string>
+    <string name="settings_portals">Web Portals</string>
+    <string name="settings_sweetfox_url">SweetFox URL</string>
+    <string name="settings_ppv_url">PPV.ST URL</string>
+    <string name="settings_reset_urls">Reset Default Portal URLs</string>
+    <string name="settings_network">Network (Turkey IP)</string>
+    <string name="settings_doh">Cloudflare DNS-over-HTTPS (1.1.1.1)</string>
+    <string name="settings_doh_sub">Helps bypass ISP DNS blocks for streaming lists &amp; streams</string>
+    <string name="settings_proxy">Proxy Settings</string>
+    <string name="settings_proxy_none">Direct (No Proxy)</string>
+    <string name="settings_user_agent">Custom User-Agent</string>
+    <string name="settings_playback">Playback &amp; Low-RAM</string>
+    <string name="settings_auto_failover">Auto-switch failing servers</string>
+    <string name="settings_failover_timeout">Failover timeout</string>
+    <string name="settings_failover_seconds">%1$d seconds</string>
+    <string name="settings_max_quality">Default Max Quality</string>
+    <string name="settings_low_ram">Low-RAM Mode (1GB TV)</string>
+    <string name="settings_low_ram_auto">Auto (%1$s)</string>
+    <string name="settings_low_ram_on">Always On</string>
+    <string name="settings_low_ram_off">Off</string>
+    <string name="settings_clear_cache">Clear Image &amp; Playlist Cache</string>
+    <string name="settings_cache_cleared">Cache cleared</string>
+    <string name="settings_language_section">Language &amp; Device</string>
+    <string name="settings_language">App Language</string>
+    <string name="lang_fa">فارسی (RTL)</string>
+    <string name="lang_en">English (LTR)</string>
+    <string name="settings_device_info">Device Info</string>
+    <string name="device_info_format">RAM: %1$d MB • Mode: %2$s • Low-RAM: %3$s • Android %4$s</string>
+    <string name="mode_tv">Android TV</string>
+    <string name="mode_phone">Phone/Tablet</string>
+    <string name="state_on">ON</string>
+    <string name="state_off">OFF</string>
+    <string name="playlist_name_hint">Playlist name</string>
+    <string name="playlist_url_hint">https://.../list.m3u</string>
+    <string name="channel_name_hint">Channel name</string>
+    <string name="channel_urls_hint">Stream URLs (one per line for multi-server)</string>
+    <string name="channel_logo_hint">Logo URL (optional)</string>
+    <string name="proxy_host_hint">Host / IP (e.g. 127.0.0.1)</string>
+    <string name="proxy_port_hint">Port (e.g. 1080 or 8080)</string>
+    <string name="invalid_url">Please enter a valid http/https URL</string>
+    <string name="channel_added">Custom channel added</string>
+    <string name="playlist_added">Playlist added &amp; synced</string>
+</resources>

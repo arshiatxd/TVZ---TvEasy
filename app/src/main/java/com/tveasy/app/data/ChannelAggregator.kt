@@ -1,0 +1,162 @@
+package com.tveasy.app.data
+
+import com.tveasy.app.model.Channel
+import com.tveasy.app.model.ChannelCategory
+import com.tveasy.app.model.RawM3uEntry
+import com.tveasy.app.model.ServerStream
+import java.util.Locale
+
+object ChannelAggregator {
+
+    private const val MAX_SERVERS_PER_CHANNEL = 12
+    private val ID_SUFFIX_REGEX = Regex("""@[a-z0-9_-]+$""", RegexOption.IGNORE_CASE)
+    private val NON_ALNUM_REGEX = Regex("""[^\p{L}\p{N}]+""")
+    private val QUALITY_TAIL_REGEX = Regex("""\b(2160p|4k|uhd|1080p|fhd|720p|hd|576p|480p|360p|sd)\b$""", RegexOption.IGNORE_CASE)
+
+    fun aggregate(
+        entries: List<RawM3uEntry>,
+        countryCode: String,
+        favoriteIds: Set<String> = emptySet(),
+        serverMemory: Map<String, Int> = emptyMap(),
+        watchHistory: Map<String, Long> = emptyMap()
+    ): List<Channel> {
+        val upperCountry = countryCode.uppercase(Locale.ROOT)
+        val grouped = linkedMapOf<String, MutableList<RawM3uEntry>>()
+
+        for (entry in entries) {
+            val key = normalizeKey(entry.tvgId, entry.name)
+            if (key.isBlank()) continue
+            grouped.getOrPut(key) { mutableListOf() }.add(entry)
+        }
+
+        val channels = ArrayList<Channel>(grouped.size)
+        for ((key, group) in grouped) {
+            val firstWithLogo = group.firstOrNull { it.logoUrl.isNotBlank() }?.logoUrl.orEmpty()
+            val displayName = pickBestName(group)
+            val category = pickBestCategory(group, displayName, upperCountry)
+            val channelId = "${upperCountry}:$key"
+
+            val seenUrls = hashSetOf<String>()
+            val uniqueStreams = mutableListOf<ServerStream>()
+            for (item in group) {
+                val trimmedUrl = item.url.trim()
+                if (seenUrls.add(trimmedUrl)) {
+                    uniqueStreams.add(
+                        ServerStream(
+                            url = trimmedUrl,
+                            label = buildStreamLabel(item),
+                            qualityHint = item.qualityHint,
+                            sourceName = item.sourceName,
+                            userAgent = item.userAgent,
+                            referer = item.referer,
+                            geoBlockedHint = item.geoBlockedHint
+                        )
+                    )
+                }
+            }
+
+            if (uniqueStreams.isEmpty()) continue
+
+            val sortedStreams = sortServersForTurkeyIp(uniqueStreams, upperCountry)
+                .take(MAX_SERVERS_PER_CHANNEL)
+
+            val savedIdx = (serverMemory[channelId] ?: 0).coerceIn(0, sortedStreams.lastIndex)
+            channels.add(
+                Channel(
+                    id = channelId,
+                    name = displayName,
+                    normalizedKey = key,
+                    logoUrl = firstWithLogo,
+                    countryCode = upperCountry,
+                    category = category,
+                    servers = sortedStreams,
+                    isFavorite = favoriteIds.contains(channelId),
+                    lastWorkingServerIndex = savedIdx,
+                    lastWatchedAt = watchHistory[channelId] ?: 0L
+                )
+            )
+        }
+
+        // Sort: Favorites first, then Top ~25 popular channels per country, then alphabetically
+        return channels.sortedWith(
+            compareByDescending<Channel> { it.isFavorite }
+                .thenBy { ChannelPriorityRanker.rank(it.countryCode, it.normalizedKey, it.name) }
+                .thenBy { it.name.lowercase(Locale.ROOT) }
+        )
+    }
+
+    fun normalizeKey(tvgId: String?, name: String): String {
+        val cleanId = tvgId.orEmpty()
+            .trim()
+            .replace(ID_SUFFIX_REGEX, "")
+            .lowercase(Locale.ROOT)
+        if (cleanId.isNotBlank()) {
+            return cleanId.replace(NON_ALNUM_REGEX, "")
+        }
+
+        val cleanName = name.trim()
+            .replace(QUALITY_TAIL_REGEX, "")
+            .lowercase(Locale.ROOT)
+            .replace(NON_ALNUM_REGEX, "")
+        return cleanName
+    }
+
+    fun sortServersForTurkeyIp(servers: List<ServerStream>, countryCode: String): List<ServerStream> {
+        val isTurkey = countryCode.equals("TR", ignoreCase = true)
+        return servers.sortedWith(
+            compareBy<ServerStream> { stream ->
+                when {
+                    // For Turkey IP: local Turkish streams work fine, keep them first even if geo-restricted outside TR
+                    isTurkey -> if (stream.geoBlockedHint) 1 else 0
+                    // For Iran & international channels from Turkey IP: strongly prefer non-geoblocked mirrors!
+                    stream.geoBlockedHint -> 2
+                    // Heuristic: telewebion.ir sometimes restricts non-IR IPs on sports/popular events
+                    countryCode.equals("IR", ignoreCase = true) &&
+                        stream.url.contains("telewebion.ir", ignoreCase = true) -> 1
+                    else -> 0
+                }
+            }
+                .thenByDescending { it.url.startsWith("https://", ignoreCase = true) }
+                .thenByDescending { qualityScore(it.qualityHint) }
+                .thenBy { if (it.sourceName.contains("starter", ignoreCase = true)) 0 else 1 }
+        )
+    }
+
+    private fun qualityScore(hint: String): Int {
+        return when (hint.uppercase(Locale.ROOT)) {
+            "4K", "2160P", "UHD" -> 4
+            "1080P", "FHD" -> 3
+            "720P", "HD" -> 2
+            "576P", "480P", "SD" -> 1
+            else -> 0
+        }
+    }
+
+    private fun pickBestName(group: List<RawM3uEntry>): String {
+        return group
+            .map { it.name.trim() }
+            .filter { it.isNotBlank() }
+            .minByOrNull { name ->
+                // Prefer clean readable names without noise
+                val penalty = if (name.length > 35) 10 else 0
+                penalty + name.length
+            } ?: "Channel"
+    }
+
+    private fun pickBestCategory(group: List<RawM3uEntry>, name: String, countryCode: String): ChannelCategory {
+        if (countryCode == "SPORTS") return ChannelCategory.SPORTS
+        for (entry in group) {
+            val cat = ChannelCategory.classify(entry.groupTitle, name)
+            if (cat != ChannelCategory.GENERAL) return cat
+        }
+        return ChannelCategory.GENERAL
+    }
+
+    private fun buildStreamLabel(entry: RawM3uEntry): String {
+        val parts = mutableListOf<String>()
+        if (entry.qualityHint.isNotBlank()) parts.add(entry.qualityHint)
+        if (entry.sourceName.isNotBlank()) parts.add(entry.sourceName)
+        if (entry.geoBlockedHint) parts.add("Geo")
+        return parts.joinToString(" • ")
+    }
+}

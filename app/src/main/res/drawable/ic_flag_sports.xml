@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="36dp" android:height="24dp"
+    android:viewportWidth="90" android:viewportHeight="60">
+    <path android:fillColor="#0E4429" android:pathData="M0,0h90v60h-90z" />
+    <path android:fillColor="#22C55E" android:pathData="M0,0h90v12h-90z M0,24h90v12h-90z M0,48h90v12h-90z" />
+    <!-- Football -->
+    <path android:fillColor="#FFFFFF" android:pathData="M45,14 A16,16 0 1,0 45,46 A16,16 0 1,0 45,14 Z" />
+    <path android:fillColor="#111827"
+        android:pathData="M45,23 L51,27.5 L48.8,34.5 L41.2,34.5 L39,27.5 Z" />
+    <path android:fillColor="#111827"
+        android:pathData="M45,14 L49,17 L45,23 L41,17 Z M59,24 L56,30 L51,27.5 L53,21 Z M54,43 L48.8,39 L48.8,34.5 L55,34 Z M36,43 L35,34 L41.2,34.5 L41.2,39 Z M31,24 L37,21 L39,27.5 L34,30 Z" />
+</vector>

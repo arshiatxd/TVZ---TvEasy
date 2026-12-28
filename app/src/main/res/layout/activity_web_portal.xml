@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_primary"
+    android:orientation="vertical">
+
+    <!-- Compact Top Bar (46dp) -->
+    <LinearLayout
+        android:id="@+id/webTopBar"
+        android:layout_width="match_parent"
+        android:layout_height="46dp"
+        android:background="@color/bg_surface"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp">
+
+        <ImageButton
+            android:id="@+id/btnWebBack"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="@drawable/bg_focusable_nav"
+            android:contentDescription="@string/go_back"
+            android:src="@drawable/ic_back"
+            app:tint="@color/text_primary" />
+
+        <ImageButton
+            android:id="@+id/btnWebReload"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="@drawable/bg_focusable_nav"
+            android:contentDescription="@string/refresh"
+            android:src="@drawable/ic_refresh"
+            app:tint="@color/text_primary" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/webTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/text_primary"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/webStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/accent_primary"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <!-- Appears & glows emerald when a real stream (.m3u8/.mpd/.mp4) is detected -->
+        <Button
+            android:id="@+id/btnPlayDetectedStream"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/bg_focusable_button"
+            android:drawableStart="@drawable/ic_play"
+            android:drawablePadding="4dp"
+            android:drawableTint="@color/accent_sports"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:text="@string/play_in_exoplayer"
+            android:textAllCaps="false"
+            android:textColor="@color/accent_sports"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/btnNextServer"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/bg_focusable_button"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:text="@string/next_server"
+            android:textAllCaps="false"
+            android:textColor="@color/text_primary"
+            android:textSize="11sp"
+            android:visibility="gone" />
+
+        <ImageButton
+            android:id="@+id/btnToggleCursor"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="@drawable/bg_focusable_nav"
+            android:contentDescription="@string/cursor_on"
+            android:src="@drawable/ic_cursor"
+            app:tint="@color/accent_primary" />
+
+        <ImageButton
+            android:id="@+id/btnOpenExternal"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="@drawable/bg_focusable_nav"
+            android:contentDescription="@string/open_external"
+            android:src="@drawable/ic_external"
+            app:tint="@color/text_secondary" />
+
+        <ImageButton
+            android:id="@+id/btnWebClose"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="@drawable/bg_focusable_nav"
+            android:contentDescription="@string/go_back"
+            android:src="@drawable/ic_close"
+            app:tint="@color/danger" />
+    </LinearLayout>
+
+    <ProgressBar
+        android:id="@+id/webProgress"
+        style="@style/Widget.AppCompat.ProgressBar.Horizontal"
+        android:layout_width="match_parent"
+        android:layout_height="3dp"
+        android:max="100"
+        android:progressTint="@color/accent_primary"
+        android:visibility="gone" />
+
+    <!-- WebView + Virtual Cursor + Fullscreen HTML5 container -->
+    <FrameLayout
+        android:id="@+id/webContainer"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <WebView
+            android:id="@+id/webView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/black" />
+
+        <com.tveasy.app.ui.web.VirtualMouseView
+            android:id="@+id/virtualMouse"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clickable="false"
+            android:focusable="false"
+            android:visibility="gone" />
+
+        <FrameLayout
+            android:id="@+id/fullscreenVideoContainer"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/black"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/webErrorBox"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_panel"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="22dp"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="@string/web_error"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnWebErrorRetry"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="10dp"
+                    android:background="@drawable/bg_focusable_button"
+                    android:text="@string/refresh"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_primary" />
+
+                <Button
+                    android:id="@+id/btnWebErrorBrowser"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:background="@drawable/bg_focusable_button"
+                    android:text="@string/open_external"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_primary" />
+            </LinearLayout>
+        </LinearLayout>
+    </FrameLayout>
+</LinearLayout>

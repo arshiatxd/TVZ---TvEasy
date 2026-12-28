@@ -1,0 +1,276 @@
+package com.tveasy.app.data
+
+import android.content.Context
+import com.tveasy.app.model.Channel
+import com.tveasy.app.model.ChannelCategory
+import com.tveasy.app.model.CountryCatalog
+import com.tveasy.app.model.CustomPlaylist
+import com.tveasy.app.model.RawM3uEntry
+import com.tveasy.app.model.ServerStream
+import com.tveasy.app.model.WebPortalBookmark
+import com.tveasy.app.network.NetworkModule
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.Request
+import org.json.JSONArray
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.net.URI
+
+class ChannelRepository(
+    private val context: Context,
+    private val db: TvEasyDatabase,
+    private val prefs: PrefsManager,
+    private val network: NetworkModule
+) {
+    private val syncTtlMs = 12L * 60L * 60L * 1000L // 12 hours
+    private val starterVersion = 4
+
+    suspend fun ensureStarterSeeded() = withContext(Dispatchers.IO) {
+        if (prefs.starterSeededVersion >= starterVersion && db.hasChannelsForCountry("IR_SAT")) {
+            return@withContext
+        }
+        val byCountry = loadStarterEntriesByCountry()
+        val favs = db.getFavoriteIds()
+        val mem = db.getServerMemoryMap()
+        val hist = db.getWatchHistoryMap()
+
+        byCountry.forEach { (country, entries) ->
+            if (!db.hasChannelsForCountry(country)) {
+                val aggregated = ChannelAggregator.aggregate(entries, country, favs, mem, hist)
+                db.replaceCountryChannels(country, aggregated, updateSyncTime = false)
+            }
+        }
+        prefs.starterSeededVersion = starterVersion
+    }
+
+    suspend fun getChannels(
+        countryCode: String,
+        category: ChannelCategory = ChannelCategory.ALL,
+        query: String = ""
+    ): List<Channel> = withContext(Dispatchers.IO) {
+        when (countryCode.uppercase()) {
+            CountryCatalog.CODE_FAVORITES -> db.getFavoriteChannels(query)
+            CountryCatalog.CODE_RECENT -> db.getRecentChannels(query)
+            CountryCatalog.CODE_CUSTOM -> getCustomAndPlaylistChannels(category, query)
+            else -> db.getChannels(countryCode, category, query)
+        }
+    }
+
+    private fun getCustomAndPlaylistChannels(category: ChannelCategory, query: String): List<Channel> {
+        val result = mutableListOf<Channel>()
+        result.addAll(db.getChannels("CUSTOM", category, query))
+        db.getCustomPlaylists().forEach { pl ->
+            result.addAll(db.getChannels("PL_${pl.id}", category, query))
+        }
+        return result.sortedWith(
+            compareByDescending<Channel> { it.isFavorite }.thenBy { it.name.lowercase() }
+        )
+    }
+
+    suspend fun getSportsChannels(query: String = ""): List<Channel> = withContext(Dispatchers.IO) {
+        db.getSportsChannels(query)
+    }
+
+    suspend fun getChannelById(id: String): Channel? = withContext(Dispatchers.IO) {
+        db.getChannelById(id)
+    }
+
+    fun isSyncStale(countryCode: String): Boolean {
+        val upper = countryCode.uppercase()
+        if (upper == CountryCatalog.CODE_FAVORITES || upper == CountryCatalog.CODE_RECENT || upper == CountryCatalog.CODE_CUSTOM) {
+            return false
+        }
+        val last = db.getLastSyncedAt(upper)
+        return last == 0L || (System.currentTimeMillis() - last) > syncTtlMs
+    }
+
+    suspend fun syncCountry(countryCode: String): Result<Int> = withContext(Dispatchers.IO) {
+        val source = CountryCatalog.findByCode(countryCode)
+            ?: return@withContext Result.failure(IllegalArgumentException("Unknown country: $countryCode"))
+
+        val collected = mutableListOf<RawM3uEntry>()
+        // Include starter pack mirrors so curated channels always have extra fallback servers
+        collected.addAll(loadStarterEntriesByCountry()[source.code.uppercase()].orEmpty())
+
+        var successCount = 0
+        var lastError: Throwable? = null
+        val client = network.okHttpClient()
+
+        for (url in source.playlistUrls) {
+            try {
+                val request = Request.Builder()
+                    .url(url)
+                    .header("User-Agent", prefs.customUserAgent)
+                    .build()
+                client.newCall(request).execute().use { resp ->
+                    if (resp.isSuccessful) {
+                        val body = resp.body ?: return@use
+                        val hostLabel = sourceHostLabel(url)
+                        BufferedReader(InputStreamReader(body.byteStream(), Charsets.UTF_8), 16 * 1024).use { reader ->
+                            val parsed = M3uParser.parse(reader, sourceName = hostLabel)
+                            // Cap huge playlists (e.g., US ~3000 entries) mildly to keep 1GB TV snappy
+                            collected.addAll(parsed.take(MAX_ENTRIES_PER_SOURCE))
+                            successCount++
+                        }
+                    } else {
+                        lastError = IllegalStateException("HTTP ${resp.code} for $url")
+                    }
+                }
+            } catch (t: Throwable) {
+                lastError = t
+            }
+        }
+
+        if (successCount == 0) {
+            return@withContext Result.failure(lastError ?: IllegalStateException("Failed to fetch playlists"))
+        }
+
+        val filtered = when (source.code.uppercase()) {
+            CountryCatalog.CODE_IR -> collected.filter { IranChannelClassifier.isNationalIranChannel(it) }
+            CountryCatalog.CODE_IR_SAT -> collected.filter { !IranChannelClassifier.isNationalIranChannel(it) }
+            else -> collected
+        }
+
+        val favs = db.getFavoriteIds()
+        val mem = db.getServerMemoryMap()
+        val hist = db.getWatchHistoryMap()
+        val aggregated = ChannelAggregator.aggregate(filtered, source.code, favs, mem, hist)
+        db.replaceCountryChannels(source.code, aggregated, updateSyncTime = true)
+        Result.success(aggregated.size)
+    }
+
+    suspend fun syncCustomPlaylist(playlistId: Long, name: String, url: String): Result<Int> = withContext(Dispatchers.IO) {
+        try {
+            val request = Request.Builder()
+                .url(url)
+                .header("User-Agent", prefs.customUserAgent)
+                .build()
+            val entries = network.okHttpClient().newCall(request).execute().use { resp ->
+                if (!resp.isSuccessful) throw IllegalStateException("HTTP ${resp.code}")
+                val body = resp.body ?: throw IllegalStateException("Empty body")
+                BufferedReader(InputStreamReader(body.byteStream(), Charsets.UTF_8), 16 * 1024).use { reader ->
+                    M3uParser.parse(reader, sourceName = name.ifBlank { sourceHostLabel(url) })
+                }
+            }
+            val code = "PL_$playlistId"
+            val aggregated = ChannelAggregator.aggregate(
+                entries,
+                code,
+                db.getFavoriteIds(),
+                db.getServerMemoryMap(),
+                db.getWatchHistoryMap()
+            )
+            db.replaceCountryChannels(code, aggregated, updateSyncTime = true)
+            db.updateCustomPlaylistStats(playlistId, aggregated.size)
+            Result.success(aggregated.size)
+        } catch (t: Throwable) {
+            Result.failure(t)
+        }
+    }
+
+    suspend fun addCustomPlaylist(name: String, url: String): Result<Int> = withContext(Dispatchers.IO) {
+        val id = db.upsertCustomPlaylist(name, url, CountryCatalog.CODE_CUSTOM)
+        if (id <= 0L) return@withContext Result.failure(IllegalStateException("Failed to save playlist"))
+        syncCustomPlaylist(id, name, url)
+    }
+
+    suspend fun addCustomChannel(name: String, urls: List<String>, logoUrl: String, category: ChannelCategory): Channel =
+        withContext(Dispatchers.IO) {
+            val cleanUrls = urls.map { it.trim() }.filter { it.startsWith("http://", true) || it.startsWith("https://", true) }
+            val key = ChannelAggregator.normalizeKey(null, name) + "_" + System.currentTimeMillis()
+            val servers = cleanUrls.mapIndexed { idx, u ->
+                ServerStream(url = u, label = "Custom ${idx + 1}", sourceName = "Custom")
+            }
+            val channel = Channel(
+                id = "CUSTOM:$key",
+                name = name.trim(),
+                normalizedKey = key,
+                logoUrl = logoUrl.trim(),
+                countryCode = "CUSTOM",
+                category = category,
+                servers = servers,
+                isCustom = true
+            )
+            db.insertCustomChannel(channel)
+            channel
+        }
+
+    suspend fun toggleFavorite(channelId: String): Boolean = withContext(Dispatchers.IO) {
+        db.toggleFavorite(channelId)
+    }
+
+    suspend fun recordWatch(channelId: String) = withContext(Dispatchers.IO) {
+        db.recordWatch(channelId)
+    }
+
+    suspend fun saveWorkingServer(channelId: String, index: Int) = withContext(Dispatchers.IO) {
+        db.saveWorkingServerIndex(channelId, index)
+    }
+
+    fun getEnabledCountryCodes(): List<String> = db.getEnabledCountryCodes()
+    fun setCountryEnabled(code: String, enabled: Boolean) = db.setCountryEnabled(code, enabled)
+    fun getCustomPlaylists(): List<CustomPlaylist> = db.getCustomPlaylists()
+    fun deleteCustomPlaylist(id: Long) = db.deleteCustomPlaylist(id)
+    fun getWebBookmarks(section: String): List<WebPortalBookmark> = db.getWebBookmarks(section)
+    fun addWebBookmark(name: String, url: String, section: String): Long = db.addWebBookmark(name, url, section)
+    fun deleteWebBookmark(id: Long) = db.deleteWebBookmark(id)
+
+    suspend fun clearCacheAndReseed() = withContext(Dispatchers.IO) {
+        db.clearPlaylistCache()
+        prefs.starterSeededVersion = 0
+        ensureStarterSeeded()
+    }
+
+    private fun loadStarterEntriesByCountry(): Map<String, List<RawM3uEntry>> {
+        val result = mutableMapOf<String, MutableList<RawM3uEntry>>()
+        try {
+            val json = context.assets.open("starter_channels.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val arr = JSONArray(json)
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                val country = obj.getString("country").uppercase()
+                val name = obj.getString("name")
+                val logo = obj.optString("logo", "")
+                val category = obj.optString("category", "General")
+                val tvgId = obj.optString("tvgId", "")
+                val serversArr = obj.getJSONArray("servers")
+                for (j in 0 until serversArr.length()) {
+                    val sObj = serversArr.getJSONObject(j)
+                    result.getOrPut(country) { mutableListOf() }.add(
+                        RawM3uEntry(
+                            tvgId = tvgId,
+                            name = name,
+                            logoUrl = logo,
+                            groupTitle = category,
+                            url = sObj.getString("url"),
+                            qualityHint = sObj.optString("quality", ""),
+                            geoBlockedHint = sObj.optBoolean("geoBlocked", false),
+                            sourceName = sObj.optString("source", "Starter")
+                        )
+                    )
+                }
+            }
+        } catch (_: Exception) {
+            // Gracefully ignore if asset missing
+        }
+        return result
+    }
+
+    private fun sourceHostLabel(url: String): String {
+        return try {
+            val host = URI(url).host.orEmpty().lowercase()
+            when {
+                host.contains("free-tv") || url.contains("Free-TV", true) -> "Free-TV"
+                host.contains("iptv-org") -> "iptv-org"
+                else -> host.removePrefix("www.")
+            }
+        } catch (_: Exception) {
+            "Online"
+        }
+    }
+
+    companion object {
+        private const val MAX_ENTRIES_PER_SOURCE = 1200
+    }
+}

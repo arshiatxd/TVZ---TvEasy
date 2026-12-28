@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="36dp"
+    android:height="24dp"
+    android:viewportWidth="90"
+    android:viewportHeight="60">
+    <!-- Iran Lion and Sun Flag (شیر و خورشید) -->
+    <path android:fillColor="#239F40" android:pathData="M0,0h90v20h-90z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M0,20h90v20h-90z" />
+    <path android:fillColor="#DA0000" android:pathData="M0,40h90v20h-90z" />
+
+    <!-- Rising Sun with Rays (behind the Lion) -->
+    <path android:fillColor="#D4AF37"
+        android:pathData="M45,21 L46.2,24.8 L49.5,22.2 L48.2,26 L52.2,24.8 L49.5,27.8 L53.5,28.5 L49.5,30 L50,31 L40,31 L40.5,30 L36.5,28.5 L40.5,27.8 L37.8,24.8 L41.8,26 L40.5,22.2 L43.8,24.8 Z" />
+    <path android:fillColor="#F0C83C"
+        android:pathData="M39.5,30 A5.5,5.5 0 0,1 50.5,30 Z" />
+
+    <!-- Golden Lion standing with raised front paw & curved sword (Shamshir) -->
+    <!-- Body, back legs, torso, head & mane -->
+    <path android:fillColor="#C59B27"
+        android:pathData="M34.5,36.5 L34.5,33.5 L36.5,31.2 L39,30.2 L43,29.8 L46,29.2 L47.2,27.2 L49.2,26.8 L51,27.4 L51.6,29 L50.4,30.8 L49.6,32.2 L51.2,32.2 L51.5,33.2 L49,33.5 L47.5,33.2 L46.8,36.5 L45,36.5 L45.3,33.8 L42.5,34.2 L39.2,34.0 L38.6,36.5 L37,36.5 L37.2,34.2 L35.8,34.5 L35.8,36.5 Z" />
+    <!-- Lion curved tail curled up at left -->
+    <path android:fillColor="#00000000"
+        android:strokeColor="#C59B27"
+        android:strokeWidth="1.2"
+        android:strokeLineCap="round"
+        android:pathData="M35.5,31.5 C33.2,29.8 32.8,27.2 34.4,26.0 C35.5,25.2 36.2,26.0 35.6,26.8" />
+    <!-- Raised paw holding Shamshir (curved Persian sword) -->
+    <path android:fillColor="#00000000"
+        android:strokeColor="#B88E1A"
+        android:strokeWidth="1.15"
+        android:strokeLineCap="round"
+        android:pathData="M48.8,29.0 L52.0,27.2" />
+    <!-- Shamshir blade -->
+    <path android:fillColor="#E5C158"
+        android:strokeColor="#8A6910"
+        android:strokeWidth="0.4"
+        android:pathData="M51.5,27.8 L54.2,26.0 C55.6,24.8 56.2,23.2 55.6,21.5 L54.6,22.1 C54.8,23.2 54.4,24.2 53.3,25.1 L50.9,26.9 Z" />
+    <!-- Subtle Lion outline / base ground line -->
+    <path android:fillColor="#9A7616"
+        android:pathData="M33.5,36.6 L51.5,36.6 L51.5,37.4 L33.5,37.4 Z" />
+</vector>

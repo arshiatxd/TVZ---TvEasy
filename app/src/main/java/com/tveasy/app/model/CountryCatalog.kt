@@ -1,0 +1,140 @@
+package com.tveasy.app.model
+
+import com.tveasy.app.R
+
+data class CountrySource(
+    val code: String,
+    val nameRes: Int,
+    val flagRes: Int,
+    val playlistUrls: List<String>,
+    val isPinnedDefault: Boolean = false
+)
+
+object CountryCatalog {
+    const val CODE_FAVORITES = "FAV"
+    const val CODE_RECENT = "RECENT"
+    const val CODE_IR_SAT = "IR_SAT"
+    const val CODE_IR = "IR"
+    const val CODE_TR = "TR"
+    const val CODE_SPORTS = "SPORTS"
+    const val CODE_CUSTOM = "CUSTOM"
+
+    val pinnedDefaults: List<CountrySource> = listOf(
+        CountrySource(
+            code = "IR_SAT",
+            nameRes = R.string.country_ir_sat,
+            flagRes = R.drawable.ic_flag_ir,
+            playlistUrls = listOf(
+                "https://iptv-org.github.io/iptv/languages/fas.m3u",
+                "https://iptv-org.github.io/iptv/countries/ir.m3u"
+            ),
+            isPinnedDefault = true
+        ),
+        CountrySource(
+            code = "IR",
+            nameRes = R.string.country_ir,
+            flagRes = R.drawable.ic_flag_ir,
+            playlistUrls = listOf(
+                "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_iran.m3u8",
+                "https://iptv-org.github.io/iptv/countries/ir.m3u"
+            ),
+            isPinnedDefault = true
+        ),
+        CountrySource(
+            code = "TR",
+            nameRes = R.string.country_tr,
+            flagRes = R.drawable.ic_flag_tr,
+            playlistUrls = listOf(
+                "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_turkey.m3u8",
+                "https://iptv-org.github.io/iptv/countries/tr.m3u"
+            ),
+            isPinnedDefault = true
+        ),
+        CountrySource(
+            code = "SPORTS",
+            nameRes = R.string.country_sports,
+            flagRes = R.drawable.ic_flag_sports,
+            playlistUrls = listOf(
+                "https://iptv-org.github.io/iptv/categories/sports.m3u"
+            ),
+            isPinnedDefault = true
+        ),
+        CountrySource(
+            code = "US",
+            nameRes = R.string.country_us,
+            flagRes = R.drawable.ic_flag_us,
+            playlistUrls = listOf(
+                "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_usa.m3u8",
+                "https://iptv-org.github.io/iptv/countries/us.m3u"
+            ),
+            isPinnedDefault = true
+        ),
+        CountrySource(
+            code = "UK",
+            nameRes = R.string.country_uk,
+            flagRes = R.drawable.ic_flag_uk,
+            playlistUrls = listOf(
+                "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_uk.m3u8",
+                "https://iptv-org.github.io/iptv/countries/uk.m3u"
+            ),
+            isPinnedDefault = true
+        ),
+        CountrySource(
+            code = "DE",
+            nameRes = R.string.country_de,
+            flagRes = R.drawable.ic_flag_de,
+            playlistUrls = listOf("https://iptv-org.github.io/iptv/countries/de.m3u"),
+            isPinnedDefault = true
+        ),
+        CountrySource(
+            code = "FR",
+            nameRes = R.string.country_fr,
+            flagRes = R.drawable.ic_flag_fr,
+            playlistUrls = listOf("https://iptv-org.github.io/iptv/countries/fr.m3u"),
+            isPinnedDefault = true
+        ),
+        CountrySource(
+            code = "AE",
+            nameRes = R.string.country_ae,
+            flagRes = R.drawable.ic_flag_ae,
+            playlistUrls = listOf("https://iptv-org.github.io/iptv/countries/ae.m3u"),
+            isPinnedDefault = true
+        )
+    )
+
+    val optionalCountries: List<CountrySource> = listOf(
+        CountrySource("ES", R.string.country_es, R.drawable.ic_flag_es, listOf("https://iptv-org.github.io/iptv/countries/es.m3u")),
+        CountrySource("IT", R.string.country_it, R.drawable.ic_flag_it, listOf("https://iptv-org.github.io/iptv/countries/it.m3u")),
+        CountrySource("RU", R.string.country_ru, R.drawable.ic_flag_ru, listOf("https://iptv-org.github.io/iptv/countries/ru.m3u")),
+        CountrySource("NL", R.string.country_nl, R.drawable.ic_flag_nl, listOf("https://iptv-org.github.io/iptv/countries/nl.m3u")),
+        CountrySource("CA", R.string.country_ca, R.drawable.ic_flag_ca, listOf("https://iptv-org.github.io/iptv/countries/ca.m3u")),
+        CountrySource("AU", R.string.country_au, R.drawable.ic_flag_au, listOf("https://iptv-org.github.io/iptv/countries/au.m3u")),
+        CountrySource("BR", R.string.country_br, R.drawable.ic_flag_br, listOf("https://iptv-org.github.io/iptv/countries/br.m3u")),
+        CountrySource("AR", R.string.country_ar, R.drawable.ic_flag_ar, listOf("https://iptv-org.github.io/iptv/countries/ar.m3u")),
+        CountrySource("IN", R.string.country_in, R.drawable.ic_flag_in, listOf("https://iptv-org.github.io/iptv/countries/in.m3u")),
+        CountrySource("JP", R.string.country_jp, R.drawable.ic_flag_jp, listOf("https://iptv-org.github.io/iptv/countries/jp.m3u")),
+        CountrySource("KR", R.string.country_kr, R.drawable.ic_flag_kr, listOf("https://iptv-org.github.io/iptv/countries/kr.m3u")),
+        CountrySource("SA", R.string.country_sa, R.drawable.ic_flag_sa, listOf("https://iptv-org.github.io/iptv/countries/sa.m3u")),
+        CountrySource("IQ", R.string.country_iq, R.drawable.ic_flag_iq, listOf("https://iptv-org.github.io/iptv/countries/iq.m3u")),
+        CountrySource("AF", R.string.country_af, R.drawable.ic_flag_af, listOf("https://iptv-org.github.io/iptv/countries/af.m3u")),
+        CountrySource("AZ", R.string.country_az, R.drawable.ic_flag_az, listOf("https://iptv-org.github.io/iptv/countries/az.m3u")),
+        CountrySource("SE", R.string.country_se, R.drawable.ic_flag_se, listOf("https://iptv-org.github.io/iptv/countries/se.m3u")),
+        CountrySource("CH", R.string.country_ch, R.drawable.ic_flag_ch, listOf("https://iptv-org.github.io/iptv/countries/ch.m3u")),
+        CountrySource("PL", R.string.country_pl, R.drawable.ic_flag_pl, listOf("https://iptv-org.github.io/iptv/countries/pl.m3u")),
+        CountrySource("GR", R.string.country_gr, R.drawable.ic_flag_gr, listOf("https://iptv-org.github.io/iptv/countries/gr.m3u")),
+        CountrySource("PT", R.string.country_pt, R.drawable.ic_flag_pt, listOf("https://iptv-org.github.io/iptv/countries/pt.m3u"))
+    )
+
+    val allCountries: List<CountrySource> = pinnedDefaults + optionalCountries
+
+    private val byCode: Map<String, CountrySource> = allCountries.associateBy { it.code.uppercase() }
+
+    fun findByCode(code: String?): CountrySource? {
+        if (code.isNullOrBlank()) return null
+        return byCode[code.uppercase()]
+    }
+
+    fun flagResFor(code: String?): Int {
+        return findByCode(code)?.flagRes ?: R.drawable.ic_flag_globe
+    }
+}

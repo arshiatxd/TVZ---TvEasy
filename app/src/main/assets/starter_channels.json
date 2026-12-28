@@ -1,0 +1,1157 @@
+[
+    {
+        "country":  "IR_SAT",
+        "tvgId":  "PersianaCinema.fr",
+        "name":  "Persiana Cinema",
+        "category":  "Movies",
+        "logo":  "https://i.imgur.com/hgIro9r.png",
+        "servers":  [
+                        {
+                            "url":  "https://cinehls.persiana.live/hls/stream.m3u8",
+                            "quality":  "HD",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "IR_SAT",
+        "tvgId":  "PersianaSeries.fr",
+        "name":  "Persiana Series",
+        "category":  "Movies",
+        "logo":  "",
+        "servers":  [
+                        {
+                            "url":  "https://onehls.persiana.live/hls/stream.m3u8",
+                            "quality":  "HD",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "IR_SAT",
+        "tvgId":  "PersianaIranian.fr",
+        "name":  "Persiana Iranian",
+        "category":  "Movies",
+        "logo":  "https://i.imgur.com/vqrrpBi.png",
+        "servers":  [
+                        {
+                            "url":  "https://irhls.persiana.live/hls/stream.m3u8",
+                            "quality":  "HD",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "IR_SAT",
+        "tvgId":  "PersianaFamily.fr",
+        "name":  "Persiana Family",
+        "category":  "Movies",
+        "logo":  "https://i.imgur.com/lMZsuWi.png",
+        "servers":  [
+                        {
+                            "url":  "https://familyhls.persiana.live/hls/stream.m3u8",
+                            "quality":  "HD",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "IR_SAT",
+        "tvgId":  "PersianaComedy.fr",
+        "name":  "Persiana Comedy",
+        "category":  "Entertainment",
+        "logo":  "https://i.imgur.com/DBZ3Pi5.png",
+        "servers":  [
+                        {
+                            "url":  "https://comedyhls.persiana.live/hls/stream.m3u8",
+                            "quality":  "HD",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "IR_SAT",
+        "tvgId":  "PersianaSport.fr",
+        "name":  "Persiana Sport / Fight",
+        "category":  "Sports",
+        "logo":  "",
+        "servers":  [
+                        {
+                            "url":  "https://fighthls.persiana.live/hls/stream.m3u8",
+                            "quality":  "HD",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "IR_SAT",
+        "tvgId":  "PersianaDocs.fr",
+        "name":  "Persiana Docs",
+        "category":  "Documentary",
+        "logo":  "",
+        "servers":  [
+                        {
+                            "url":  "https://scihls.persiana.live/hls/stream.m3u8",
+                            "quality":  "HD",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "IR_SAT",
+        "tvgId":  "PersianaJunior.fr",
+        "name":  "Persiana Junior",
+        "category":  "Kids",
+        "logo":  "https://i.imgur.com/zeKHZYG.png",
+        "servers":  [
+                        {
+                            "url":  "https://junhls.persiana.live/hls/stream.m3u8",
+                            "quality":  "HD",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "IR_SAT",
+        "tvgId":  "PersianaTurkiye.fr",
+        "name":  "Persiana Turkiye",
+        "category":  "Entertainment",
+        "logo":  "",
+        "servers":  [
+                        {
+                            "url":  "https://turkhls.persiana.live/hls/stream.m3u8",
+                            "quality":  "HD",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "IR_SAT",
+        "tvgId":  "IranInternational.uk",
+        "name":  "Iran International",
+        "category":  "News",
+        "logo":  "https://i.imgur.com/55RpaF3.png",
+        "servers":  [
+                        {
+                            "url":  "https://hlspackager.akamaized.net/live/DB/IRAN_INTERNATIONAL/HLS/IRAN_INTERNATIONAL.m3u8",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "IR_SAT",
+        "tvgId":  "4UTV.tr",
+        "name":  "4U TV",
+        "category":  "Entertainment",
+        "logo":  "https://i.imgur.com/PexhKwp.png",
+        "servers":  [
+                        {
+                            "url":  "https://hls.4utv.live/hls/stream.m3u8",
+                            "quality":  "720P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "IR_SAT",
+        "tvgId":  "247BoxTV.ir",
+        "name":  "247 Box TV",
+        "category":  "Entertainment",
+        "logo":  "https://i.imgur.com/t5AUthL.png",
+        "servers":  [
+                        {
+                            "url":  "https://hls.247box.live/hls/stream.m3u8",
+                            "quality":  "HD",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "IR_SAT",
+        "tvgId":  "AvangTV.us",
+        "name":  "Avang TV",
+        "category":  "Music",
+        "logo":  "https://i.imgur.com/3I1n7fO.png",
+        "servers":  [
+                        {
+                            "url":  "https://hls.avang.live/hls/stream.m3u8",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "IR_SAT",
+        "tvgId":  "4Music.fr",
+        "name":  "4 Music",
+        "category":  "Music",
+        "logo":  "",
+        "servers":  [
+                        {
+                            "url":  "https://musichls.persiana.live/hls/stream.m3u8",
+                            "quality":  "HD",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "IR_SAT",
+        "tvgId":  "PBCTapeshTV.us",
+        "name":  "PBC Tapesh TV",
+        "category":  "Entertainment",
+        "logo":  "https://i.imgur.com/50JzsmH.png",
+        "servers":  [
+                        {
+                            "url":  "https://iptv.tapesh.tv/tapesh/playlist.m3u8",
+                            "quality":  "720P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "IR_SAT",
+        "tvgId":  "AfraFilm.ir",
+        "name":  "Afra Film",
+        "category":  "Movies",
+        "logo":  "",
+        "servers":  [
+                        {
+                            "url":  "https://afrafhls.wns.live/hls/stream.m3u8",
+                            "quality":  "HD",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "IR_SAT",
+        "tvgId":  "AfraSeries.ir",
+        "name":  "Afra Series",
+        "category":  "Movies",
+        "logo":  "",
+        "servers":  [
+                        {
+                            "url":  "https://afrashls.wns.live/hls/stream.m3u8",
+                            "quality":  "HD",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "IR",
+        "tvgId":  "VarzeshTV.ir",
+        "name":  "IRIB Varzesh",
+        "category":  "Sports",
+        "logo":  "https://i.imgur.com/tRLSrxa.png",
+        "servers":  [
+                        {
+                            "url":  "https://ncdn.telewebion.ir/varzesh/live/playlist.m3u8",
+                            "quality":  "HD",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "IR",
+        "tvgId":  "IRIB3.ir",
+        "name":  "IRIB TV3",
+        "category":  "General",
+        "logo":  "https://i.imgur.com/6cIaH0c.png",
+        "servers":  [
+                        {
+                            "url":  "https://ncdn.telewebion.ir/tv3/live/playlist.m3u8",
+                            "quality":  "HD",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "IR",
+        "tvgId":  "IRIB1.ir",
+        "name":  "IRIB TV1",
+        "category":  "General",
+        "logo":  "https://i.imgur.com/rad9Guw.png",
+        "servers":  [
+                        {
+                            "url":  "https://ncdn.telewebion.ir/tv1/live/playlist.m3u8",
+                            "quality":  "HD",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "IR",
+        "tvgId":  "IRIB2.ir",
+        "name":  "IRIB TV2",
+        "category":  "General",
+        "logo":  "https://i.imgur.com/FKiTd3O.png",
+        "servers":  [
+                        {
+                            "url":  "https://ncdn.telewebion.ir/tv2/live/playlist.m3u8",
+                            "quality":  "HD",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "IR",
+        "tvgId":  "IRIB4.ir",
+        "name":  "IRIB TV4",
+        "category":  "General",
+        "logo":  "https://i.imgur.com/fsdz81l.png",
+        "servers":  [
+                        {
+                            "url":  "https://ncdn.telewebion.ir/tv4/live/playlist.m3u8",
+                            "quality":  "HD",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "IR",
+        "tvgId":  "IRIB5.ir",
+        "name":  "IRIB TV5",
+        "category":  "General",
+        "logo":  "https://i.imgur.com/VdOFcN4.png",
+        "servers":  [
+                        {
+                            "url":  "https://ncdn.telewebion.ir/tehran/live/playlist.m3u8",
+                            "quality":  "HD",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "IR",
+        "tvgId":  "iFilmPersian.ir",
+        "name":  "iFilm Persian",
+        "category":  "Movies",
+        "logo":  "https://upload.wikimedia.org/wikipedia/commons/b/b9/IFILM.png",
+        "servers":  [
+                        {
+                            "url":  "https://ncdn.telewebion.ir/ifilm/live/playlist.m3u8",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "IR",
+        "tvgId":  "IRINN.ir",
+        "name":  "IRINN",
+        "category":  "News",
+        "logo":  "https://i.imgur.com/7HL4joq.png",
+        "servers":  [
+                        {
+                            "url":  "http://185.9.2.18/chid_926/index.m3u8",
+                            "quality":  "HD",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "IR",
+        "tvgId":  "Nasim.ir",
+        "name":  "IRIB Nasim",
+        "category":  "Entertainment",
+        "logo":  "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e9/Nasim_TV_logo.svg/960px-Nasim_TV_logo.svg.png",
+        "servers":  [
+                        {
+                            "url":  "https://ncdn.telewebion.ir/nasim/live/playlist.m3u8",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "IR",
+        "tvgId":  "NamayeshTV.ir",
+        "name":  "IRIB Namayesh",
+        "category":  "Movies",
+        "logo":  "https://i.imgur.com/Nq0pCGr.png",
+        "servers":  [
+                        {
+                            "url":  "https://ncdn.telewebion.ir/namayesh/live/playlist.m3u8",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "IR",
+        "tvgId":  "IRIBMostanad.ir",
+        "name":  "IRIB Mostanad",
+        "category":  "Documentary",
+        "logo":  "https://i.imgur.com/lRDgugZ.png",
+        "servers":  [
+                        {
+                            "url":  "https://ncdn.telewebion.ir/mostanad/live/playlist.m3u8",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "IR",
+        "tvgId":  "PooyaTV.ir",
+        "name":  "IRIB Pooya",
+        "category":  "Kids",
+        "logo":  "https://i.imgur.com/hjeQUtg.png",
+        "servers":  [
+                        {
+                            "url":  "https://ncdn.telewebion.ir/pooya/live/playlist.m3u8",
+                            "quality":  "HD",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "TR",
+        "tvgId":  "TRT1.tr",
+        "name":  "TRT 1",
+        "category":  "General",
+        "logo":  "https://i.imgur.com/j786OLG.png",
+        "servers":  [
+                        {
+                            "url":  "https://tv-trt1.medya.trt.com.tr/master.m3u8",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "TR",
+        "tvgId":  "ATV.tr",
+        "name":  "ATV",
+        "category":  "General",
+        "logo":  "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Atv_logo_2011.svg/512px-Atv_logo_2011.svg.png",
+        "servers":  [
+                        {
+                            "url":  "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv.m3u8",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "TR",
+        "tvgId":  "CNNTurk.tr",
+        "name":  "CNN Turk",
+        "category":  "News",
+        "logo":  "https://upload.wikimedia.org/wikipedia/commons/thumb/5/59/CNN_T%C3%BCrk_logo.svg/960px-CNN_T%C3%BCrk_logo.svg.png",
+        "servers":  [
+                        {
+                            "url":  "http://85.117.61.84/cnnturk/index.m3u8",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "TR",
+        "tvgId":  "TRTSpor.tr",
+        "name":  "TRT Spor",
+        "category":  "Sports",
+        "logo":  "https://i.imgur.com/N2wGZyf.png",
+        "servers":  [
+                        {
+                            "url":  "https://tv-trtspor1.medya.trt.com.tr/master.m3u8",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "TR",
+        "tvgId":  "TRTSporYildiz.tr",
+        "name":  "TRT Spor Yildiz",
+        "category":  "Sports",
+        "logo":  "https://i.imgur.com/ysKteM8.png",
+        "servers":  [
+                        {
+                            "url":  "https://trt.daioncdn.net/trtspor-yildiz/master.m3u8?app=web\u0026platform=trtspor",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        },
+                        {
+                            "url":  "https://tv-trtspor2.medya.trt.com.tr/master.m3u8",
+                            "quality":  "HD",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "TR",
+        "tvgId":  "ASpor.tr",
+        "name":  "A Spor",
+        "category":  "Sports",
+        "logo":  "https://i.imgur.com/ZhkZzLf.png",
+        "servers":  [
+                        {
+                            "url":  "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/aspor/aspor.m3u8",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "TR",
+        "tvgId":  "HTSpor.tr",
+        "name":  "HT Spor",
+        "category":  "Sports",
+        "logo":  "",
+        "servers":  [
+                        {
+                            "url":  "https://ciner.daioncdn.net/ht-spor/ht-spor.m3u8?app=web",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "TR",
+        "tvgId":  "TivibuSpor.tr",
+        "name":  "Tivibu Spor",
+        "category":  "Sports",
+        "logo":  "https://i.imgur.com/qvrKQY3.png",
+        "servers":  [
+                        {
+                            "url":  "https://raw.githubusercontent.com/yaskar661-lgtm/stream/refs/heads/main/filbox/tivibusporhd.m3u8",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "TR",
+        "tvgId":  "TRTHaber.tr",
+        "name":  "TRT Haber",
+        "category":  "News",
+        "logo":  "https://i.imgur.com/OVfo8Ab.png",
+        "servers":  [
+                        {
+                            "url":  "https://tv-trthaber.medya.trt.com.tr/master.m3u8",
+                            "quality":  "720P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "TR",
+        "tvgId":  "AHaber.tr",
+        "name":  "A Haber",
+        "category":  "News",
+        "logo":  "https://upload.wikimedia.org/wikipedia/commons/7/7c/Ahaber_Logo.png",
+        "servers":  [
+                        {
+                            "url":  "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/ahaber/ahaber.m3u8",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "TR",
+        "tvgId":  "KanalD.tr",
+        "name":  "Kanal D",
+        "category":  "General",
+        "logo":  "https://i.imgur.com/9o1atM6.png",
+        "servers":  [
+                        {
+                            "url":  "https://demiroren.daioncdn.net/kanald/kanald.m3u8?app=kanald_web\u0026ce=3",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "TR",
+        "tvgId":  "ShowTV.tr",
+        "name":  "Show TV",
+        "category":  "Entertainment",
+        "logo":  "https://i.imgur.com/1l7SCCu.png",
+        "servers":  [
+                        {
+                            "url":  "https://rmtftbjlne.turknet.ercdn.net/bpeytmnqyp/showtv/showtv_1080p.m3u8",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "TR",
+        "tvgId":  "StarTV.tr",
+        "name":  "Star TV",
+        "category":  "General",
+        "logo":  "https://i.imgur.com/9O3DHRB.png",
+        "servers":  [
+                        {
+                            "url":  "https://dogus.daioncdn.net/startv/startv_720p.m3u8?app=a20ac41e-bdc3-4aa1-934d-26b484480ac9\u0026ce=3\u0026sid=8l4w3lst4co5",
+                            "quality":  "720P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "TR",
+        "tvgId":  "TV8.tr",
+        "name":  "TV8",
+        "category":  "Entertainment",
+        "logo":  "https://upload.wikimedia.org/wikipedia/tr/thumb/6/68/Tv8_Yeni_Logo.png/960px-Tv8_Yeni_Logo.png",
+        "servers":  [
+                        {
+                            "url":  "https://tv8.daioncdn.net/tv8/tv8.m3u8?app=7ddc255a-ef47-4e81-ab14-c0e5f2949788\u0026ce=3",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "TR",
+        "tvgId":  "NTV.tr",
+        "name":  "NTV",
+        "category":  "News",
+        "logo":  "https://i.imgur.com/0cNTV.png",
+        "servers":  [
+                        {
+                            "url":  "https://dogus.daioncdn.net/ntv/ntv.m3u8?app=ntv_web",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "TR",
+        "tvgId":  "A2TV.tr",
+        "name":  "A2TV",
+        "category":  "General",
+        "logo":  "https://iatv.tmgrup.com.tr/site/v2/a2tv/i/a2tv-logo.png",
+        "servers":  [
+                        {
+                            "url":  "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/a2tv/a2tv.m3u8",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "TR",
+        "tvgId":  "TRTBelgesel.tr",
+        "name":  "TRT Belgesel",
+        "category":  "Documentary",
+        "logo":  "https://i.imgur.com/MGO87pe.png",
+        "servers":  [
+                        {
+                            "url":  "https://tv-trtbelgesel-dai.medya.trt.com.tr/master.m3u8",
+                            "quality":  "HD",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "TR",
+        "tvgId":  "TRTCocuk.tr",
+        "name":  "TRT Cocuk",
+        "category":  "Kids",
+        "logo":  "https://i.imgur.com/QLFmD6d.png",
+        "servers":  [
+                        {
+                            "url":  "https://tv-trtcocuk.medya.trt.com.tr/master.m3u8",
+                            "quality":  "HD",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "TR",
+        "tvgId":  "FBTV.tr",
+        "name":  "FB TV",
+        "category":  "Sports",
+        "logo":  "https://i.imgur.com/qBVqtYd.png",
+        "servers":  [
+                        {
+                            "url":  "http://1hskrdto.rocketcdn.com/fenerbahcetv.smil/playlist.m3u8",
+                            "quality":  "720P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "TR",
+        "tvgId":  "TJKTV.tr",
+        "name":  "TJK TV",
+        "category":  "Sports",
+        "logo":  "https://i.imgur.com/3zHdkYG.png",
+        "servers":  [
+                        {
+                            "url":  "https://tjktv-live.tjk.org/tjktv.m3u8",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "TR",
+        "tvgId":  "HaberturkTV.tr",
+        "name":  "Haberturk TV",
+        "category":  "News",
+        "logo":  "https://i.imgur.com/6Tw3rUp.png",
+        "servers":  [
+                        {
+                            "url":  "https://tv.ensonhaber.com/haberturk/haberturk.m3u8",
+                            "quality":  "720P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "TR",
+        "tvgId":  "24TV.tr",
+        "name":  "24 TV",
+        "category":  "News",
+        "logo":  "https://i.imgur.com/8FO41es.png",
+        "servers":  [
+                        {
+                            "url":  "https://kanal24-live.lg.mncdn.com/kanal24_turkmedya/live.m3u8",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "TR",
+        "tvgId":  "360.tr",
+        "name":  "360 TV",
+        "category":  "News",
+        "logo":  "https://i.imgur.com/agn47sQ.png",
+        "servers":  [
+                        {
+                            "url":  "https://360tv-live.lg.mncdn.com/tv360_turkmedya/live.m3u8",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "SPORTS",
+        "tvgId":  "PersianaSport.fr",
+        "name":  "Persiana Sport / Fight",
+        "category":  "Sports",
+        "logo":  "",
+        "servers":  [
+                        {
+                            "url":  "https://fighthls.persiana.live/hls/stream.m3u8",
+                            "quality":  "HD",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "SPORTS",
+        "tvgId":  "VarzeshTV.ir",
+        "name":  "IRIB Varzesh",
+        "category":  "Sports",
+        "logo":  "https://i.imgur.com/tRLSrxa.png",
+        "servers":  [
+                        {
+                            "url":  "https://ncdn.telewebion.ir/varzesh/live/playlist.m3u8",
+                            "quality":  "HD",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "SPORTS",
+        "tvgId":  "IRIB3.ir",
+        "name":  "IRIB TV3 (Football)",
+        "category":  "Sports",
+        "logo":  "https://i.imgur.com/6cIaH0c.png",
+        "servers":  [
+                        {
+                            "url":  "https://ncdn.telewebion.ir/tv3/live/playlist.m3u8",
+                            "quality":  "HD",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "SPORTS",
+        "tvgId":  "TRTSpor.tr",
+        "name":  "TRT Spor",
+        "category":  "Sports",
+        "logo":  "https://i.imgur.com/N2wGZyf.png",
+        "servers":  [
+                        {
+                            "url":  "https://tv-trtspor1.medya.trt.com.tr/master.m3u8",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "SPORTS",
+        "tvgId":  "TRTSporYildiz.tr",
+        "name":  "TRT Spor Yildiz",
+        "category":  "Sports",
+        "logo":  "https://i.imgur.com/ysKteM8.png",
+        "servers":  [
+                        {
+                            "url":  "https://trt.daioncdn.net/trtspor-yildiz/master.m3u8?app=web\u0026platform=trtspor",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        },
+                        {
+                            "url":  "https://tv-trtspor2.medya.trt.com.tr/master.m3u8",
+                            "quality":  "HD",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "SPORTS",
+        "tvgId":  "ASpor.tr",
+        "name":  "A Spor",
+        "category":  "Sports",
+        "logo":  "https://i.imgur.com/ZhkZzLf.png",
+        "servers":  [
+                        {
+                            "url":  "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/aspor/aspor.m3u8",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "SPORTS",
+        "tvgId":  "HTSpor.tr",
+        "name":  "HT Spor",
+        "category":  "Sports",
+        "logo":  "",
+        "servers":  [
+                        {
+                            "url":  "https://ciner.daioncdn.net/ht-spor/ht-spor.m3u8?app=web",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "SPORTS",
+        "tvgId":  "TivibuSpor.tr",
+        "name":  "Tivibu Spor",
+        "category":  "Sports",
+        "logo":  "https://i.imgur.com/qvrKQY3.png",
+        "servers":  [
+                        {
+                            "url":  "https://raw.githubusercontent.com/yaskar661-lgtm/stream/refs/heads/main/filbox/tivibusporhd.m3u8",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "SPORTS",
+        "tvgId":  "beINSPORTSXTRA.us",
+        "name":  "beIN SPORTS XTRA",
+        "category":  "Sports",
+        "logo":  "https://i.ibb.co/HT49GPmB/XTRA-2.png",
+        "servers":  [
+                        {
+                            "url":  "https://bein-xtra-bein.amagi.tv/playlist.m3u8",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "SPORTS",
+        "tvgId":  "beINSPORTSXTRAenEspanol.us",
+        "name":  "beIN SPORTS XTRA Espanol",
+        "category":  "Sports",
+        "logo":  "https://i.imgur.com/V562tpO.png",
+        "servers":  [
+                        {
+                            "url":  "https://dc1644a9jazgj.cloudfront.net/beIN_Sports_Xtra_Espanol.m3u8",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "SPORTS",
+        "tvgId":  "CBSSportsGolazoNetwork.us",
+        "name":  "CBS Sports Golazo (Football)",
+        "category":  "Sports",
+        "logo":  "https://i.imgur.com/eMjutHS.png",
+        "servers":  [
+                        {
+                            "url":  "https://dai.google.com/linear/hls/event/7f3Wv6f7QEKfQna22jHqLQ/master.m3u8",
+                            "quality":  "720P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "SPORTS",
+        "tvgId":  "FIFAPlus.uk",
+        "name":  "FIFA+",
+        "category":  "Sports",
+        "logo":  "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/FIFA%2B_(2025).svg/960px-FIFA%2B_(2025).svg.png",
+        "servers":  [
+                        {
+                            "url":  "https://95cedebd.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/Vml6aW9fRklGQVBsdXNFbmdsaXNoX0hMUw/playlist.m3u8",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "SPORTS",
+        "tvgId":  "RealMadridTVEnglish.es",
+        "name":  "Real Madrid TV HD",
+        "category":  "Sports",
+        "logo":  "https://i.imgur.com/5pMo7dL.png",
+        "servers":  [
+                        {
+                            "url":  "https://rmtv.akamaized.net/hls/live/2043154/rmtv-en-web/master.m3u8",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "SPORTS",
+        "tvgId":  "Eurosport1.fr",
+        "name":  "Eurosport 1",
+        "category":  "Sports",
+        "logo":  "https://i.imgur.com/olQJgm7.png",
+        "servers":  [
+                        {
+                            "url":  "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/eurosport_1/live.livx/playlist.m3u8",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        },
+                        {
+                            "url":  "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/eurosport_1_en/live.livx/playlist.m3u8",
+                            "quality":  "720P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "SPORTS",
+        "tvgId":  "Eurosport2.fr",
+        "name":  "Eurosport 2",
+        "category":  "Sports",
+        "logo":  "https://i.imgur.com/f56dHgR.png",
+        "servers":  [
+                        {
+                            "url":  "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/eurosport_2/live.livx/playlist.m3u8",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        },
+                        {
+                            "url":  "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/eurosport_2_en/live.livx/playlist.m3u8",
+                            "quality":  "540P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "SPORTS",
+        "tvgId":  "RedBullTV.at",
+        "name":  "Red Bull TV",
+        "category":  "Sports",
+        "logo":  "https://images.pluto.tv/channels/5e7cb84a172a0f0007da69e4/colorLogoPNG.png",
+        "servers":  [
+                        {
+                            "url":  "https://rbmn-live.akamaized.net/hls/live/590964/BoRB-AT/master.m3u8",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        },
+                        {
+                            "url":  "https://3ea22335.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/UmFrdXRlblRWLWdiX1JlZEJ1bGxUVl9ITFM/playlist.m3u8",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "SPORTS",
+        "tvgId":  "AlIraqiaSport.iq",
+        "name":  "Al Iraqia Sport",
+        "category":  "Sports",
+        "logo":  "https://i.imgur.com/DrrlxTO.png",
+        "servers":  [
+                        {
+                            "url":  "https://imn-live.esite-lab.com/hls/iraqia-sports-1.m3u8",
+                            "quality":  "720P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "SPORTS",
+        "tvgId":  "SharjahSports.ae",
+        "name":  "Sharjah Sports",
+        "category":  "Sports",
+        "logo":  "https://i.imgur.com/CsEElsJ.png",
+        "servers":  [
+                        {
+                            "url":  "https://svs.itworkscdn.net/smc4sportslive/smc4tv.smil/playlist.m3u8",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "SPORTS",
+        "tvgId":  "KSASports1.sa",
+        "name":  "KSA Sports 1",
+        "category":  "Sports",
+        "logo":  "",
+        "servers":  [
+                        {
+                            "url":  "https://m3u8-byte.alwaysdata.net/live/9.m3u8",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "SPORTS",
+        "tvgId":  "KSASports2.sa",
+        "name":  "KSA Sports 2",
+        "category":  "Sports",
+        "logo":  "",
+        "servers":  [
+                        {
+                            "url":  "https://m3u8-byte.alwaysdata.net/live/10.m3u8",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "SPORTS",
+        "tvgId":  "DAZNCombat.uk",
+        "name":  "DAZN Combat",
+        "category":  "Sports",
+        "logo":  "https://i.postimg.cc/VsW3Jsrz/logo-DAZN-Combat.png",
+        "servers":  [
+                        {
+                            "url":  "https://jmp2.uk/plu-64d626ac9b414d000820e2fc.m3u8",
+                            "quality":  "720P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "SPORTS",
+        "tvgId":  "FBTV.tr",
+        "name":  "FB TV",
+        "category":  "Sports",
+        "logo":  "https://i.imgur.com/qBVqtYd.png",
+        "servers":  [
+                        {
+                            "url":  "http://1hskrdto.rocketcdn.com/fenerbahcetv.smil/playlist.m3u8",
+                            "quality":  "720P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    },
+    {
+        "country":  "SPORTS",
+        "tvgId":  "TJKTV.tr",
+        "name":  "TJK TV",
+        "category":  "Sports",
+        "logo":  "https://i.imgur.com/3zHdkYG.png",
+        "servers":  [
+                        {
+                            "url":  "https://tjktv-live.tjk.org/tjktv.m3u8",
+                            "quality":  "1080P",
+                            "source":  "Starter",
+                            "geoBlocked":  false
+                        }
+                    ]
+    }
+]

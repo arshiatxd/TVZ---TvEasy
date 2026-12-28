@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="#193A2B" />
+            <stroke android:width="3dp" android:color="@color/accent_sports" />
+            <corners android:radius="18dp" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="135"
+                android:startColor="#132B20"
+                android:endColor="#0F1722" />
+            <stroke android:width="1.5dp" android:color="#28583D" />
+            <corners android:radius="18dp" />
+        </shape>
+    </item>
+</selector>
