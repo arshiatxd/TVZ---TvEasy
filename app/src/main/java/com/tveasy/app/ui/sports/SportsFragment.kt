@@ -227,13 +227,34 @@ class SportsFragment : Fragment() {
     }
 
     private fun openPpvEvent(event: PpvEvent) {
-        val altUrls = ArrayList(event.substreams.map { it.iframeUrl })
-        val altLabels = ArrayList(event.substreams.map { it.label })
+        val altUrls = ArrayList<String>()
+        val altLabels = ArrayList<String>()
+        val primaryLabel = event.sourceTag.ifBlank { "Server 1 (JW)" }
+
+        fun addClapprVariant(rawUrl: String, baseLabel: String) {
+            if (rawUrl.contains("streamer.st/embed/", ignoreCase = true) && !rawUrl.contains("#player=clappr", ignoreCase = true)) {
+                altUrls.add("${rawUrl.substringBefore('#')}#player=clappr")
+                altLabels.add("$baseLabel (Clappr)")
+            }
+        }
+
+        // First add Clappr fallback for primary streamer.st URL
+        addClapprVariant(event.iframeUrl, primaryLabel)
+
+        // Then add substreams + their Clappr variants
+        event.substreams.forEachIndexed { idx, sub ->
+            val subLabel = sub.label.ifBlank { "Server ${idx + 2}" }
+            altUrls.add(sub.iframeUrl)
+            altLabels.add(subLabel)
+            addClapprVariant(sub.iframeUrl, subLabel)
+        }
+
         startActivity(
             Intent(requireContext(), WebPortalActivity::class.java).apply {
                 putExtra(WebPortalActivity.EXTRA_URL, event.iframeUrl)
                 putExtra(WebPortalActivity.EXTRA_TITLE, event.name)
                 putExtra(WebPortalActivity.EXTRA_REFERER, app.prefs.ppvUrl)
+                putExtra(WebPortalActivity.EXTRA_WRAP_IN_IFRAME, true)
                 putStringArrayListExtra(WebPortalActivity.EXTRA_ALT_URLS, altUrls)
                 putStringArrayListExtra(WebPortalActivity.EXTRA_ALT_LABELS, altLabels)
             }

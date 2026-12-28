@@ -2,6 +2,7 @@ package com.tveasy.app.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.tveasy.app.BuildConfig
 
 class PrefsManager(context: Context) {
 
@@ -25,6 +26,17 @@ class PrefsManager(context: Context) {
         }
     }
 
+    enum class PlayerEngine(val value: String) {
+        EXO_TV_SAFE("EXO_TV_SAFE"),
+        EXO_DEFAULT("EXO_DEFAULT"),
+        SYSTEM_MEDIA_PLAYER("SYSTEM_MEDIA_PLAYER");
+
+        companion object {
+            fun from(raw: String?, defaultEngine: PlayerEngine): PlayerEngine =
+                entries.firstOrNull { it.value == raw } ?: defaultEngine
+        }
+    }
+
     private val prefs: SharedPreferences =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
@@ -35,6 +47,21 @@ class PrefsManager(context: Context) {
     var dohEnabled: Boolean
         get() = prefs.getBoolean(KEY_DOH_ENABLED, true)
         set(value) = prefs.edit().putBoolean(KEY_DOH_ENABLED, value).apply()
+
+    var webDohProxyEnabled: Boolean
+        get() = prefs.getBoolean(KEY_WEB_DOH_PROXY, true)
+        set(value) = prefs.edit().putBoolean(KEY_WEB_DOH_PROXY, value).apply()
+
+    var playerEngine: PlayerEngine
+        get() {
+            val defaultEngine = if (BuildConfig.IS_TV_FLAVOR) {
+                PlayerEngine.EXO_TV_SAFE
+            } else {
+                PlayerEngine.EXO_DEFAULT
+            }
+            return PlayerEngine.from(prefs.getString(KEY_PLAYER_ENGINE, null), defaultEngine)
+        }
+        set(value) = prefs.edit().putString(KEY_PLAYER_ENGINE, value.value).apply()
 
     var proxyType: ProxyType
         get() = ProxyType.from(prefs.getString(KEY_PROXY_TYPE, ProxyType.NONE.value))
@@ -57,7 +84,7 @@ class PrefsManager(context: Context) {
         set(value) = prefs.edit().putBoolean(KEY_AUTO_FAILOVER, value).apply()
 
     var failoverTimeoutSeconds: Int
-        get() = prefs.getInt(KEY_FAILOVER_TIMEOUT, 8).coerceIn(4, 30)
+        get() = prefs.getInt(KEY_FAILOVER_TIMEOUT, 12).coerceIn(4, 30)
         set(value) = prefs.edit().putInt(KEY_FAILOVER_TIMEOUT, value.coerceIn(4, 30)).apply()
 
     var maxQuality: String
@@ -116,6 +143,8 @@ class PrefsManager(context: Context) {
 
         private const val KEY_LANGUAGE = "language"
         private const val KEY_DOH_ENABLED = "doh_enabled"
+        private const val KEY_WEB_DOH_PROXY = "web_doh_proxy_enabled"
+        private const val KEY_PLAYER_ENGINE = "player_engine"
         private const val KEY_PROXY_TYPE = "proxy_type"
         private const val KEY_PROXY_HOST = "proxy_host"
         private const val KEY_PROXY_PORT = "proxy_port"

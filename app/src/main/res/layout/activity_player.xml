@@ -15,6 +15,14 @@
         app:surface_type="surface_view"
         app:use_controller="false" />
 
+    <!-- Fallback surface for Android native MediaPlayer engine -->
+    <SurfaceView
+        android:id="@+id/systemSurfaceView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_gravity="center"
+        android:visibility="gone" />
+
     <!-- Buffering / Switching Indicator -->
     <LinearLayout
         android:id="@+id/loadingOverlay"
@@ -329,9 +337,36 @@
                     android:background="@drawable/bg_player_icon_btn"
                     android:contentDescription="@string/btn_aspect"
                     android:nextFocusLeft="@+id/btnHudQuality"
-                    android:nextFocusRight="@+id/btnHudFav"
+                    android:nextFocusRight="@+id/btnHudPip"
                     android:nextFocusUp="@+id/btnBackHud"
                     android:src="@drawable/ic_aspect"
+                    app:tint="@color/focus_icon_tint" />
+
+                <ImageButton
+                    android:id="@+id/btnHudPip"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_player_icon_btn"
+                    android:contentDescription="@string/btn_pip"
+                    android:nextFocusLeft="@+id/btnHudAspect"
+                    android:nextFocusRight="@+id/btnHudExternal"
+                    android:nextFocusUp="@+id/btnBackHud"
+                    android:src="@drawable/ic_pip"
+                    android:visibility="gone"
+                    app:tint="@color/focus_icon_tint" />
+
+                <ImageButton
+                    android:id="@+id/btnHudExternal"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_player_icon_btn"
+                    android:contentDescription="@string/open_in_external_player"
+                    android:nextFocusLeft="@+id/btnHudPip"
+                    android:nextFocusRight="@+id/btnHudFav"
+                    android:nextFocusUp="@+id/btnBackHud"
+                    android:src="@drawable/ic_external_player"
                     app:tint="@color/focus_icon_tint" />
 
                 <ImageButton
@@ -341,7 +376,7 @@
                     android:layout_marginEnd="6dp"
                     android:background="@drawable/bg_player_icon_btn"
                     android:contentDescription="@string/btn_favorite"
-                    android:nextFocusLeft="@+id/btnHudAspect"
+                    android:nextFocusLeft="@+id/btnHudExternal"
                     android:nextFocusRight="@+id/btnHudReload"
                     android:nextFocusUp="@+id/btnBackHud"
                     android:src="@drawable/ic_star_outline"

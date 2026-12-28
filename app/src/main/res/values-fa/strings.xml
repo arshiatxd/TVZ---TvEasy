@@ -218,4 +218,21 @@
     <string name="search_btn">جستجو</string>
     <string name="ppv_no_search_results">مسابقه‌ای با این عبارت پیدا نشد.</string>
     <string name="sweetfox_no_local_results">در لیست ترند پیدا نشد — دکمه «جستجو» را بزنید تا کل SweetFox جستجو شود.</string>
+
+    <!-- v0.4: TV Audio Engine, PiP Mini-Player, External Player, DoH Bridge & Series Picker -->
+    <string name="settings_player_engine">موتور پخش</string>
+    <string name="engine_exo_tv_safe">ExoPlayer (حالت صدای تلویزیون)</string>
+    <string name="engine_exo_default">ExoPlayer (استاندارد)</string>
+    <string name="engine_system_mp">پلیر سیستم (MediaPlayer)</string>
+    <string name="playback_settings_title">تنظیمات پخش</string>
+    <string name="quality_480">480p</string>
+    <string name="settings_web_doh_proxy">پل DoH برای فیلم و PPV</string>
+    <string name="settings_web_doh_proxy_sub">عبور صفحات SweetFox و PPV.ST از DNS هوشمند و Proxy</string>
+    <string name="btn_pip">مینی‌پلیر (PiP)</string>
+    <string name="open_in_external_player">باز کردن در پلیر خارجی</string>
+    <string name="no_external_player">پلیر خارجی پیدا نشد (مثلاً VLC یا MX Player نصب کنید)</string>
+    <string name="select_season">انتخاب فصل</string>
+    <string name="season_number">فصل %1$d</string>
+    <string name="episodes_count">%1$d قسمت</string>
+    <string name="episode_number">قسمت %1$d</string>
 </resources>

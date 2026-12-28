@@ -21,13 +21,17 @@ import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import com.tveasy.app.R
 import com.tveasy.app.TvEasyApp
+import com.tveasy.app.data.SweetFoxEmbedBuilder
 import com.tveasy.app.data.SweetFoxItem
+import com.tveasy.app.data.SweetFoxSeason
 import com.tveasy.app.databinding.FragmentMoviesBinding
 import com.tveasy.app.databinding.ItemPortalBookmarkBinding
 import com.tveasy.app.databinding.ItemSweetfoxBinding
 import com.tveasy.app.model.WebPortalBookmark
 import com.tveasy.app.ui.web.WebPortalActivity
 import com.tveasy.app.util.DeviceUtils
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class MoviesFragment : Fragment() {
@@ -38,8 +42,9 @@ class MoviesFragment : Fragment() {
     private lateinit var sweetFoxAdapter: SweetFoxAdapter
     private lateinit var bookmarkAdapter: BookmarkAdapter
 
-    private var allItems: List<SweetFoxItem> = emptyList()
+    private var trendingItems: List<SweetFoxItem> = emptyList()
     private var currentQuery: String = ""
+    private var searchJob: Job? = null
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentMoviesBinding.inflate(inflater, container, false)
@@ -51,20 +56,20 @@ class MoviesFragment : Fragment() {
         app = requireActivity().application as TvEasyApp
 
         binding.btnOpenSweetfox.setOnClickListener {
-            openPortal(getString(R.string.sweetfox_title), app.prefs.sweetfoxUrl)
+            openPortal(getString(R.string.sweetfox_title), app.prefs.sweetfoxUrl, wrapInIframe = false)
         }
         binding.btnEditSweetfox.setOnClickListener { showEditSweetfoxDialog() }
         binding.btnAddPortal.setOnClickListener { showAddBookmarkDialog() }
 
         binding.btnSearchSweetfoxWeb.setOnClickListener {
-            launchSweetFoxSearch()
+            executeLiveSearch(binding.sweetfoxSearchInput.text?.toString().orEmpty().trim(), openWebOnEmpty = true)
         }
         binding.btnClearSweetfoxSearch.setOnClickListener {
             binding.sweetfoxSearchInput.setText("")
         }
         binding.sweetfoxSearchInput.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
-                launchSweetFoxSearch()
+                executeLiveSearch(binding.sweetfoxSearchInput.text?.toString().orEmpty().trim(), openWebOnEmpty = true)
                 true
             } else {
                 false
@@ -76,7 +81,20 @@ class MoviesFragment : Fragment() {
             override fun afterTextChanged(s: Editable?) {
                 currentQuery = s?.toString().orEmpty().trim()
                 binding.btnClearSweetfoxSearch.visibility = if (currentQuery.isNotEmpty()) View.VISIBLE else View.GONE
-                applyLocalFilter()
+                searchJob?.cancel()
+                if (currentQuery.isBlank()) {
+                    sweetFoxAdapter.submit(trendingItems)
+                    binding.moviesEmptyText.visibility = View.GONE
+                    return
+                }
+                if (currentQuery.length >= 2) {
+                    searchJob = viewLifecycleOwner.lifecycleScope.launch {
+                        delay(400)
+                        executeLiveSearch(currentQuery, openWebOnEmpty = false)
+                    }
+                } else {
+                    applyLocalFallbackFilter()
+                }
             }
         })
 
@@ -84,17 +102,13 @@ class MoviesFragment : Fragment() {
         val isLandscape = resources.configuration.screenWidthDp > resources.configuration.screenHeightDp
         val cols = if (isTv || isLandscape) 5 else 2
 
-        sweetFoxAdapter = SweetFoxAdapter { item ->
-            val base = app.prefs.sweetfoxUrl.trimEnd('/')
-            val searchUrl = "$base/search/${Uri.encode(item.title)}"
-            openPortal(item.title, searchUrl)
-        }
+        sweetFoxAdapter = SweetFoxAdapter { item -> onItemSelected(item) }
         binding.sweetfoxGrid.layoutManager = GridLayoutManager(requireContext(), cols)
         binding.sweetfoxGrid.adapter = sweetFoxAdapter
         binding.sweetfoxGrid.itemAnimator = null
 
         bookmarkAdapter = BookmarkAdapter(
-            onClick = { bm -> openPortal(bm.name, bm.url) },
+            onClick = { bm -> openPortal(bm.name, bm.url, wrapInIframe = false) },
             onDelete = { bm ->
                 app.repository.deleteWebBookmark(bm.id)
                 loadBookmarks()
@@ -104,35 +118,170 @@ class MoviesFragment : Fragment() {
         binding.bookmarksList.adapter = bookmarkAdapter
 
         loadBookmarks()
-        loadSweetFoxCatalog()
+        loadTrendingCatalog()
     }
 
     override fun onDestroyView() {
         super.onDestroyView()
+        searchJob?.cancel()
         _binding = null
     }
 
-    private fun launchSweetFoxSearch() {
-        val base = app.prefs.sweetfoxUrl.trimEnd('/')
-        val q = binding.sweetfoxSearchInput.text?.toString().orEmpty().trim()
-        val url = if (q.isNotBlank()) "$base/search/${Uri.encode(q)}" else base
-        val title = if (q.isNotBlank()) "SweetFox: $q" else getString(R.string.sweetfox_title)
-        openPortal(title, url)
+    private fun onItemSelected(item: SweetFoxItem) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            val resolved = if (item.tmdbId != null && item.tmdbId > 0) {
+                item
+            } else {
+                _binding?.moviesProgress?.visibility = View.VISIBLE
+                val match = app.sweetFoxClient.resolveTmdbMatch(item)
+                _binding?.moviesProgress?.visibility = View.INVISIBLE
+                match
+            }
+
+            if (_binding == null || !isAdded) return@launch
+
+            val tmdbId = resolved?.tmdbId
+            if (tmdbId == null || tmdbId <= 0) {
+                val base = app.prefs.sweetfoxUrl.trimEnd('/')
+                openPortal(item.title, "$base/search/${Uri.encode(item.title)}", wrapInIframe = false)
+                return@launch
+            }
+
+            if (resolved.mediaType.equals("tv", ignoreCase = true)) {
+                showTvSeasonPicker(resolved.title, tmdbId)
+            } else {
+                openDirectMoviePlayer(resolved.title, "movie", tmdbId, 1, 1)
+            }
+        }
     }
 
-    private fun applyLocalFilter() {
+    private fun showTvSeasonPicker(seriesTitle: String, tmdbId: Int) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            _binding?.moviesProgress?.visibility = View.VISIBLE
+            val seasons = app.sweetFoxClient.fetchTvSeasons(tmdbId).getOrNull().orEmpty()
+            if (_binding == null || !isAdded) return@launch
+            binding.moviesProgress.visibility = View.INVISIBLE
+
+            val effectiveSeasons = if (seasons.isNotEmpty()) {
+                seasons
+            } else {
+                listOf(SweetFoxSeason(1, 20, getString(R.string.season_number, 1)))
+            }
+
+            if (effectiveSeasons.size == 1) {
+                showEpisodePicker(seriesTitle, tmdbId, effectiveSeasons.first())
+                return@launch
+            }
+
+            val labels = effectiveSeasons.map {
+                "${it.name} (${getString(R.string.episodes_count, it.episodeCount)})"
+            }.toTypedArray()
+
+            AlertDialog.Builder(requireContext())
+                .setTitle("$seriesTitle — ${getString(R.string.select_season)}")
+                .setItems(labels) { dialog, which ->
+                    dialog.dismiss()
+                    showEpisodePicker(seriesTitle, tmdbId, effectiveSeasons[which])
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        }
+    }
+
+    private fun showEpisodePicker(seriesTitle: String, tmdbId: Int, season: SweetFoxSeason) {
+        val count = season.episodeCount.coerceIn(1, 200)
+        val labels = Array(count) { idx ->
+            getString(R.string.episode_number, idx + 1)
+        }
+        AlertDialog.Builder(requireContext())
+            .setTitle("$seriesTitle — S${season.seasonNumber}")
+            .setItems(labels) { dialog, which ->
+                dialog.dismiss()
+                val ep = which + 1
+                openDirectMoviePlayer("$seriesTitle (S${season.seasonNumber} E$ep)", "tv", tmdbId, season.seasonNumber, ep)
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun openDirectMoviePlayer(
+        displayTitle: String,
+        mediaType: String,
+        tmdbId: Int,
+        season: Int,
+        episode: Int
+    ) {
+        val servers = SweetFoxEmbedBuilder.buildServers(mediaType, tmdbId, season, episode)
+        if (servers.isEmpty()) return
+        val altUrls = ArrayList(servers.drop(1).map { it.url })
+        val altLabels = ArrayList(servers.drop(1).map { it.label })
+
+        startActivity(
+            Intent(requireContext(), WebPortalActivity::class.java).apply {
+                putExtra(WebPortalActivity.EXTRA_TITLE, displayTitle)
+                putExtra(WebPortalActivity.EXTRA_URL, servers.first().url)
+                putExtra(WebPortalActivity.EXTRA_REFERER, app.prefs.sweetfoxUrl)
+                putExtra(WebPortalActivity.EXTRA_WRAP_IN_IFRAME, true)
+                putStringArrayListExtra(WebPortalActivity.EXTRA_ALT_URLS, altUrls)
+                putStringArrayListExtra(WebPortalActivity.EXTRA_ALT_LABELS, altLabels)
+            }
+        )
+    }
+
+    private fun executeLiveSearch(query: String, openWebOnEmpty: Boolean) {
+        if (query.isBlank()) {
+            sweetFoxAdapter.submit(trendingItems)
+            binding.moviesEmptyText.visibility = View.GONE
+            if (openWebOnEmpty) {
+                openPortal(getString(R.string.sweetfox_title), app.prefs.sweetfoxUrl, wrapInIframe = false)
+            }
+            return
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            _binding?.moviesProgress?.visibility = View.VISIBLE
+            _binding?.moviesEmptyText?.visibility = View.GONE
+            val res = app.sweetFoxClient.searchTitles(query)
+            if (_binding == null) return@launch
+            binding.moviesProgress.visibility = View.INVISIBLE
+
+            res.onSuccess { list ->
+                if (list.isNotEmpty()) {
+                    sweetFoxAdapter.submit(list)
+                    binding.moviesEmptyText.visibility = View.GONE
+                } else {
+                    sweetFoxAdapter.submit(emptyList())
+                    binding.moviesEmptyText.setText(R.string.sweetfox_no_local_results)
+                    binding.moviesEmptyText.visibility = View.VISIBLE
+                    if (openWebOnEmpty) {
+                        val base = app.prefs.sweetfoxUrl.trimEnd('/')
+                        openPortal("SweetFox: $query", "$base/search/${Uri.encode(query)}", wrapInIframe = false)
+                    }
+                }
+            }.onFailure {
+                applyLocalFallbackFilter()
+                if (openWebOnEmpty) {
+                    val base = app.prefs.sweetfoxUrl.trimEnd('/')
+                    openPortal("SweetFox: $query", "$base/search/${Uri.encode(query)}", wrapInIframe = false)
+                }
+            }
+        }
+    }
+
+    private fun applyLocalFallbackFilter() {
         if (_binding == null) return
         val q = currentQuery.lowercase()
         val filtered = if (q.isBlank()) {
-            allItems
+            trendingItems
         } else {
-            allItems.filter {
+            trendingItems.filter {
                 it.title.lowercase().contains(q) ||
                     it.type.lowercase().contains(q) ||
                     it.year.contains(q)
             }
         }
         sweetFoxAdapter.submit(filtered)
+        binding.moviesEmptyText.setText(R.string.sweetfox_no_local_results)
         binding.moviesEmptyText.visibility =
             if (filtered.isEmpty() && currentQuery.isNotBlank() && binding.moviesProgress.visibility != View.VISIBLE) {
                 View.VISIBLE
@@ -141,15 +290,18 @@ class MoviesFragment : Fragment() {
             }
     }
 
-    private fun loadSweetFoxCatalog() {
+    private fun loadTrendingCatalog() {
         viewLifecycleOwner.lifecycleScope.launch {
             _binding?.moviesProgress?.visibility = View.VISIBLE
-            val res = app.sweetFoxClient.fetchCatalog()
+            val res = app.sweetFoxClient.fetchTrending()
             if (_binding == null) return@launch
             binding.moviesProgress.visibility = View.INVISIBLE
             res.onSuccess { list ->
-                allItems = list
-                applyLocalFilter()
+                trendingItems = list
+                if (currentQuery.isBlank()) {
+                    sweetFoxAdapter.submit(list)
+                    binding.moviesEmptyText.visibility = View.GONE
+                }
             }
         }
     }
@@ -160,12 +312,13 @@ class MoviesFragment : Fragment() {
         binding.bookmarksList.visibility = if (list.isEmpty()) View.GONE else View.VISIBLE
     }
 
-    private fun openPortal(title: String, url: String) {
+    private fun openPortal(title: String, url: String, wrapInIframe: Boolean) {
         startActivity(
             Intent(requireContext(), WebPortalActivity::class.java).apply {
                 putExtra(WebPortalActivity.EXTRA_TITLE, title)
                 putExtra(WebPortalActivity.EXTRA_URL, url)
                 putExtra(WebPortalActivity.EXTRA_REFERER, app.prefs.sweetfoxUrl)
+                putExtra(WebPortalActivity.EXTRA_WRAP_IN_IFRAME, wrapInIframe)
             }
         )
     }
@@ -182,7 +335,7 @@ class MoviesFragment : Fragment() {
             .setView(input)
             .setPositiveButton(R.string.save) { _, _ ->
                 app.prefs.sweetfoxUrl = input.text.toString()
-                loadSweetFoxCatalog()
+                loadTrendingCatalog()
             }
             .setNegativeButton(R.string.cancel, null)
             .show()

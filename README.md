@@ -1,4 +1,4 @@
-# TvEasy (`v0.3`)
+# TvEasy (`v0.4`)
 
 **English** | [فارسی (Persian)](README.fa.md) | [Changelog / Patch Notes](CHANGELOG.md)
 
@@ -17,21 +17,23 @@ Lightweight, ad-free native Android TV & Android Phone IPTV/streaming app built 
 - **Top-25 Popular Channels First + Accurate Filters**
   - Each country's ~25 primary flagship channels appear immediately at the top of the list (followed alphabetically by the rest).
   - 3-tier classification accurately separates **Movies & Series**, **Music**, **Sports**, **News**, **Entertainment**, **Kids**, and **Documentary** without false positives.
-- **Multi-Server Playback & Smart Failover**
-  - Immediate failover on HTTP 403/404/network/decoder errors and configurable stall timeout (default 8s); remembers last working server per channel; manual server/quality/aspect-ratio switching in fullscreen HUD.
-  - Automatic **Low-RAM Mode** on ≤1.5 GB RAM devices (capped ExoPlayer buffer + RGB_565 logos with 6% heap & 20 MB disk limits).
-- **Football / PPV.ST & SweetFox Movies**
-  - **PPV.ST:** Native live events feed from `https://api.ppv.st/api/streams` (Football prioritized, substream server switching) + **Persiana Sport / Fight**, **IRIB Varzesh**, **TRT Spor**, **TRT Spor Yildiz**, **A Spor**, **HT Spor**, **Tivibu Spor**, **beIN SPORTS XTRA**, **CBS Sports Golazo**, **FIFA+**, **Real Madrid TV HD**, **Eurosport 1 & 2**, and more.
-  - **SweetFox:** Native trending catalog from `https://sweetfox.st/catalog.js` + hardened `WebPortalActivity` with ad/popup blocking, ES2022 polyfills, Android 8.0 Let's Encrypt TLS compatibility, and `.m3u8`/`.mpd`/`.mp4` stream handoff to ExoPlayer.
+- **Multi-Server Playback, TV Audio Fix & Anti-Lag (`v0.4`)**
+  - **3-Layer TV Audio Fix:** Prioritizes built-in Android software audio decoders (`OMX.google.*` / `c2.android.*`), forces stereo 16-bit PCM `AudioSink`, disables TV audio-focus preemption, and includes a built-in **System `MediaPlayer`** fallback engine plus **Open in External Player** (`VLC` / `MX Player`).
+  - **Anti-Lag Low-RAM Profile:** Caps TV/Low-RAM `AUTO` streams to 720p @ 2.8 Mbps / 30fps (plus manual 480p option), tunes `10s / 24s` time-prioritized buffering, enables chunkless HLS prep, and uses **`SmartFallbackDns`** (local DNS first, auto Cloudflare DoH fallback on errors or Turkish ISP sinkhole IPs).
+  - **Phone Mini-Player (PiP):** Picture-in-Picture button and auto-PiP on leaving the player/portal on phones with Play/Pause & Next Channel controls.
+  - Immediate failover on HTTP 403/404/network/decoder errors and configurable stall timeout (default 12s); remembers last working server per channel.
+- **Football / PPV.ST & SweetFox Movies (`v0.4`)**
+  - **PPV.ST:** Native live events feed from `https://api.ppv.st/api/streams` (Football prioritized, JWPlayer + Clappr fallback variants in framed WebView with DoH bridge) + **Persiana Sport / Fight**, **IRIB Varzesh**, **TRT Spor**, **TRT Spor Yildiz**, **A Spor**, **HT Spor**, **Tivibu Spor**, **beIN SPORTS XTRA**, **CBS Sports Golazo**, **FIFA+**, **Real Madrid TV HD**, **Eurosport 1 & 2**, and more.
+  - **SweetFox:** Live trending & real-time search via `https://sweetfox.st/tmdb/*`, Season/Episode picker for series, direct switching across all **11 official embed servers**, hardened `WebPortalActivity` with DoH/Proxy bridge, popunder blocking, ES2022 polyfills, Android 8.0 TLS compat, and MIME/URL stream handoff to ExoPlayer or external players.
 - **Turkey-IP Friendly Networking**
   - Optional Cloudflare DNS-over-HTTPS (`1.1.1.1`), HTTP/SOCKS proxy support, per-stream `Referer`/`User-Agent`, and non-geoblocked mirror prioritization.
 - **Bilingual UI:** Persian (`fa`, RTL — default) and English (`en`, LTR).
 
 ## Download & Publishing Releases (Auto-Updater)
 
-When publishing a new GitHub Release (e.g. tag `v0.3`), attach both release APKs:
-- `releases/android-tv/TvEasy-TV-v0.3.apk` → **Android TV**
-- `releases/android-phone/TvEasy-Phone-v0.3.apk` → **Android Phone**
+When publishing a new GitHub Release (e.g. tag `v0.4`), attach both release APKs:
+- `releases/android-tv/TvEasy-TV-v0.4.apk` → **Android TV**
+- `releases/android-phone/TvEasy-Phone-v0.4.apk` → **Android Phone**
 
 Keep the **same signing keystore** across releases so updates install seamlessly in-place without clearing favorites or settings.
 
@@ -44,6 +46,5 @@ Requires **JDK 21** and Android SDK Platform **35** / Build Tools **35.0.0** (`m
 ```
 
 Release APK outputs:
-- `app/build/outputs/apk/tv/release/app-tv-release.apk` → copied to `releases/android-tv/TvEasy-TV-v0.3.apk`
-- `app/build/outputs/apk/phone/release/app-phone-release.apk` → copied to `releases/android-phone/TvEasy-Phone-v0.3.apk`
-
+- `app/build/outputs/apk/tv/release/app-tv-release.apk` → copied to `releases/android-tv/TvEasy-TV-v0.4.apk`
+- `app/build/outputs/apk/phone/release/app-phone-release.apk` → copied to `releases/android-phone/TvEasy-Phone-v0.4.apk`

@@ -60,6 +60,7 @@ class SettingsFragment : Fragment() {
         binding.rowSweetfoxUrl.text = "${getString(R.string.settings_sweetfox_url)}: ${prefs.sweetfoxUrl}"
         binding.rowPpvUrl.text = "${getString(R.string.settings_ppv_url)}: ${prefs.ppvUrl}"
         binding.switchDoh.isChecked = prefs.dohEnabled
+        binding.switchWebDohProxy.isChecked = prefs.webDohProxyEnabled
 
         val proxyLabel = if (prefs.proxyType == PrefsManager.ProxyType.NONE || prefs.proxyHost.isBlank()) {
             getString(R.string.settings_proxy_none)
@@ -72,6 +73,12 @@ class SettingsFragment : Fragment() {
         binding.switchAutoFailover.isChecked = prefs.autoFailover
         binding.rowFailoverTimeout.text =
             "${getString(R.string.settings_failover_timeout)}: ${getString(R.string.settings_failover_seconds, prefs.failoverTimeoutSeconds)}"
+        val engineLabel = when (prefs.playerEngine) {
+            PrefsManager.PlayerEngine.EXO_TV_SAFE -> getString(R.string.engine_exo_tv_safe)
+            PrefsManager.PlayerEngine.EXO_DEFAULT -> getString(R.string.engine_exo_default)
+            PrefsManager.PlayerEngine.SYSTEM_MEDIA_PLAYER -> getString(R.string.engine_system_mp)
+        }
+        binding.rowPlayerEngine.text = "${getString(R.string.settings_player_engine)}: $engineLabel"
         binding.rowMaxQuality.text = "${getString(R.string.settings_max_quality)}: ${prefs.maxQuality}"
 
         val hwLow = DeviceUtils.isHardwareLowRam(ctx)
@@ -121,6 +128,10 @@ class SettingsFragment : Fragment() {
             app.network.rebuild()
             refreshLabels()
         }
+        binding.rowWebDohProxy.setOnClickListener {
+            app.prefs.webDohProxyEnabled = !app.prefs.webDohProxyEnabled
+            refreshLabels()
+        }
         binding.rowProxy.setOnClickListener { showProxyDialog() }
         binding.rowUserAgent.setOnClickListener {
             showEditTextDialog(R.string.settings_user_agent, app.prefs.customUserAgent) {
@@ -134,6 +145,7 @@ class SettingsFragment : Fragment() {
             refreshLabels()
         }
         binding.rowFailoverTimeout.setOnClickListener { showTimeoutDialog() }
+        binding.rowPlayerEngine.setOnClickListener { showPlayerEngineDialog() }
         binding.rowMaxQuality.setOnClickListener { showMaxQualityDialog() }
         binding.rowLowRam.setOnClickListener { showLowRamDialog() }
         binding.rowClearCache.setOnClickListener { clearCache() }
@@ -351,9 +363,31 @@ class SettingsFragment : Fragment() {
             .show()
     }
 
+    private fun showPlayerEngineDialog() {
+        val values = arrayOf(
+            PrefsManager.PlayerEngine.EXO_TV_SAFE,
+            PrefsManager.PlayerEngine.EXO_DEFAULT,
+            PrefsManager.PlayerEngine.SYSTEM_MEDIA_PLAYER
+        )
+        val labels = arrayOf(
+            getString(R.string.engine_exo_tv_safe),
+            getString(R.string.engine_exo_default),
+            getString(R.string.engine_system_mp)
+        )
+        val currentIdx = values.indexOf(app.prefs.playerEngine).coerceAtLeast(0)
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.settings_player_engine)
+            .setSingleChoiceItems(labels, currentIdx) { dialog, which ->
+                app.prefs.playerEngine = values[which]
+                refreshLabels()
+                dialog.dismiss()
+            }
+            .show()
+    }
+
     private fun showMaxQualityDialog() {
-        val options = arrayOf("AUTO", "720p", "1080p", "MAX")
-        val currentIdx = options.indexOf(app.prefs.maxQuality).coerceAtLeast(0)
+        val options = arrayOf("AUTO", "480p", "720p", "1080p", "MAX")
+        val currentIdx = options.indexOfFirst { it.equals(app.prefs.maxQuality, ignoreCase = true) }.coerceAtLeast(0)
         AlertDialog.Builder(requireContext())
             .setTitle(R.string.settings_max_quality)
             .setSingleChoiceItems(options, currentIdx) { dialog, which ->

@@ -1,13 +1,18 @@
 package com.tveasy.app.ui.web
 
 import android.annotation.SuppressLint
+import android.app.PictureInPictureParams
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.net.Uri
 import android.net.http.SslError
 import android.os.Build
 import android.os.Bundle
+import android.os.Message
 import android.os.SystemClock
+import android.util.Rational
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
@@ -26,11 +31,18 @@ import android.widget.FrameLayout
 import android.widget.Toast
 import com.tveasy.app.R
 import com.tveasy.app.TvEasyApp
+import com.tveasy.app.data.PrefsManager
 import com.tveasy.app.databinding.ActivityWebPortalBinding
 import com.tveasy.app.ui.BaseActivity
+import com.tveasy.app.ui.player.ExternalPlayerLauncher
 import com.tveasy.app.ui.player.PlayerActivity
 import com.tveasy.app.util.DeviceUtils
+import okhttp3.Request
+import okhttp3.Response
 import java.io.ByteArrayInputStream
+import java.io.FilterInputStream
+import java.io.InputStream
+import java.util.Locale
 
 class WebPortalActivity : BaseActivity() {
 
@@ -42,11 +54,13 @@ class WebPortalActivity : BaseActivity() {
     private var currentUrlIndex: Int = 0
     private var initialUrl: String = ""
     private var customReferer: String? = null
+    private var wrapInIframe: Boolean = false
     private var portalTitle: String = ""
     private var blockedCount: Int = 0
     private var detectedStream: SniffedStream? = null
 
     private var cursorModeEnabled: Boolean = false
+    private var pipSupported: Boolean = false
     private var customFullscreenView: View? = null
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
 
@@ -62,17 +76,23 @@ class WebPortalActivity : BaseActivity() {
         app = application as TvEasyApp
         initialUrl = intent.getStringExtra(EXTRA_URL).orEmpty().ifBlank { app.prefs.sweetfoxUrl }
         customReferer = intent.getStringExtra(EXTRA_REFERER)?.takeIf { it.isNotBlank() }
+        wrapInIframe = intent.getBooleanExtra(EXTRA_WRAP_IN_IFRAME, false)
         portalTitle = intent.getStringExtra(EXTRA_TITLE).orEmpty().ifBlank { initialUrl }
 
         val altUrls = intent.getStringArrayListExtra(EXTRA_ALT_URLS).orEmpty()
         val altLabels = intent.getStringArrayListExtra(EXTRA_ALT_LABELS).orEmpty()
         portalUrls = listOf(initialUrl) + altUrls
-        portalLabels = listOf(portalTitle) + altLabels
+        portalLabels = listOf(portalLabelsFallback(portalUrls.firstOrNull().orEmpty(), 0)) +
+            altLabels.mapIndexed { idx, lbl -> lbl.ifBlank { "Server ${idx + 2}" } }
 
-        binding.webTitle.text = portalTitle
+        pipSupported = !DeviceUtils.isTv(this) &&
+            packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
+
+        binding.webTitle.text = if (portalUrls.size > 1) "$portalTitle • ${portalLabels.first()}" else portalTitle
         cursorModeEnabled = DeviceUtils.isTv(this)
         updateCursorVisibility()
         binding.btnNextServer.visibility = if (portalUrls.size > 1) View.VISIBLE else View.GONE
+        binding.btnWebPip.visibility = if (pipSupported) View.VISIBLE else View.GONE
 
         bindToolbar()
         configureWebView()
@@ -84,14 +104,53 @@ class WebPortalActivity : BaseActivity() {
         loadPortalUrl(initialUrl)
     }
 
-    private fun loadPortalUrl(url: String) {
-        val headers = HashMap<String, String>()
-        customReferer?.let { headers["Referer"] = it }
-        if (headers.isNotEmpty()) {
-            binding.webView.loadUrl(url, headers)
-        } else {
-            binding.webView.loadUrl(url)
+    private fun portalLabelsFallback(url: String, index: Int): String {
+        val host = AdBlockEngine.extractHost(url)
+        return when {
+            host.contains("vidqueen") -> "VidQueen"
+            host.contains("streamer.st") -> "Server 1 (JW)"
+            else -> "Server ${index + 1}"
         }
+    }
+
+    private fun loadPortalUrl(url: String) {
+        if (wrapInIframe) {
+            val baseRef = customReferer ?: "https://sweetfox.st/"
+            val escaped = escapeHtmlAttr(url)
+            val html = """
+                <!doctype html>
+                <html>
+                <head>
+                  <meta charset="utf-8">
+                  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+                  <style>
+                    html,body{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hidden;}
+                    iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#000;}
+                  </style>
+                </head>
+                <body>
+                  <iframe src="$escaped" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="origin"></iframe>
+                </body>
+                </html>
+            """.trimIndent()
+            binding.webView.loadDataWithBaseURL(baseRef, html, "text/html", "utf-8", null)
+        } else {
+            val headers = HashMap<String, String>()
+            customReferer?.let { headers["Referer"] = it }
+            if (headers.isNotEmpty()) {
+                binding.webView.loadUrl(url, headers)
+            } else {
+                binding.webView.loadUrl(url)
+            }
+        }
+    }
+
+    private fun escapeHtmlAttr(raw: String): String {
+        return raw
+            .replace("&", "&amp;")
+            .replace("\"", "&quot;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
     }
 
     private fun bindToolbar() {
@@ -100,22 +159,25 @@ class WebPortalActivity : BaseActivity() {
         }
         binding.btnWebReload.setOnClickListener {
             binding.webErrorBox.visibility = View.GONE
-            binding.webView.reload()
+            loadPortalUrl(portalUrls.getOrElse(currentUrlIndex) { initialUrl })
         }
         binding.btnNextServer.setOnClickListener {
             if (portalUrls.size <= 1) return@setOnClickListener
             currentUrlIndex = (currentUrlIndex + 1) % portalUrls.size
             detectedStream = null
             binding.btnPlayDetectedStream.visibility = View.GONE
+            binding.btnExternalStream.visibility = View.GONE
             val nextUrl = portalUrls[currentUrlIndex]
             val nextLabel = portalLabels.getOrNull(currentUrlIndex).orEmpty().ifBlank { "Server ${currentUrlIndex + 1}" }
             binding.webTitle.text = "$portalTitle • $nextLabel"
+            binding.webErrorBox.visibility = View.GONE
             loadPortalUrl(nextUrl)
         }
         binding.btnToggleCursor.setOnClickListener {
             cursorModeEnabled = !cursorModeEnabled
             updateCursorVisibility()
         }
+        binding.btnWebPip.setOnClickListener { enterWebPip() }
         binding.btnOpenExternal.setOnClickListener { openExternalBrowser() }
         binding.btnWebClose.setOnClickListener { finish() }
 
@@ -132,20 +194,221 @@ class WebPortalActivity : BaseActivity() {
             )
         }
 
+        binding.btnExternalStream.setOnClickListener {
+            val stream = detectedStream ?: return@setOnClickListener
+            ExternalPlayerLauncher.open(
+                context = this,
+                url = stream.url,
+                title = portalTitle,
+                userAgent = stream.userAgent ?: app.prefs.customUserAgent,
+                referer = stream.referer ?: customReferer ?: initialUrl,
+                cookie = stream.cookie
+            )
+        }
+
         binding.btnWebErrorRetry.setOnClickListener {
             binding.webErrorBox.visibility = View.GONE
-            loadPortalUrl(binding.webView.url ?: portalUrls.getOrElse(currentUrlIndex) { initialUrl })
+            loadPortalUrl(portalUrls.getOrElse(currentUrlIndex) { initialUrl })
         }
         binding.btnWebErrorBrowser.setOnClickListener { openExternalBrowser() }
     }
 
+    private fun enterWebPip() {
+        if (!pipSupported) return
+        try {
+            val params = PictureInPictureParams.Builder()
+                .setAspectRatio(Rational(16, 9))
+                .build()
+            enterPictureInPictureMode(params)
+        } catch (_: Exception) {
+            // Device declined PiP
+        }
+    }
+
+    override fun onPictureInPictureModeChanged(
+        isInPictureInPictureMode: Boolean,
+        newConfig: Configuration
+    ) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        if (isInPictureInPictureMode) {
+            binding.webTopBar.visibility = View.GONE
+            binding.webProgress.visibility = View.GONE
+            binding.virtualMouse.visibility = View.GONE
+        } else {
+            if (customFullscreenView == null) {
+                binding.webTopBar.visibility = View.VISIBLE
+            }
+            updateCursorVisibility()
+        }
+    }
+
     private fun updateCursorVisibility() {
-        binding.virtualMouse.visibility = if (cursorModeEnabled && customFullscreenView == null) {
+        binding.virtualMouse.visibility = if (cursorModeEnabled && customFullscreenView == null && !isInPictureInPictureMode) {
             View.VISIBLE
         } else {
             View.GONE
         }
         binding.btnToggleCursor.alpha = if (cursorModeEnabled) 1f else 0.45f
+    }
+
+    private fun onStreamDetected(reqUrl: String, request: WebResourceRequest?, uaFallback: String) {
+        val referer = request?.requestHeaders?.get("Referer")
+            ?: request?.requestHeaders?.get("referer")
+            ?: customReferer
+            ?: initialUrl
+        val ua = request?.requestHeaders?.get("User-Agent") ?: uaFallback
+        val cookie = try {
+            CookieManager.getInstance().getCookie(reqUrl)
+                ?: CookieManager.getInstance().getCookie(initialUrl)
+        } catch (_: Exception) {
+            null
+        }
+        val stream = SniffedStream(reqUrl, referer, ua, cookie)
+        if (detectedStream?.url != stream.url) {
+            detectedStream = stream
+            runOnUiThread {
+                binding.btnPlayDetectedStream.visibility = View.VISIBLE
+                binding.btnExternalStream.visibility = View.VISIBLE
+                binding.webStatus.text = getString(R.string.stream_detected)
+            }
+        }
+    }
+
+    private fun proxyGetViaOkHttp(request: WebResourceRequest, defaultUa: String): WebResourceResponse? {
+        if (!app.prefs.webDohProxyEnabled) return null
+        if (!app.prefs.dohEnabled && app.prefs.proxyType == PrefsManager.ProxyType.NONE) return null
+        if (!request.method.equals("GET", ignoreCase = true)) return null
+
+        val reqUrl = request.url?.toString().orEmpty()
+        if (!reqUrl.startsWith("http://", true) && !reqUrl.startsWith("https://", true)) return null
+
+        val host = AdBlockEngine.extractHost(reqUrl)
+        if (!AdBlockEngine.isDohBridgeTarget(host)) return null
+
+        return try {
+            val reqBuilder = Request.Builder().url(reqUrl)
+            var hasUa = false
+            var hasReferer = false
+            var hasCookie = false
+
+            request.requestHeaders?.forEach { (k, v) ->
+                if (k.equals("X-Requested-With", ignoreCase = true) || k.equals("Host", ignoreCase = true)) {
+                    return@forEach
+                }
+                if (k.equals("User-Agent", ignoreCase = true)) hasUa = true
+                if (k.equals("Referer", ignoreCase = true)) hasReferer = true
+                if (k.equals("Cookie", ignoreCase = true)) hasCookie = true
+                if (v.isNotBlank()) reqBuilder.header(k, v)
+            }
+            if (!hasUa) reqBuilder.header("User-Agent", defaultUa)
+            if (!hasReferer && request.isForMainFrame && !customReferer.isNullOrBlank()) {
+                reqBuilder.header("Referer", customReferer!!)
+            }
+            if (!hasCookie) {
+                val cookieStr = try {
+                    CookieManager.getInstance().getCookie(reqUrl)
+                } catch (_: Exception) {
+                    null
+                }
+                if (!cookieStr.isNullOrBlank()) reqBuilder.header("Cookie", cookieStr)
+            }
+
+            val resp: Response = app.network.okHttpClientForWebProxy().newCall(reqBuilder.build()).execute()
+            val statusCode = resp.code
+            if (statusCode < 200 || (statusCode in 300..399 && statusCode != 304)) {
+                resp.close()
+                return null
+            }
+
+            // Persist any Set-Cookie headers back into WebView CookieManager
+            val cookieMgr = try { CookieManager.getInstance() } catch (_: Exception) { null }
+            resp.headers("Set-Cookie").forEach { c ->
+                try {
+                    cookieMgr?.setCookie(reqUrl, c)
+                } catch (_: Exception) {
+                    // Ignore malformed cookies
+                }
+            }
+
+            val rawContentType = resp.header("Content-Type")
+            if (StreamSniffer.isStreamMimeType(rawContentType) || StreamSniffer.isStreamUrl(reqUrl)) {
+                onStreamDetected(reqUrl, request, defaultUa)
+            }
+
+            val mimeType = rawContentType?.substringBefore(';')?.trim()?.lowercase(Locale.ROOT)
+                ?.ifBlank { null } ?: guessMimeType(reqUrl)
+            val charset = rawContentType
+                ?.split(';')
+                ?.firstOrNull { it.trim().startsWith("charset=", ignoreCase = true) }
+                ?.substringAfter('=')
+                ?.trim()
+                ?.ifBlank { null }
+                ?: if (mimeType.startsWith("text/") || mimeType.contains("javascript") || mimeType.contains("json") || mimeType.contains("xml")) {
+                    "utf-8"
+                } else {
+                    null
+                }
+
+            val headersMap = HashMap<String, String>()
+            for (i in 0 until resp.headers.size) {
+                val name = resp.headers.name(i)
+                val lower = name.lowercase(Locale.ROOT)
+                if (lower == "content-encoding" ||
+                    lower == "content-length" ||
+                    lower == "transfer-encoding" ||
+                    lower == "connection" ||
+                    lower == "x-frame-options" ||
+                    lower == "content-security-policy-report-only"
+                ) {
+                    continue
+                }
+                headersMap[name] = resp.headers.value(i)
+            }
+
+            val reason = resp.message.ifBlank { if (statusCode == 206) "Partial Content" else "OK" }
+            if (statusCode == 204 || statusCode == 304) {
+                resp.close()
+                WebResourceResponse(mimeType, charset, statusCode, reason, headersMap, ByteArrayInputStream(ByteArray(0)))
+            } else {
+                val body = resp.body
+                if (body == null) {
+                    resp.close()
+                    WebResourceResponse(mimeType, charset, statusCode, reason, headersMap, ByteArrayInputStream(ByteArray(0)))
+                } else {
+                    val closingStream: InputStream = object : FilterInputStream(body.byteStream()) {
+                        override fun close() {
+                            try {
+                                super.close()
+                            } finally {
+                                resp.close()
+                            }
+                        }
+                    }
+                    WebResourceResponse(mimeType, charset, statusCode, reason, headersMap, closingStream)
+                }
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun guessMimeType(url: String): String {
+        val path = url.substringBefore('?').substringBefore('#').lowercase(Locale.ROOT)
+        return when {
+            path.endsWith(".js") || path.endsWith(".mjs") -> "application/javascript"
+            path.endsWith(".css") -> "text/css"
+            path.endsWith(".json") -> "application/json"
+            path.endsWith(".m3u8") -> "application/vnd.apple.mpegurl"
+            path.endsWith(".mpd") -> "application/dash+xml"
+            path.endsWith(".mp4") -> "video/mp4"
+            path.endsWith(".ts") -> "video/mp2t"
+            path.endsWith(".svg") -> "image/svg+xml"
+            path.endsWith(".png") -> "image/png"
+            path.endsWith(".jpg") || path.endsWith(".jpeg") -> "image/jpeg"
+            path.endsWith(".webp") -> "image/webp"
+            path.endsWith(".woff2") -> "font/woff2"
+            else -> "text/html"
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -157,7 +420,9 @@ class WebPortalActivity : BaseActivity() {
         settings.allowContentAccess = true
         settings.allowFileAccess = true
         settings.mediaPlaybackRequiresUserGesture = false
-        settings.setSupportMultipleWindows(false) // Block popup tabs/windows
+        // Support multiple windows + return false in onCreateWindow so popup ads are dropped silently
+        // without throwing JS exceptions inside the player's Play button click handler.
+        settings.setSupportMultipleWindows(true)
         settings.javaScriptCanOpenWindowsAutomatically = false
         settings.loadWithOverviewMode = true
         settings.useWideViewPort = true
@@ -189,31 +454,18 @@ class WebPortalActivity : BaseActivity() {
                 }
 
                 if (StreamSniffer.isStreamUrl(reqUrl)) {
-                    val referer = request?.requestHeaders?.get("Referer")
-                        ?: request?.requestHeaders?.get("referer")
-                        ?: customReferer
-                        ?: initialUrl
-                    val ua = request?.requestHeaders?.get("User-Agent") ?: settings.userAgentString
-                    val cookie = try {
-                        CookieManager.getInstance().getCookie(reqUrl)
-                            ?: CookieManager.getInstance().getCookie(initialUrl)
-                    } catch (_: Exception) {
-                        null
-                    }
-                    val stream = SniffedStream(reqUrl, referer, ua, cookie)
-                    if (detectedStream?.url != stream.url) {
-                        detectedStream = stream
-                        runOnUiThread {
-                            binding.btnPlayDetectedStream.visibility = View.VISIBLE
-                            binding.webStatus.text = getString(R.string.stream_detected)
-                        }
-                    }
+                    onStreamDetected(reqUrl, request, app.prefs.customUserAgent)
                 }
+
+                val proxied = request?.let { proxyGetViaOkHttp(it, app.prefs.customUserAgent) }
+                if (proxied != null) return proxied
+
                 return super.shouldInterceptRequest(view, request)
             }
 
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val targetUrl = request?.url?.toString().orEmpty()
+                if (targetUrl.startsWith("about:blank")) return false
                 val currentHost = AdBlockEngine.extractHost(view?.url ?: initialUrl)
                 if (!AdBlockEngine.isAllowedNavigation(targetUrl, currentHost)) {
                     blockedCount++
@@ -225,11 +477,11 @@ class WebPortalActivity : BaseActivity() {
 
             @SuppressLint("WebViewClientOnReceivedSslError")
             override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) {
-                val host = AdBlockEngine.extractHost(error?.url.orEmpty())
-                // Android 8.0/8.1 (API 26-28) lacks Let's Encrypt YE2/YR2 root CAs used by sweetfox.st/ppv.st/streamer.st.
+                val errUrl = error?.url.orEmpty()
+                // Android 8.0/8.1 (API 26-28) lacks Let's Encrypt ISRG Root X2 / YE2 / YR2 CAs used by streaming CDNs & embeds.
                 if (Build.VERSION.SDK_INT <= 28 &&
                     error?.primaryError == SslError.SSL_UNTRUSTED &&
-                    AdBlockEngine.isTrustedPortalHost(host)
+                    !AdBlockEngine.shouldBlock(errUrl)
                 ) {
                     handler?.proceed()
                 } else {
@@ -241,15 +493,15 @@ class WebPortalActivity : BaseActivity() {
                 super.onPageStarted(view, url, favicon)
                 binding.webErrorBox.visibility = View.GONE
                 binding.webProgress.visibility = View.VISIBLE
-                // Inject lightweight ES2022 polyfills for older Android 8.0 WebViews
-                view?.evaluateJavascript(LEGACY_POLYFILL_JS, null)
+                view?.evaluateJavascript(ANTI_POPUP_AND_POLYFILL_JS, null)
                 updateStatusText()
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 binding.webProgress.visibility = View.GONE
-                view?.title?.takeIf { it.isNotBlank() && portalUrls.size <= 1 }?.let {
+                view?.evaluateJavascript(ANTI_POPUP_AND_POLYFILL_JS, null)
+                view?.title?.takeIf { it.isNotBlank() && portalUrls.size <= 1 && !wrapInIframe }?.let {
                     binding.webTitle.text = it
                 }
                 updateStatusText()
@@ -261,7 +513,7 @@ class WebPortalActivity : BaseActivity() {
                 error: WebResourceError?
             ) {
                 super.onReceivedError(view, request, error)
-                if (request?.isForMainFrame == true) {
+                if (request?.isForMainFrame == true && !wrapInIframe) {
                     binding.webProgress.visibility = View.GONE
                     binding.webErrorBox.visibility = View.VISIBLE
                 }
@@ -269,6 +521,18 @@ class WebPortalActivity : BaseActivity() {
         }
 
         webView.webChromeClient = object : WebChromeClient() {
+            override fun onCreateWindow(
+                view: WebView?,
+                isDialog: Boolean,
+                isUserGesture: Boolean,
+                resultMsg: Message?
+            ): Boolean {
+                // Silently suppress popunders / new tabs without breaking player click handlers
+                blockedCount++
+                updateStatusText()
+                return false
+            }
+
             override fun onProgressChanged(view: WebView?, newProgress: Int) {
                 binding.webProgress.progress = newProgress
                 if (newProgress >= 100) binding.webProgress.visibility = View.GONE
@@ -322,12 +586,18 @@ class WebPortalActivity : BaseActivity() {
         customViewCallback?.onCustomViewHidden()
         customViewCallback = null
         binding.fullscreenVideoContainer.visibility = View.GONE
-        binding.webTopBar.visibility = View.VISIBLE
+        if (!isInPictureInPictureMode) {
+            binding.webTopBar.visibility = View.VISIBLE
+        }
         updateCursorVisibility()
     }
 
     private fun openExternalBrowser() {
-        val target = binding.webView.url ?: portalUrls.getOrElse(currentUrlIndex) { initialUrl }
+        val target = if (wrapInIframe) {
+            portalUrls.getOrElse(currentUrlIndex) { initialUrl }
+        } else {
+            binding.webView.url ?: portalUrls.getOrElse(currentUrlIndex) { initialUrl }
+        }
         try {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target)))
         } catch (_: Exception) {
@@ -354,6 +624,7 @@ class WebPortalActivity : BaseActivity() {
                 updateCursorVisibility()
                 if (!cursorModeEnabled) {
                     binding.btnPlayDetectedStream.takeIf { it.visibility == View.VISIBLE }?.requestFocus()
+                        ?: binding.btnNextServer.takeIf { it.visibility == View.VISIBLE }?.requestFocus()
                         ?: binding.btnWebBack.requestFocus()
                 }
                 return true
@@ -364,13 +635,13 @@ class WebPortalActivity : BaseActivity() {
                     exitHtmlFullscreen()
                     return true
                 }
-                if (binding.webView.canGoBack()) {
+                if (binding.webView.canGoBack() && !wrapInIframe) {
                     binding.webView.goBack()
                     return true
                 }
             }
 
-            if (cursorModeEnabled && customFullscreenView == null) {
+            if (cursorModeEnabled && customFullscreenView == null && !isInPictureInPictureMode) {
                 val now = SystemClock.uptimeMillis()
                 dpadRepeatSteps = if (now - lastDpadKeyTime < 180L) (dpadRepeatSteps + 1).coerceAtMost(8) else 0
                 lastDpadKeyTime = now
@@ -405,7 +676,9 @@ class WebPortalActivity : BaseActivity() {
 
     override fun onPause() {
         super.onPause()
-        binding.webView.onPause()
+        if (!isInPictureInPictureMode) {
+            binding.webView.onPause()
+        }
     }
 
     override fun onResume() {
@@ -436,13 +709,17 @@ class WebPortalActivity : BaseActivity() {
         const val EXTRA_REFERER = "portal_referer"
         const val EXTRA_ALT_URLS = "portal_alt_urls"
         const val EXTRA_ALT_LABELS = "portal_alt_labels"
+        const val EXTRA_WRAP_IN_IFRAME = "wrap_in_iframe"
 
-        private val LEGACY_POLYFILL_JS = """
+        private val ANTI_POPUP_AND_POLYFILL_JS = """
             (function(){
               if(!Array.prototype.at){Array.prototype.at=function(n){n=Math.trunc(n)||0;if(n<0)n+=this.length;if(n<0||n>=this.length)return undefined;return this[n];};}
               if(!String.prototype.at){String.prototype.at=function(n){n=Math.trunc(n)||0;if(n<0)n+=this.length;if(n<0||n>=this.length)return undefined;return this.charAt(n);};}
               if(!Object.hasOwn){Object.hasOwn=function(o,k){return Object.prototype.hasOwnProperty.call(o,k);};}
               if(!String.prototype.replaceAll){String.prototype.replaceAll=function(s,r){return this.split(s).join(r);};}
+              try{
+                window.open=function(){return {closed:false,close:function(){},focus:function(){},blur:function(){},postMessage:function(){}};};
+              }catch(e){}
             })();
         """.trimIndent()
     }

@@ -22,4 +22,16 @@ class StreamSnifferTest {
         assertFalse(StreamSniffer.isStreamUrl("https://cdn.example.com/app.js"))
         assertFalse(StreamSniffer.isStreamUrl("https://popads.net/stream.m3u8"))
     }
+
+    @Test
+    fun detectsStreamMimeTypesAndRejectsNonMedia() {
+        assertTrue(StreamSniffer.isStreamMimeType("application/vnd.apple.mpegurl"))
+        assertTrue(StreamSniffer.isStreamMimeType("application/x-mpegURL; charset=utf-8"))
+        assertTrue(StreamSniffer.isStreamMimeType("application/dash+xml"))
+        assertTrue(StreamSniffer.isStreamMimeType("video/mp4"))
+        assertFalse(StreamSniffer.isStreamMimeType("text/html; charset=utf-8"))
+        assertFalse(StreamSniffer.isStreamMimeType("application/javascript"))
+        assertFalse(StreamSniffer.isStreamMimeType("image/png"))
+        assertFalse(StreamSniffer.isStreamMimeType(null))
+    }
 }

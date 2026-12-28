@@ -4,6 +4,50 @@
 
 ---
 
+## v0.4 (2026-12-28)
+
+### فارسی (Patch Notes)
+- **رفع سه‌لایه مشکل قطع صدا در تلویزیون (`TELENOVA TTX-V033` / اندروید ۸):**
+  - افزودن `TvSafeRenderersFactory`: اولویت دادن به دیکودرهای صوتی نرم‌افزاری داخلی اندروید (`OMX.google.*` / `c2.android.*` / `softwareOnly`) برای عبور از دیکودر سخت‌افزاری بی‌صدای سازنده تلویزیون (در حالی که ویدیو همچنان سخت‌افزاری دیکد می‌شود).
+  - اجبار خروجی استریوی استاندارد ۱۶ بیت PCM (`AudioCapabilities.DEFAULT_AUDIO_CAPABILITIES` و `setEnableFloatOutput(false)`) و غیرفعال کردن تداخل Audio Focus سرویس تیونر تلویزیون در حالت پیش‌فرض TV.
+  - افزودن **موتور پخش جایگزین داخلی (`System MediaPlayer`)** قابل تغییر از تنظیمات برنامه یا منوی داخل پلیر (**تنظیمات پخش**): `ExoPlayer (حالت صدای تلویزیون)`، `ExoPlayer (استاندارد)` و `پلیر سیستم (MediaPlayer)`.
+- **رفع لگ، فریز و قطع‌وصلی روی تلویزیون‌های ضعیف (۱ گیگ رم، Cortex-A35):**
+  - محدود کردن هوشمند کیفیت `AUTO` روی تلویزیون/رم پایین به **720p حداکثر 2.8 Mbps و 30fps** (و افزودن گزینه **480p** دستی در تنظیمات).
+  - تنظیم مجدد بافر ExoPlayer به `10s / 24s` با `prioritizeTimeOverSizeThresholds = true` و فعال‌سازی `HlsMediaSource.setAllowChunklessPreparation(true)` برای شروع سریع‌تر و پردازش سبک‌تر.
+  - جایگزینی DoH همیشگی با **`SmartFallbackDns`** (کش ۵ دقیقه‌ای): کانال‌های عادی ابتدا با DNS محلی سریع ترکیه باز می‌شوند و تنها در صورت خطا یا مسدودی (`195.175.254.2` / `0.0.0.0`) به‌صورت خودکار به Cloudflare DoH (`1.1.1.1`) سوییچ می‌شوند؛ دامنه‌های `sweetfox.st`، `ppv.st`، `streamer.st` و ۱۱ سرور فیلم مستقیماً از DoH حل می‌شوند.
+- **بازطراحی کامل پخش `SweetFox` و `PPV.ST` روی هر دو نسخه تلویزیون و گوشی:**
+  - دریافت لیست ترند و **جستجوی زنده فیلم و سریال** مستقیم از `sweetfox.st/tmdb/*` (همراه با انتخابگر **فصل و قسمت** برای سریال‌ها) و اتصال مستقیم به **۱۱ سرور رسمی SweetFox** (`VidQueen`, `VidGold`, `VidRift`, `Cinezo`, `VidCine`, `VidMario`, `VidBolt`, `Vidora`, `VidLink Pro`, `VidUp`, `VsEmbed`).
+  - افزودن حالت **Iframe Wrapper** در `WebPortalActivity` تا `streamer.st` (PPV.ST) و سرورهای فیلم با `Referer` صحیح و وضعیت داخل فریم اجرا شوند + افزودن گزینه **Clappr** به‌عنوان سرور جایگزین خودکار برای پخش‌کننده‌های JWPlayer در `PPV.ST`.
+  - افزودن **پل DoH/Proxy برای WebView** (قابل تنظیم از منوی تنظیمات)، حذف هدرهای `X-Requested-With` و `X-Frame-Options`، همگام‌سازی `Set-Cookie`، تشخیص استریم از روی `Content-Type`، سازگاری SSL اندروید ۸ و مسدودسازی بی‌سروصدای پاپ‌آپ‌ها (`window.open` و `onCreateWindow`) بدون خراب شدن دکمه Play.
+- **رفع باگ حرکت به دکمه تنظیمات در منوی کناری تلویزیون:**
+  - زنجیره‌سازی صریح `nextFocusDown` / `nextFocusUp` بین `railTv ↔ railSports ↔ railMovies ↔ railSettings`؛ با زدن دکمه پایین روی آیکون فیلم، فوکوس مستقیماً روی تنظیمات می‌رود و به لیست کانال‌ها نمی‌پرد.
+- **افزودن مینی‌پلیر (Picture-in-Picture) برای گوشی و «باز کردن در پلیر خارجی»:**
+  - دکمه **PiP / مینی‌پلیر** در پلیر پخش زنده و صفحه فیلم/ورزش (فقط در نسخه گوشی) + ورود خودکار به PiP با خروج از اپ هنگام پخش، همراه با دکمه‌های کنترل Play/Pause و کانال بعدی روی پنجره مینی‌پلیر.
+  - دکمه **باز کردن در پلیر خارجی** (`VLC` / `MX Player` / `Nova` / ...) با ارسال هدرهای `User-Agent`، `Referer` و `Cookie` در هر دو نسخه تلویزیون و گوشی.
+- **افزایش تایم‌اوت پیش‌فرض سوییچ سرور** از ۸ به ۱۲ ثانیه برای شبکه‌های کندتر.
+
+### English (Patch Notes)
+- **3-Layer TV Audio Fix (`TELENOVA TTX-V033` / Android 8.0):**
+  - Added `TvSafeRenderersFactory`: prioritizes Android's built-in software audio decoders (`OMX.google.*` / `c2.android.*` / `softwareOnly`) to bypass silent vendor hardware AAC decoders while keeping video hardware-decoded.
+  - Forces stereo 16-bit PCM output (`AudioCapabilities.DEFAULT_AUDIO_CAPABILITIES`, `setEnableFloatOutput(false)`) and disables TV tuner audio focus preemption (`handleAudioFocus = false`) in TV-safe mode.
+  - Added a built-in **`System MediaPlayer`** fallback engine selectable in Settings or inside the live player (**Playback Settings**): `ExoPlayer (TV Audio Fix)`, `ExoPlayer (Standard)`, and `System MediaPlayer`.
+- **TV Anti-Lag & Smooth Playback (1 GB RAM, Cortex-A35):**
+  - Capped `AUTO` quality on TV/Low-RAM devices to **720p @ 2.8 Mbps / 30fps** (plus a new manual **480p** option).
+  - Re-tuned Low-RAM ExoPlayer buffering to `10s / 24s` (`prioritizeTimeOverSizeThresholds = true`) and enabled `HlsMediaSource.setAllowChunklessPreparation(true)`.
+  - Replaced always-on DoH with **`SmartFallbackDns`** (5-minute TTL cache): regular IPTV hosts use fast local DNS first and fall back to Cloudflare DoH (`1.1.1.1`) only on failure or Turkish ISP sinkhole IPs (`195.175.254.2` / `0.0.0.0`), while SweetFox/PPV/embed domains resolve directly via DoH.
+- **SweetFox & PPV.ST Playback Overhaul (TV & Phone):**
+  - Live trending and **real-time search** via `sweetfox.st/tmdb/*` (plus **Season/Episode picker** for TV series) wired directly to all **11 official SweetFox embed servers** (`VidQueen`, `VidGold`, `VidRift`, `Cinezo`, `VidCine`, `VidMario`, `VidBolt`, `Vidora`, `VidLink Pro`, `VidUp`, `VsEmbed`).
+  - Added **Iframe Wrapper** mode in `WebPortalActivity` so `streamer.st` (PPV.ST) and movie embeds receive proper framing and `Referer`, plus automatic **Clappr** fallback variants alongside JWPlayer streams for PPV.ST.
+  - Added an OkHttp **WebView DoH/Proxy Bridge** (toggleable in Settings) that strips `X-Requested-With` and `X-Frame-Options`, syncs `Set-Cookie`, sniffs streams by MIME `Content-Type`, handles Android 8.0 SSL roots, and suppresses popunders cleanly (`window.open` stub + `onCreateWindow -> false`) without breaking Play clicks.
+- **Fixed TV Left Navigation Rail Focus Bug:**
+  - Chained `nextFocusDown` / `nextFocusUp` explicitly across `railTv ↔ railSports ↔ railMovies ↔ railSettings` so pressing Down from Movies jumps directly to Settings instead of drifting into the channel list.
+- **Phone Mini-Player (Picture-in-Picture) & External Player Launcher:**
+  - Added a **PiP / Mini-Player** button in `PlayerActivity` and `WebPortalActivity` on phones (plus auto-PiP on `onUserLeaveHint`), with Play/Pause and Next Channel `RemoteAction` controls.
+  - Added **Open in External Player** (`VLC` / `MX Player` / etc.) passing `User-Agent`, `Referer`, and `Cookie` headers on both TV and Phone.
+- **Default failover timeout** increased from 8s to 12s for slower mirrors.
+
+---
+
 ## v0.3 (2026-12-28)
 
 ### فارسی (Patch Notes)

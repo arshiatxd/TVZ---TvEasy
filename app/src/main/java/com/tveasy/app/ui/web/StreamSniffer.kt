@@ -50,4 +50,15 @@ object StreamSniffer {
         }
         return false
     }
+
+    fun isStreamMimeType(contentType: String?): Boolean {
+        if (contentType.isNullOrBlank()) return false
+        val mime = contentType.substringBefore(';').trim().lowercase(Locale.ROOT)
+        return mime == "application/vnd.apple.mpegurl" ||
+            mime == "application/x-mpegurl" ||
+            mime == "audio/mpegurl" ||
+            mime == "audio/x-mpegurl" ||
+            mime == "application/dash+xml" ||
+            mime == "video/mp4"
+    }
 }

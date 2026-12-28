@@ -218,4 +218,21 @@
     <string name="search_btn">Search</string>
     <string name="ppv_no_search_results">No live events match your search.</string>
     <string name="sweetfox_no_local_results">No match in trending list — tap Search to search all of SweetFox.</string>
+
+    <!-- v0.4: TV Audio Engine, PiP Mini-Player, External Player, DoH Bridge & Series Picker -->
+    <string name="settings_player_engine">Player Engine</string>
+    <string name="engine_exo_tv_safe">ExoPlayer (TV Audio Fix)</string>
+    <string name="engine_exo_default">ExoPlayer (Standard)</string>
+    <string name="engine_system_mp">System MediaPlayer</string>
+    <string name="playback_settings_title">Playback Settings</string>
+    <string name="quality_480">480p</string>
+    <string name="settings_web_doh_proxy">WebView DoH Bridge</string>
+    <string name="settings_web_doh_proxy_sub">Route SweetFox &amp; PPV.ST embeds through smart DoH/Proxy</string>
+    <string name="btn_pip">Mini-Player (PiP)</string>
+    <string name="open_in_external_player">Open in External Player</string>
+    <string name="no_external_player">No compatible video player found (install VLC or MX Player)</string>
+    <string name="select_season">Select Season</string>
+    <string name="season_number">Season %1$d</string>
+    <string name="episodes_count">%1$d episodes</string>
+    <string name="episode_number">Episode %1$d</string>
 </resources>

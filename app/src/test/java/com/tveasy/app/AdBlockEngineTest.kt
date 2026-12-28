@@ -26,5 +26,8 @@ class AdBlockEngineTest {
         assertFalse(AdBlockEngine.shouldBlock("https://player.vidqueen.st/embed/123"))
         assertFalse(AdBlockEngine.shouldBlock("https://image.tmdb.org/t/p/w342/abc.jpg"))
         assertFalse(AdBlockEngine.shouldBlock("https://cdn.videohost.example/hls/master.m3u8"))
+        assertFalse(AdBlockEngine.shouldBlock("https://cdn.jsdelivr.net/npm/hls.js"))
+        assertTrue(AdBlockEngine.isDohBridgeTarget("streamer.st"))
+        assertFalse(AdBlockEngine.isDohBridgeTarget("popads.net"))
     }
 }

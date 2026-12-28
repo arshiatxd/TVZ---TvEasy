@@ -27,7 +27,9 @@ object AdBlockEngine {
         "youtube.com",
         "youtube-nocookie.com",
         "s.ytimg.com",
-        "i.ytimg.com"
+        "i.ytimg.com",
+        "cdn.jsdelivr.net",
+        "cdnjs.cloudflare.com"
     )
 
     private val BLOCKED_HOST_SUFFIXES = hashSetOf(
@@ -132,6 +134,11 @@ object AdBlockEngine {
         if (shouldBlock(lower)) return false
         val targetHost = extractHost(lower)
         return targetHost.isNotEmpty()
+    }
+
+    fun isDohBridgeTarget(rawHost: String): Boolean {
+        if (rawHost.isBlank()) return false
+        return !isHostBlocked(rawHost)
     }
 
     fun extractHost(url: String): String {

@@ -82,6 +82,17 @@
             android:textStyle="bold"
             android:visibility="gone" />
 
+        <ImageButton
+            android:id="@+id/btnExternalStream"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/bg_focusable_nav"
+            android:contentDescription="@string/open_in_external_player"
+            android:src="@drawable/ic_external_player"
+            android:visibility="gone"
+            app:tint="@color/accent_sports" />
+
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnNextServer"
             android:layout_width="wrap_content"
@@ -95,6 +106,16 @@
             android:textColor="@color/focus_button_text"
             android:textSize="11sp"
             android:visibility="gone" />
+
+        <ImageButton
+            android:id="@+id/btnWebPip"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="@drawable/bg_focusable_nav"
+            android:contentDescription="@string/btn_pip"
+            android:src="@drawable/ic_pip"
+            android:visibility="gone"
+            app:tint="@color/text_primary" />
 
         <ImageButton
             android:id="@+id/btnToggleCursor"
