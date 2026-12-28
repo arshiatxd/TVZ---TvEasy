@@ -172,8 +172,8 @@
     <string name="settings_cache_cleared">کش پاک شد</string>
     <string name="settings_language_section">زبان و اطلاعات دستگاه</string>
     <string name="settings_language">زبان برنامه</string>
-    <string name="lang_fa">فارسی (RTL)</string>
-    <string name="lang_en">English (LTR)</string>
+    <string name="lang_fa">فارسی</string>
+    <string name="lang_en">English</string>
     <string name="settings_device_info">مشخصات دستگاه</string>
     <string name="device_info_format">رم: %1$d مگابایت • حالت: %2$s • رم پایین: %3$s • اندروید %4$s</string>
     <string name="mode_tv">اندروید تیوی</string>
@@ -198,6 +198,7 @@
     <string name="update_available_title">نسخه جدید آماده است: %1$s</string>
     <string name="update_download_install">دانلود و نصب</string>
     <string name="update_later">بعداً</string>
+    <string name="update_dont_show_again">عدم نمایش مجدد برای این نسخه</string>
     <string name="update_downloading">در حال دانلود… %1$d%% (%2$s از %3$s)</string>
     <string name="update_download_failed">خطا در دانلود آپدیت</string>
     <string name="update_check_failed">بررسی آپدیت ناموفق بود</string>

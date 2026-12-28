@@ -5,8 +5,10 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.ProgressBar
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
@@ -46,14 +48,48 @@ object UpdateDialogController {
             }
         }.ifBlank { info.asset.name }
 
+        val container = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 24, 48, 8)
+        }
+        val scrollView = ScrollView(context).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                1f
+            )
+        }
+        val msgView = TextView(context).apply {
+            text = message
+            textSize = 14f
+        }
+        scrollView.addView(msgView)
+        val dontShowCheckBox = CheckBox(context).apply {
+            text = context.getString(R.string.update_dont_show_again)
+            isChecked = false
+            isFocusable = true
+            setPadding(8, 20, 8, 8)
+        }
+        container.addView(scrollView)
+        container.addView(dontShowCheckBox)
+
+        val saveDismissPref = {
+            if (dontShowCheckBox.isChecked) {
+                app.prefs.dismissedUpdateTag = info.tagName
+            }
+        }
+
         AlertDialog.Builder(context)
             .setTitle(context.getString(R.string.update_available_title, info.tagName))
-            .setMessage(message)
+            .setView(container)
             .setPositiveButton(R.string.update_download_install) { _, _ ->
                 startDownloadWithProgress(context, scope, app, info)
             }
             .setNegativeButton(R.string.update_later) { _, _ ->
-                app.prefs.dismissedUpdateTag = info.tagName
+                saveDismissPref()
+            }
+            .setOnCancelListener {
+                saveDismissPref()
             }
             .show()
     }

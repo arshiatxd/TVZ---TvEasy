@@ -30,7 +30,7 @@ class MainActivity : BaseActivity() {
         lifecycleScope.launch {
             app.repository.ensureStarterSeeded()
         }
-        if (savedInstanceState == null && app.updater.shouldRunSilentStartupCheck()) {
+        if (savedInstanceState == null) {
             lifecycleScope.launch {
                 val res = app.updater.checkForUpdate(BuildConfig.VERSION_NAME, BuildConfig.IS_TV_FLAVOR)
                 res.onSuccess { info ->
