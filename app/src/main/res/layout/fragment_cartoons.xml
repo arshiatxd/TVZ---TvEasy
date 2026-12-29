@@ -136,21 +136,77 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Category, Sort & Origin filter row (visible on BOTH Anime and Animations) -->
-    <HorizontalScrollView
-        android:id="@+id/cartoonsAnimChipsScroll"
+    <!-- Single Compact Matte Dropdown-Pill Filter Row (visible on Anime and Animations) -->
+    <LinearLayout
+        android:id="@+id/cartoonsFilterBar"
         android:layout_width="match_parent"
-        android:layout_height="36dp"
+        android:layout_height="34dp"
         android:layout_marginTop="8dp"
-        android:scrollbars="none">
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-        <LinearLayout
-            android:id="@+id/cartoonsAnimChips"
-            android:layout_width="wrap_content"
-            android:layout_height="34dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal" />
-    </HorizontalScrollView>
+        <TextView
+            android:id="@+id/btnCartoonCategory"
+            android:layout_width="0dp"
+            android:layout_height="32dp"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_filter_dropdown_pill"
+            android:clickable="true"
+            android:drawablePadding="4dp"
+            android:ellipsize="end"
+            android:focusable="true"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingStart="10dp"
+            android:paddingEnd="8dp"
+            android:text="@string/media_all"
+            android:textColor="@color/text_primary"
+            android:textSize="11.5sp"
+            android:textStyle="bold"
+            app:drawableEndCompat="@drawable/ic_chevron_down_sm" />
+
+        <TextView
+            android:id="@+id/btnCartoonSort"
+            android:layout_width="0dp"
+            android:layout_height="32dp"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_filter_dropdown_pill"
+            android:clickable="true"
+            android:drawablePadding="4dp"
+            android:ellipsize="end"
+            android:focusable="true"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingStart="10dp"
+            android:paddingEnd="8dp"
+            android:text="@string/sort_popular"
+            android:textColor="@color/text_primary"
+            android:textSize="11.5sp"
+            android:textStyle="bold"
+            app:drawableEndCompat="@drawable/ic_chevron_down_sm" />
+
+        <TextView
+            android:id="@+id/btnCartoonOrigin"
+            android:layout_width="0dp"
+            android:layout_height="32dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_filter_dropdown_pill"
+            android:clickable="true"
+            android:drawablePadding="4dp"
+            android:ellipsize="end"
+            android:focusable="true"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingStart="10dp"
+            android:paddingEnd="8dp"
+            android:text="@string/media_all"
+            android:textColor="@color/text_primary"
+            android:textSize="11.5sp"
+            android:textStyle="bold"
+            app:drawableEndCompat="@drawable/ic_chevron_down_sm" />
+    </LinearLayout>
 
     <ProgressBar
         android:id="@+id/cartoonsProgress"

@@ -155,7 +155,7 @@ class MainActivity : BaseActivity() {
         val dot = binding.phoneNavActiveDot
         binding.phoneNavTabsRow.post {
             val dotW = if (dot.width > 0) dot.width else (5 * resources.displayMetrics.density).toInt()
-            val targetX = activeView.left + (activeView.width - dotW) / 2f + binding.phoneNavTabsRow.left
+            val targetX = (binding.phoneNavTabsRow.left + activeView.left + (activeView.width - dotW) / 2f) - dot.left
             if (dot.tag != true) {
                 dot.translationX = targetX
                 dot.tag = true

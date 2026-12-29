@@ -520,7 +520,7 @@ let moviesShowcaseCache = { ts: 0, data: null };
 let cartoonsShowcaseCache = { ts: 0, data: null };
 let ppvEventsCache = { ts: 0, data: null };
 
-async function enrichMissingPostersFromTmdb(items, maxLookups = 18) {
+async function enrichMissingPostersFromTmdb(items, maxLookups = 30) {
   if (!Array.isArray(items) || !items.length) return items;
   const base = (store.settings.sweetfoxUrl || DEFAULT_SWEETFOX).replace(/\/+$/, '');
   const headers = { Referer: `${base}/`, Accept: 'application/json' };
@@ -536,9 +536,12 @@ async function enrichMissingPostersFromTmdb(items, maxLookups = 18) {
     }
     if (item.posterUrl && !movielandMod.isBrokenPosterUrl(item.posterUrl)) continue;
 
-    const searchTerm = String(item.titleEn || item.title || item.titleFa || '').trim();
-    if (!searchTerm) continue;
-    const key = `${item.mediaType === 'tv' ? 'tv' : 'movie'}:${movielandMod.normalizeTitleKey(searchTerm)}`;
+    const isIr = Boolean(item.isIranian);
+    const primaryTerm = isIr
+      ? String(item.titleFa || item.title || item.titleEn || '').trim()
+      : String(item.titleEn || item.title || item.titleFa || '').trim();
+    if (!primaryTerm) continue;
+    const key = `${isIr ? 'ir' : 'gl'}:${item.mediaType === 'tv' ? 'tv' : 'movie'}:${movielandMod.normalizeTitleKey(primaryTerm)}`;
     const cached = tmdbPosterCache.get(key);
     if (cached && Date.now() - cached.ts < TMDB_POSTER_TTL_MS) {
       if (cached.hit) {
@@ -550,7 +553,7 @@ async function enrichMissingPostersFromTmdb(items, maxLookups = 18) {
       continue;
     }
     if (!pendingByKey.has(key) && pendingByKey.size < maxLookups) {
-      pendingByKey.set(key, { item, searchTerm });
+      pendingByKey.set(key, { item, primaryTerm, isIr });
     } else if (pendingByKey.has(key)) {
       const existing = pendingByKey.get(key);
       if (!existing.extras) existing.extras = [];
@@ -561,38 +564,62 @@ async function enrichMissingPostersFromTmdb(items, maxLookups = 18) {
   const entries = Array.from(pendingByKey.entries());
   if (!entries.length) return items;
 
+  async function pickBestTmdbHit(searchTerm, lang, item, isIr) {
+    const wantTv = item.mediaType === 'tv';
+    const targetYear = parseInt(item.year, 10) || 0;
+    const targetKeys = [item.titleFa, item.titleEn, item.title, searchTerm]
+      .map((t) => movielandMod.normalizeTitleKey(t))
+      .filter((k) => k && k.length >= 2);
+    const faTargetKey = movielandMod.normalizeTitleKey(item.titleFa || (isIr ? item.title : ''));
+
+    const text = await fetchText(
+      `${base}/tmdb/search/multi?language=${encodeURIComponent(lang)}&query=${encodeURIComponent(searchTerm)}&page=1`,
+      headers,
+      4500
+    );
+    let candidates = portalMod.parseTmdbResultsJson(JSON.parse(text)).filter((c) => c && c.posterUrl);
+    if (isIr) candidates = candidates.filter((c) => Boolean(c.isIranian));
+
+    let bestHit = null;
+    let bestScore = -1;
+    for (const c of candidates) {
+      let score = 0;
+      const cKeys = [c.title, c.originalTitle]
+        .map((t) => movielandMod.normalizeTitleKey(t))
+        .filter((k) => k && k.length >= 2);
+      const exactTitle = cKeys.some((ck) => targetKeys.includes(ck));
+      const exactFa = Boolean(faTargetKey && cKeys.includes(faTargetKey));
+      const partialTitle = !exactTitle && cKeys.some((ck) => targetKeys.some((tk) => ck.includes(tk) || tk.includes(ck)));
+      if (exactTitle) score += 12;
+      else if (partialTitle) score += 5;
+      if ((c.mediaType === 'tv') === wantTv) score += 4;
+      const cy = parseInt(c.year, 10) || 0;
+      if (targetYear && cy) {
+        if (targetYear === cy) score += 8;
+        else if (Math.abs(targetYear - cy) <= 1) score += 6;
+      }
+      if (c.backdropUrl && c.backdropUrl !== c.posterUrl) score += 2;
+      const ok = isIr ? (exactFa || score >= 10) : (score >= 8);
+      if (ok && score > bestScore) {
+        bestScore = score;
+        bestHit = c;
+      }
+    }
+    return bestHit;
+  }
+
   let cursor = 0;
-  const workerCount = Math.min(6, entries.length);
+  const workerCount = Math.min(8, entries.length);
   await Promise.all(Array.from({ length: workerCount }, async () => {
     while (cursor < entries.length) {
       const idx = cursor++;
       const [key, entry] = entries[idx];
-      const { item, searchTerm, extras } = entry;
-      const wantTv = item.mediaType === 'tv';
-      const targetYear = parseInt(item.year, 10) || 0;
-      const targetKey = movielandMod.normalizeTitleKey(searchTerm);
+      const { item, primaryTerm, isIr, extras } = entry;
       let hit = null;
       try {
-        const text = await fetchText(
-          `${base}/tmdb/search/multi?language=en-US&query=${encodeURIComponent(searchTerm)}&page=1`,
-          headers,
-          4500
-        );
-        const candidates = portalMod.parseTmdbResultsJson(JSON.parse(text)).filter((c) => c && c.posterUrl);
-        let bestScore = -1;
-        for (const c of candidates) {
-          let score = 0;
-          if ((c.mediaType === 'tv') === wantTv) score += 6;
-          const ck = movielandMod.normalizeTitleKey(c.title);
-          if (ck && targetKey && ck === targetKey) score += 12;
-          else if (ck && targetKey && (ck.includes(targetKey) || targetKey.includes(ck))) score += 5;
-          const cy = parseInt(c.year, 10) || 0;
-          if (targetYear && cy && Math.abs(targetYear - cy) <= 1) score += 5;
-          if (c.backdropUrl && c.backdropUrl !== c.posterUrl) score += 2;
-          if (score > bestScore && score >= 8) {
-            bestScore = score;
-            hit = c;
-          }
+        hit = await pickBestTmdbHit(primaryTerm, isIr ? 'fa-IR' : 'en-US', item, isIr);
+        if (!hit && isIr && item.titleEn && item.titleEn.trim() !== primaryTerm) {
+          hit = await pickBestTmdbHit(item.titleEn.trim(), 'fa-IR', item, true);
         }
       } catch (_) {}
       tmdbPosterCache.set(key, {
@@ -769,7 +796,7 @@ async function fetchMoviesCatalogCached({ mediaFilter = 'all', genreId = null, o
   const out = origin === 'iranian'
     ? merged.filter((item) => Boolean(item.isIranian))
     : (origin === 'foreign' ? merged.filter((item) => !item.isIranian) : merged);
-  await enrichMissingPostersFromTmdb(out, 18);
+  await enrichMissingPostersFromTmdb(out, 30);
   if (out.length) moviesCatalogCache.set(cacheKey, { ts: Date.now(), data: out });
   return out;
 }
@@ -1238,7 +1265,7 @@ function registerIpc() {
         .catch(() => [])
     ]);
     const merged = movielandMod.mergeAndDedupeMedia(sfItems, mlItems);
-    await enrichMissingPostersFromTmdb(merged, 18);
+    await enrichMissingPostersFromTmdb(merged, 30);
     return merged;
   });
 

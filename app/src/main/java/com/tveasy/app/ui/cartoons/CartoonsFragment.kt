@@ -15,7 +15,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.widget.AppCompatButton
+import androidx.appcompat.widget.PopupMenu
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
@@ -176,7 +176,7 @@ class CartoonsFragment : Fragment() {
             }
         })
 
-        renderAnimFilterChips()
+        setupCartoonDropdowns()
         val legacyWv = AudioRouteFixer.detectWebViewMajorVersion(requireContext()) in 1..79
         switchSubTab(if (legacyWv) SUB_CHANNELS else SUB_ANIME)
 
@@ -203,7 +203,7 @@ class CartoonsFragment : Fragment() {
         binding.tabCartoonsAnimations.isSelected = tab == SUB_ANIMATIONS
         binding.cartoonsLiveList.visibility = if (tab == SUB_LIVE) View.VISIBLE else View.GONE
         binding.cartoonsChannelList.visibility = if (tab == SUB_CHANNELS) View.VISIBLE else View.GONE
-        binding.cartoonsAnimChipsScroll.visibility = if (tab == SUB_ANIMATIONS || tab == SUB_ANIME) View.VISIBLE else View.GONE
+        binding.cartoonsFilterBar.visibility = if (tab == SUB_ANIMATIONS || tab == SUB_ANIME) View.VISIBLE else View.GONE
         val usePhoneShowcase = !DeviceUtils.isTv(requireContext()) && currentQuery.isBlank() &&
             activeAnimeCategory == "ALL" && animSubFilter == "all" && animOriginFilter == "all" &&
             (tab == SUB_ANIME || tab == SUB_ANIMATIONS)
@@ -276,60 +276,100 @@ class CartoonsFragment : Fragment() {
         else -> list
     }
 
-    private fun renderAnimFilterChips() {
-        val box = _binding?.cartoonsAnimChips ?: return
-        box.removeAllViews()
-        val ctx = requireContext()
-        val d = resources.displayMetrics.density
-        fun addBtn(label: String, selected: Boolean, isPill: Boolean = false, onClick: () -> Unit) {
-            val btn = AppCompatButton(ctx).apply {
-                text = label
-                isAllCaps = false
-                textSize = 11f
-                minWidth = 0
-                minimumWidth = 0
-                isSelected = selected
-                setTextColor(if (isPill) ContextCompat.getColor(ctx, R.color.text_primary) else ContextCompat.getColor(ctx, R.color.text_primary))
-                setBackgroundResource(if (isPill) R.drawable.bg_settings_pill else R.drawable.bg_focusable_chip)
-                setPadding((10 * d).toInt(), 0, (10 * d).toInt(), 0)
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    (30 * d).toInt()
-                ).apply { marginEnd = (6 * d).toInt() }
-                setOnClickListener { onClick() }
+    private fun updateCartoonDropdownLabels() {
+        val b = _binding ?: return
+        b.btnCartoonCategory.text = if (animSubFilter == "dubbed") {
+            getString(R.string.media_dubbed)
+        } else {
+            getString(
+                when (activeAnimeCategory) {
+                    "action" -> R.string.anime_action
+                    "adventure" -> R.string.anime_adventure
+                    "comedy" -> R.string.anime_comedy
+                    "fantasy" -> R.string.anime_fantasy
+                    else -> R.string.media_all
+                }
+            )
+        }
+        b.btnCartoonCategory.isSelected = animSubFilter == "dubbed" || activeAnimeCategory != "ALL"
+
+        b.btnCartoonSort.text = getString(
+            when (activeSort) {
+                "newest" -> R.string.sort_newest
+                "rating" -> R.string.sort_rating
+                else -> R.string.sort_popular
             }
-            box.addView(btn)
-        }
-        val sortLabel = when (activeSort) {
-            "newest" -> getString(R.string.sort_newest)
-            "rating" -> getString(R.string.sort_rating)
-            else -> getString(R.string.sort_popular)
-        }
-        addBtn("⇅ $sortLabel", false, isPill = true) {
-            activeSort = when (activeSort) { "popular" -> "newest"; "newest" -> "rating"; else -> "popular" }
-            renderAnimFilterChips()
-            if (binding.cartoonsShowcaseScroll.visibility == View.VISIBLE) renderCartoonShowcase() else applyAnimeOrAnimGrid()
-        }
-        val cats = listOf(
-            "ALL" to getString(R.string.media_all),
-            "action" to getString(R.string.anime_action),
-            "adventure" to getString(R.string.anime_adventure),
-            "comedy" to getString(R.string.anime_comedy),
-            "fantasy" to getString(R.string.anime_fantasy)
         )
-        cats.forEach { (key, lbl) ->
-            addBtn(lbl, animSubFilter != "dubbed" && activeAnimeCategory == key) {
-                animSubFilter = "all"; activeAnimeCategory = key; renderAnimFilterChips(); applyAnimeOrAnimGrid()
+        b.btnCartoonSort.isSelected = activeSort != "popular"
+
+        b.btnCartoonOrigin.text = getString(
+            when (animOriginFilter) {
+                "iranian" -> R.string.media_iranian
+                "foreign" -> R.string.media_foreign
+                else -> R.string.media_all
             }
+        )
+        b.btnCartoonOrigin.isSelected = animOriginFilter != "all"
+    }
+
+    private fun setupCartoonDropdowns() {
+        updateCartoonDropdownLabels()
+
+        binding.btnCartoonCategory.setOnClickListener { anchor ->
+            val opts = listOf(
+                Triple("ALL", "all", R.string.media_all),
+                Triple("action", "all", R.string.anime_action),
+                Triple("adventure", "all", R.string.anime_adventure),
+                Triple("comedy", "all", R.string.anime_comedy),
+                Triple("fantasy", "all", R.string.anime_fantasy),
+                Triple("ALL", "dubbed", R.string.media_dubbed)
+            )
+            val popup = PopupMenu(requireContext(), anchor)
+            opts.forEachIndexed { idx, (_, _, res) -> popup.menu.add(0, idx, idx, getString(res)) }
+            popup.setOnMenuItemClickListener { item ->
+                val (cat, sub, _) = opts[item.itemId]
+                activeAnimeCategory = cat
+                animSubFilter = sub
+                updateCartoonDropdownLabels()
+                applyAnimeOrAnimGrid()
+                true
+            }
+            popup.show()
         }
-        addBtn(getString(R.string.media_dubbed), animSubFilter == "dubbed") {
-            animSubFilter = if (animSubFilter == "dubbed") "all" else "dubbed"; activeAnimeCategory = "ALL"; renderAnimFilterChips(); applyAnimeOrAnimGrid()
+
+        binding.btnCartoonSort.setOnClickListener { anchor ->
+            val opts = listOf(
+                "popular" to R.string.sort_popular,
+                "newest" to R.string.sort_newest,
+                "rating" to R.string.sort_rating
+            )
+            val popup = PopupMenu(requireContext(), anchor)
+            opts.forEachIndexed { idx, (_, res) -> popup.menu.add(0, idx, idx, getString(res)) }
+            popup.setOnMenuItemClickListener { item ->
+                activeSort = opts[item.itemId].first
+                updateCartoonDropdownLabels()
+                if (binding.cartoonsShowcaseScroll.visibility == View.VISIBLE) renderCartoonShowcase()
+                else applyAnimeOrAnimGrid()
+                true
+            }
+            popup.show()
         }
-        addBtn(getString(R.string.media_iranian), animOriginFilter == "iranian") {
-            animOriginFilter = if (animOriginFilter == "iranian") "all" else "iranian"; renderAnimFilterChips(); applyAnimeOrAnimGrid()
-        }
-        addBtn(getString(R.string.media_foreign), animOriginFilter == "foreign") {
-            animOriginFilter = if (animOriginFilter == "foreign") "all" else "foreign"; renderAnimFilterChips(); applyAnimeOrAnimGrid()
+
+        binding.btnCartoonOrigin.setOnClickListener { anchor ->
+            val opts = listOf(
+                "all" to R.string.media_all,
+                "iranian" to R.string.media_iranian,
+                "foreign" to R.string.media_foreign
+            )
+            val popup = PopupMenu(requireContext(), anchor)
+            opts.forEachIndexed { idx, (_, res) -> popup.menu.add(0, idx, idx, getString(res)) }
+            popup.setOnMenuItemClickListener { item ->
+                animOriginFilter = opts[item.itemId].first
+                updateCartoonDropdownLabels()
+                applyAnimeOrAnimGrid()
+                true
+            }
+            popup.show()
         }
     }
 
@@ -424,7 +464,7 @@ class CartoonsFragment : Fragment() {
             }
             if (_binding == null) return@launch
             binding.cartoonsProgress.visibility = View.INVISIBLE
-            animItems = app.sweetFoxClient.enrichBrokenPosters(MovieLandApiClient.mergeAndDedupeMedia(sfList, mlList), 14)
+            animItems = app.sweetFoxClient.enrichBrokenPosters(MovieLandApiClient.mergeAndDedupeMedia(sfList, mlList), 28)
             applyAnimFilter()
         }
     }
@@ -471,7 +511,7 @@ class CartoonsFragment : Fragment() {
         val half = (animeItems.size + 1) / 2
         val showGrid = { cat: String ->
             activeAnimeCategory = cat
-            renderAnimFilterChips()
+            updateCartoonDropdownLabels()
             applyAnimeOrAnimGrid()
         }
         addCartoonShelf(container, getString(R.string.kitsu_trending), sortCartoonItems(animeItems.take(half))) { showGrid("ALL") }
@@ -484,7 +524,7 @@ class CartoonsFragment : Fragment() {
         addCartoonShelf(container, getString(R.string.anime_fantasy), sortCartoonItems(animeFantasy)) { showGrid("fantasy") }
         addCartoonShelf(container, getString(R.string.featured_animations), sortCartoonItems(animItems)) { switchSubTab(SUB_ANIMATIONS) }
         addCartoonShelf(container, getString(R.string.persian_dubbed), sortCartoonItems(animItems.filter { it.dubbed || it.bilingual })) {
-            animSubFilter = "dubbed"; renderAnimFilterChips(); applyAnimeOrAnimGrid()
+            animSubFilter = "dubbed"; updateCartoonDropdownLabels(); applyAnimeOrAnimGrid()
         }
     }
 

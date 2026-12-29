@@ -17,7 +17,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.widget.AppCompatButton
+import androidx.appcompat.widget.PopupMenu
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
@@ -155,24 +155,7 @@ class MoviesFragment : Fragment() {
             }
         })
 
-        renderFilterChips()
-        setupOriginToggle()
-        binding.btnMovieSort.setOnClickListener {
-            activeSort = when (activeSort) {
-                "popular" -> "newest"
-                "newest" -> "rating"
-                else -> "popular"
-            }
-            binding.btnMovieSort.setText(
-                when (activeSort) {
-                    "newest" -> R.string.sort_newest
-                    "rating" -> R.string.sort_rating
-                    else -> R.string.sort_popular
-                }
-            )
-            if (binding.moviesShowcaseScroll.visibility == View.VISIBLE) renderPhoneShowcase(displayedItems.toList())
-            else sweetFoxAdapter.submit(sortItems(displayedItems))
-        }
+        setupFilterDropdowns()
 
         bookmarkAdapter = BookmarkAdapter(
             onClick = { bm -> openPortal(bm.name, bm.url, wrapInIframe = false) },
@@ -698,81 +681,127 @@ class MoviesFragment : Fragment() {
         )
     }
 
-    private fun setupOriginToggle() {
-        fun updateButtons() {
-            _binding?.btnOriginAll?.isSelected = activeOriginFilter == "all"
-            _binding?.btnOriginIranian?.isSelected = activeOriginFilter == "iranian"
-            _binding?.btnOriginForeign?.isSelected = activeOriginFilter == "foreign"
-        }
-        fun select(origin: String) {
-            activeOriginFilter = origin
-            updateButtons()
+    private fun movieGenreOptions(): List<Pair<Int?, Int>> = listOf(
+        null to R.string.genre_all,
+        28 to R.string.genre_action,
+        35 to R.string.genre_comedy,
+        18 to R.string.genre_drama,
+        878 to R.string.genre_scifi,
+        53 to R.string.genre_thriller,
+        27 to R.string.genre_horror,
+        80 to R.string.genre_crime,
+        10749 to R.string.genre_romance,
+        16 to R.string.genre_animation,
+        99 to R.string.genre_documentary,
+        10751 to R.string.genre_family
+    )
+
+    private fun updateFilterDropdownLabels() {
+        val b = _binding ?: return
+        b.btnFilterType.text = getString(
+            when (activeMediaFilter) {
+                "movie" -> R.string.media_movies
+                "tv" -> R.string.media_series
+                "dubbed" -> R.string.media_dubbed
+                else -> R.string.media_all
+            }
+        )
+        b.btnFilterType.isSelected = activeMediaFilter != "all"
+
+        b.btnFilterSort.text = getString(
+            when (activeSort) {
+                "newest" -> R.string.sort_newest
+                "rating" -> R.string.sort_rating
+                else -> R.string.sort_popular
+            }
+        )
+        b.btnFilterSort.isSelected = activeSort != "popular"
+
+        val genreRes = movieGenreOptions().firstOrNull { it.first == activeGenreId }?.second ?: R.string.genre_all
+        b.btnFilterGenre.text = getString(genreRes)
+        b.btnFilterGenre.isSelected = activeGenreId != null
+
+        b.btnFilterOrigin.text = getString(
+            when (activeOriginFilter) {
+                "iranian" -> R.string.media_iranian
+                "foreign" -> R.string.media_foreign
+                else -> R.string.media_all
+            }
+        )
+        b.btnFilterOrigin.isSelected = activeOriginFilter != "all"
+    }
+
+    private fun setupFilterDropdowns() {
+        updateFilterDropdownLabels()
+        val reload = {
             if (currentQuery.isNotBlank()) executeLiveSearch(currentQuery, openWebOnEmpty = false, reset = true)
             else loadCatalogPage(reset = true)
         }
-        updateButtons()
-        binding.btnOriginAll.setOnClickListener { select("all") }
-        binding.btnOriginIranian.setOnClickListener { select("iranian") }
-        binding.btnOriginForeign.setOnClickListener { select("foreign") }
-    }
 
-    private fun renderFilterChips() {
-        val container = _binding?.moviesFilterChips ?: return
-        container.removeAllViews()
-        val ctx = requireContext()
-        val density = resources.displayMetrics.density
-        val marginEnd = (6 * density).toInt()
-        val padH = (12 * density).toInt()
-
-        fun addChip(label: String, selected: Boolean, onClick: () -> Unit) {
-            val btn = AppCompatButton(ctx).apply {
-                text = label
-                isAllCaps = false
-                textSize = 11.5f
-                isSelected = selected
-                setTextColor(ContextCompat.getColorStateList(ctx, R.color.focus_button_text))
-                setBackgroundResource(R.drawable.bg_focusable_chip)
-                setPadding(padH, 0, padH, 0)
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    (32 * density).toInt()
-                ).apply { setMargins(0, 0, marginEnd, 0) }
-                setOnClickListener { onClick() }
+        binding.btnFilterType.setOnClickListener { anchor ->
+            val opts = listOf(
+                "all" to R.string.media_all,
+                "movie" to R.string.media_movies,
+                "tv" to R.string.media_series,
+                "dubbed" to R.string.media_dubbed
+            )
+            val popup = PopupMenu(requireContext(), anchor)
+            opts.forEachIndexed { idx, (_, res) -> popup.menu.add(0, idx, idx, getString(res)) }
+            popup.setOnMenuItemClickListener { item ->
+                activeMediaFilter = opts[item.itemId].first
+                updateFilterDropdownLabels()
+                loadCatalogPage(reset = true)
+                true
             }
-            container.addView(btn)
+            popup.show()
         }
 
-        addChip(getString(R.string.media_all), activeMediaFilter == "all") {
-            activeMediaFilter = "all"; renderFilterChips(); loadCatalogPage(reset = true)
-        }
-        addChip(getString(R.string.media_movies), activeMediaFilter == "movie") {
-            activeMediaFilter = "movie"; renderFilterChips(); loadCatalogPage(reset = true)
-        }
-        addChip(getString(R.string.media_series), activeMediaFilter == "tv") {
-            activeMediaFilter = "tv"; renderFilterChips(); loadCatalogPage(reset = true)
-        }
-        addChip(getString(R.string.media_dubbed), activeMediaFilter == "dubbed") {
-            activeMediaFilter = "dubbed"; renderFilterChips(); loadCatalogPage(reset = true)
-        }
-
-        val genres = listOf(
-            null to R.string.genre_all,
-            28 to R.string.genre_action,
-            35 to R.string.genre_comedy,
-            18 to R.string.genre_drama,
-            878 to R.string.genre_scifi,
-            53 to R.string.genre_thriller,
-            27 to R.string.genre_horror,
-            80 to R.string.genre_crime,
-            10749 to R.string.genre_romance,
-            16 to R.string.genre_animation,
-            99 to R.string.genre_documentary,
-            10751 to R.string.genre_family
-        )
-        genres.forEach { (id, labelRes) ->
-            addChip(getString(labelRes), activeGenreId == id) {
-                activeGenreId = id; renderFilterChips(); loadCatalogPage(reset = true)
+        binding.btnFilterSort.setOnClickListener { anchor ->
+            val opts = listOf(
+                "popular" to R.string.sort_popular,
+                "newest" to R.string.sort_newest,
+                "rating" to R.string.sort_rating
+            )
+            val popup = PopupMenu(requireContext(), anchor)
+            opts.forEachIndexed { idx, (_, res) -> popup.menu.add(0, idx, idx, getString(res)) }
+            popup.setOnMenuItemClickListener { item ->
+                activeSort = opts[item.itemId].first
+                updateFilterDropdownLabels()
+                if (binding.moviesShowcaseScroll.visibility == View.VISIBLE) renderPhoneShowcase(displayedItems.toList())
+                else sweetFoxAdapter.submit(sortItems(displayedItems))
+                true
             }
+            popup.show()
+        }
+
+        binding.btnFilterGenre.setOnClickListener { anchor ->
+            val opts = movieGenreOptions()
+            val popup = PopupMenu(requireContext(), anchor)
+            opts.forEachIndexed { idx, (_, res) -> popup.menu.add(0, idx, idx, getString(res)) }
+            popup.setOnMenuItemClickListener { item ->
+                activeGenreId = opts[item.itemId].first
+                updateFilterDropdownLabels()
+                loadCatalogPage(reset = true)
+                true
+            }
+            popup.show()
+        }
+
+        binding.btnFilterOrigin.setOnClickListener { anchor ->
+            val opts = listOf(
+                "all" to R.string.media_all,
+                "iranian" to R.string.media_iranian,
+                "foreign" to R.string.media_foreign
+            )
+            val popup = PopupMenu(requireContext(), anchor)
+            opts.forEachIndexed { idx, (_, res) -> popup.menu.add(0, idx, idx, getString(res)) }
+            popup.setOnMenuItemClickListener { item ->
+                activeOriginFilter = opts[item.itemId].first
+                updateFilterDropdownLabels()
+                reload()
+                true
+            }
+            popup.show()
         }
     }
 
@@ -805,7 +834,7 @@ class MoviesFragment : Fragment() {
             if (_binding == null) return@launch
             binding.moviesProgress.visibility = View.INVISIBLE
 
-            val merged = app.sweetFoxClient.enrichBrokenPosters(MovieLandApiClient.mergeAndDedupeMedia(sfList, mlList), 14)
+            val merged = app.sweetFoxClient.enrichBrokenPosters(MovieLandApiClient.mergeAndDedupeMedia(sfList, mlList), 28)
             val filtered = merged.filter { item ->
                 val typeOk = when (activeMediaFilter) {
                     "movie" -> item.mediaType.equals("movie", true)
@@ -890,7 +919,7 @@ class MoviesFragment : Fragment() {
             if (_binding == null) return@launch
             binding.moviesProgress.visibility = View.INVISIBLE
 
-            val rawList = app.sweetFoxClient.enrichBrokenPosters(MovieLandApiClient.mergeAndDedupeMedia(sfList, mlList), 14)
+            val rawList = app.sweetFoxClient.enrichBrokenPosters(MovieLandApiClient.mergeAndDedupeMedia(sfList, mlList), 28)
             val list = when (activeOriginFilter) {
                 "iranian" -> rawList.filter { it.isIranian }
                 "foreign" -> rawList.filter { !it.isIranian }
@@ -977,7 +1006,7 @@ class MoviesFragment : Fragment() {
 
         fun openGenre(gid: Int?) {
             activeGenreId = gid
-            renderFilterChips()
+            updateFilterDropdownLabels()
             loadCatalogPage(reset = true)
         }
 
@@ -987,16 +1016,16 @@ class MoviesFragment : Fragment() {
             sweetFoxAdapter.submit(sorted)
         }
         addPhoneShelf(container, getString(R.string.featured_movies), moviesOnly) {
-            activeMediaFilter = "movie"; renderFilterChips(); loadCatalogPage(reset = true)
+            activeMediaFilter = "movie"; updateFilterDropdownLabels(); loadCatalogPage(reset = true)
         }
         addPhoneShelf(container, getString(R.string.featured_series), seriesOnly) {
-            activeMediaFilter = "tv"; renderFilterChips(); loadCatalogPage(reset = true)
+            activeMediaFilter = "tv"; updateFilterDropdownLabels(); loadCatalogPage(reset = true)
         }
         addPhoneShelf(container, getString(R.string.iranian_cinema), irOnly) {
-            activeOriginFilter = "iranian"; setupOriginToggle(); loadCatalogPage(reset = true)
+            activeOriginFilter = "iranian"; updateFilterDropdownLabels(); loadCatalogPage(reset = true)
         }
         addPhoneShelf(container, getString(R.string.persian_dubbed), dubOnly) {
-            activeMediaFilter = "dubbed"; renderFilterChips(); loadCatalogPage(reset = true)
+            activeMediaFilter = "dubbed"; updateFilterDropdownLabels(); loadCatalogPage(reset = true)
         }
         addPhoneShelf(container, getString(R.string.genre_action), actionOnly.ifEmpty { sorted.drop(4) }) { openGenre(28) }
         addPhoneShelf(container, getString(R.string.genre_comedy), comedyOnly.ifEmpty { sorted.drop(6) }) { openGenre(35) }
@@ -1004,7 +1033,7 @@ class MoviesFragment : Fragment() {
         addPhoneShelf(container, getString(R.string.genre_scifi), scifiOnly.ifEmpty { sorted.reversed() }) { openGenre(878) }
         addPhoneShelf(container, getString(R.string.sort_rating), topRated) {
             activeSort = "rating"
-            binding.btnMovieSort.setText(R.string.sort_rating)
+            updateFilterDropdownLabels()
             binding.moviesShowcaseScroll.visibility = View.GONE
             binding.moviesGridWrap.visibility = View.VISIBLE
             sweetFoxAdapter.submit(topRated)

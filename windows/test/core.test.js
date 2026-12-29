@@ -336,3 +336,9 @@ test('mergeAndDedupeMedia keeps reliable TMDB poster/backdrop over dead cdn1.mov
   assert.equal(merged[0].backdropUrl, 'https://image.tmdb.org/t/p/w1280/hp-bg.jpg');
   assert.equal(merged[0].dubbed, true);
 });
+
+test('normalizeTitleKey unifies Persian/Arabic variants and strips ZWNJ', () => {
+  const { normalizeTitleKey } = require('../src/movieland');
+  assert.equal(normalizeTitleKey('خواب‌نما'), normalizeTitleKey('خواب نما'));
+  assert.equal(normalizeTitleKey('هاي كپي'), normalizeTitleKey('های کپی'));
+});

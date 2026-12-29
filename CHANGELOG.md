@@ -16,10 +16,11 @@
   - نمایش دائمی فیلتر **ژانر/دسته‌بندی**، منوی **مرتب‌سازی (`محبوب‌ترین` / `جدیدترین` / `برترین امتیاز`)** و سوئیچ **مبدا (`همه` / `ایرانی` / `خارجی`)** روی هر دو بخش **فیلم و سریال** و **کارتون/انیمه** با اعمال زنده روی قفسه‌ها.
   - گسترش هر دو بخش به **۱۰ قفسه عمودی** (`۱۰ تا ۱۲` پوستر در هر ردیف) همراه با کارت **«مشاهده همه»** در انتهای هر ردیف افقی که با نزدیک شدن به پایان اسکرول، هم‌زمان با محو شدن دکمه گوشه بالای سکشن، نرم و روان ظاهر می‌شود.
 - **اصلاح بارگذاری پوسترها و بنر فیلم/سریال (ویندوز و اندروید) + رفع ایراد چیدمان:**
-  - رفع مشکل خطای `404` دامنه‌های `cdn*.movieland.af` با اولویت‌دهی به تصاویر سالم **`TMDB` / `Kitsu`** در ادغام کاتالوگ و **غنی‌سازی خودکار پوستر و بنر پس‌زمینه از TMDB** (با کش ۶ساعته و حذف درخواست‌های معیوب)، همراه با کارت جایگزین شیک برای عناوین داخلی بدون تصویر در TMDB.
+  - رفع مشکل خطای `404` دامنه‌های `cdn*.movieland.af` با اولویت‌دهی به تصاویر سالم **`TMDB` / `Kitsu`** در ادغام کاتالوگ و **غنی‌سازی خودکار پوستر و بنر پس‌زمینه از TMDB** (شامل جستجوی فارسی `fa-IR` با فیلتر سخت‌گیرانه `original_language=fa` و نرمال‌سازی حروف فارسی/عربی برای عناوین ایرانی؛ رفع نمایش پوسترهای نامربوط خارجی مانند `استخر`، `تاکسی` و `خواب نما`)، همراه با کارت جایگزین شیک برای عناوین بدون تصویر در TMDB.
   - اصلاح باگ کش‌آمدگی عرض کارت‌های دارای عنوان طولانی در قفسه‌های ویندوز (`148px` ثابت)، مخفی‌سازی فلش‌های اسکرول در ردیف‌های کم‌تعداد و دو‌ردیفه کردن نوار فیلتر/مرتب‌سازی بخش فیلم در گوشی اندروید تا دکمه `فیلم` بریده نشود.
-- **بازطراحی منوی پایین گوشی اندروید (کپسول یکپارچه بنفش‌رنگ، بدون متن):**
-  - جایگزینی نوار قبلی با یک **کپسول شناور یکپارچه و رنگارنگ (گرادیان آبی-بنفش) فقط‌آیکون و بدون متن** شامل هر ۶ تب (به‌همراه تنظیمات) با **نقطه سفید متحرک** زیر آیکون فعال (ریل کناری تلویزیون اندروید دست‌نخورده).
+- **منوی پایین مات گوشی اندروید و فیلترهای تک‌ردیفه کپسولی:**
+  - تغییر رنگ کپسول پایین گوشی اندروید از بنفش به **رنگ مات هماهنگ با تم تیره (`#161C28`) و روشن (`#FFFFFF`) اپ** (فقط آیکون، بدون متن) با **نقطه آبی دقیقاً وسط زیر آیکون فعال** (ریل کناری تلویزیون دست‌نخورده).
+  - جایگزینی ردیف‌های شلوغ فیلتر در بخش **فیلم** و **کارتون/انیمه** اندروید با **یک ردیف فشرده و مرتب از دکمه‌های کشویی مات (`▾`)** (`نوع` / `مرتب‌سازی` / `ژانر` / `مبدا`).
 - **بازطراحی لیست تک‌ستونه تنظیمات (ویندوز، استور، اندروید و تایزن):**
   - تبدیل صفحه تنظیمات از حالت شبکه‌ای به **منوی کناری دسته‌بندی‌شده + لیست تک‌ستونه منظم** با جداکننده‌های ظریف و دراپ‌داون‌ها، فیلدها، دکمه‌ها و سوئیچ‌های کپسولی مدرن (به‌همراه به‌روزرسانی **`TvEasy-Tizen-v0.9.wgt`** با همین طراحی، پنجره شبکه‌ای `+ افزودن کشور` و ۱۸۵ شبکه ادغام‌شده).
 - **بازطراحی سینمایی بخش ورزش (Desktop & Android):**
@@ -74,10 +75,11 @@
   - Restored always-visible **Genre/Category**, **Sort (`Popular / Newest / Top Rated`)**, and **Origin (`All / Iranian / Foreign`)** controls on BOTH **Movies & Series** and **Cartoons/Anime**, live-filtering and sorting shelves.
   - Expanded both showcases to **10 vertical shelves** (`10–12` posters per row) with a trailing **`Show All` placeholder card** that smoothly transitions into focus as the header opposite-corner `Show All ›` fades and slides out near the end of horizontal scroll.
 - **Fixed Broken Movie/Series Posters & Hero Banners (Windows & Android) + Layout Fixes:**
-  - Fixed HTTP `404` poster failures from `cdn*.movieland.af` by prioritizing reliable **`TMDB` / `Kitsu`** artwork during catalog merging and adding **automatic cached TMDB poster/backdrop enrichment** (6h TTL, dropping dead URLs before render), with clean styled title fallbacks for titles absent from TMDB.
+  - Fixed HTTP `404` poster failures from `cdn*.movieland.af` by prioritizing reliable **`TMDB` / `Kitsu`** artwork during catalog merging and adding **automatic cached TMDB poster/backdrop enrichment** (using Persian `fa-IR` search with strict `original_language=fa` filtering and Persian/Arabic normalization for Iranian titles, eliminating wrong foreign posters like `Swimming Pool`, `Taxi`, and `The Dreamer`), with clean styled title fallbacks for titles absent from TMDB.
   - Fixed wide-title shelf card expansion on Windows (`148px` fixed width), hid shelf scroll arrows when rows don't overflow, and split the Android Phone Movies filter/sort bar into 2 compact rows so chips never clip.
-- **Unified Gradient Icon-Only Bottom Pill on Android Phone:**
-  - Replaced the previous phone bottom bar with a **single unified solid-gradient (indigo-to-violet) icon-only floating pill** with zero text labels housing all 6 tabs (including Settings) and a **smoothly sliding white active dot** indicator beneath the selected icon (Android TV left rail untouched).
+- **Matte Theme-Matched Android Phone Bottom Pill & Compact Dropdown Filters:**
+  - Updated the unified icon-only Android Phone bottom pill from purple to **matte colors matching TvEasy's Dark (`#161C28`) and Light (`#FFFFFF`) themes** with zero text labels and a precisely centered **accent dot** beneath the active icon (Android TV left rail untouched).
+  - Replaced multi-row chip filters in Android **Movies** and **Cartoons/Anime** with a **single compact row of matte dropdown pills (`▾`)** (`Type` / `Sort` / `Genre` / `Origin`).
 - **Single-Column Categorized Settings Overhaul (All Platforms incl. Tizen):**
   - Replaced the 2-column Settings grid with a clean **vertical category sidebar + single-column hairline-divided list** featuring rounded pill dropdowns, inputs, buttons, and modern switches across **Windows Desktop, Microsoft Store, Android, and Samsung Tizen** (`TvEasy-Tizen-v0.9.wgt` rebuilt with the new Settings, `+ Add Country` Grid modal, and 185 starter channels).
 - **Cinematic Sports Redesign (Windows Desktop & Android):**

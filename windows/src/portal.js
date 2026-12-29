@@ -227,6 +227,7 @@ function parseTmdbResultsJson(root) {
     const tmdbId = Number(obj.id || 0);
     if (!tmdbId || tmdbId <= 0) continue;
     const title = String(obj.title || obj.name || '').trim();
+    const originalTitle = String(obj.original_title || obj.original_name || '').trim();
     if (!title) continue;
     const posterPath = String(obj.poster_path || obj.backdrop_path || '').trim().replace(/^\/+/, '');
     const backdropPath = String(obj.backdrop_path || obj.poster_path || '').trim().replace(/^\/+/, '');
@@ -244,6 +245,7 @@ function parseTmdbResultsJson(root) {
       id: tmdbId,
       tmdbId,
       title,
+      originalTitle,
       posterUrl,
       backdropUrl,
       overview: String(obj.overview || '').trim().slice(0, 320),

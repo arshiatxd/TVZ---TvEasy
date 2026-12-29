@@ -155,30 +155,34 @@ class SweetFoxApiClient(
         }
     }
 
-    suspend fun searchTitles(query: String, page: Int = 1): Result<List<SweetFoxItem>> = withContext(Dispatchers.IO) {
-        val trimmed = query.trim()
-        if (trimmed.isBlank()) return@withContext fetchCatalogPage("all", null, page)
-        val base = prefs.sweetfoxUrl.trimEnd('/')
-        val encoded = URLEncoder.encode(trimmed, "UTF-8")
-        val url = "$base/tmdb/search/multi?language=en-US&query=$encoded&page=${page.coerceAtLeast(1)}"
-        try {
-            val request = Request.Builder()
-                .url(url)
-                .header("User-Agent", prefs.customUserAgent)
-                .header("Referer", "$base/")
-                .header("Accept", "application/json")
-                .build()
-            network.okHttpClient().newCall(request).execute().use { resp ->
-                if (!resp.isSuccessful) {
-                    return@withContext Result.failure(IllegalStateException("HTTP ${resp.code}"))
+    suspend fun searchTitles(query: String, page: Int = 1): Result<List<SweetFoxItem>> =
+        searchTitlesLocalized(query = query, language = "en-US", page = page)
+
+    suspend fun searchTitlesLocalized(query: String, language: String = "en-US", page: Int = 1): Result<List<SweetFoxItem>> =
+        withContext(Dispatchers.IO) {
+            val trimmed = query.trim()
+            if (trimmed.isBlank()) return@withContext fetchCatalogPage("all", null, page)
+            val base = prefs.sweetfoxUrl.trimEnd('/')
+            val encoded = URLEncoder.encode(trimmed, "UTF-8")
+            val url = "$base/tmdb/search/multi?language=$language&query=$encoded&page=${page.coerceAtLeast(1)}"
+            try {
+                val request = Request.Builder()
+                    .url(url)
+                    .header("User-Agent", prefs.customUserAgent)
+                    .header("Referer", "$base/")
+                    .header("Accept", "application/json")
+                    .build()
+                network.okHttpClient().newCall(request).execute().use { resp ->
+                    if (!resp.isSuccessful) {
+                        return@withContext Result.failure(IllegalStateException("HTTP ${resp.code}"))
+                    }
+                    val body = resp.body?.string().orEmpty()
+                    Result.success(parseTmdbResultsJson(body))
                 }
-                val body = resp.body?.string().orEmpty()
-                Result.success(parseTmdbResultsJson(body))
+            } catch (t: Throwable) {
+                Result.failure(t)
             }
-        } catch (t: Throwable) {
-            Result.failure(t)
         }
-    }
 
     suspend fun resolveTmdbMatch(item: SweetFoxItem): SweetFoxItem? {
         if (item.tmdbId != null && item.tmdbId > 0) return item
@@ -248,7 +252,7 @@ class SweetFoxApiClient(
         }
     }
 
-    suspend fun enrichBrokenPosters(items: List<SweetFoxItem>, maxLookups: Int = 14): List<SweetFoxItem> =
+    suspend fun enrichBrokenPosters(items: List<SweetFoxItem>, maxLookups: Int = 28): List<SweetFoxItem> =
         withContext(Dispatchers.IO) {
             if (items.isEmpty()) return@withContext items
             val now = System.currentTimeMillis()
@@ -258,13 +262,59 @@ class SweetFoxApiClient(
                 if (p != item.posterUrl || b != item.backdropUrl) item.copy(posterUrl = p, backdropUrl = b) else item
             }
 
+            fun cacheKeyFor(item: SweetFoxItem): String? {
+                val isIr = item.isIranian
+                val term = if (isIr) item.titleFa.ifBlank { item.title }.ifBlank { item.titleEn }.trim()
+                else item.titleEn.ifBlank { item.title }.ifBlank { item.titleFa }.trim()
+                if (term.isBlank()) return null
+                return "${if (isIr) "ir" else "gl"}:${if (item.mediaType.equals("tv", true)) "tv" else "movie"}:${MovieLandApiClient.normalizeTitleKey(term)}"
+            }
+
+            suspend fun pickBest(searchTerm: String, lang: String, item: SweetFoxItem, isIr: Boolean): SweetFoxItem? {
+                val wantTv = item.mediaType.equals("tv", true)
+                val targetYear = item.year.toIntOrNull() ?: 0
+                val targetKeys = listOf(item.titleFa, item.titleEn, item.title, searchTerm)
+                    .map { MovieLandApiClient.normalizeTitleKey(it) }
+                    .filter { it.length >= 2 }
+                val faTargetKey = MovieLandApiClient.normalizeTitleKey(item.titleFa.ifBlank { if (isIr) item.title else "" })
+                var candidates = runCatching { searchTitlesLocalized(searchTerm, lang, page = 1).getOrDefault(emptyList()) }
+                    .getOrDefault(emptyList())
+                    .filter { it.posterUrl.isNotBlank() }
+                if (isIr) candidates = candidates.filter { it.isIranian }
+
+                var best: SweetFoxItem? = null
+                var bestScore = -1
+                for (c in candidates) {
+                    var score = 0
+                    val cKeys = listOf(c.title, c.titleFa, c.titleEn)
+                        .map { MovieLandApiClient.normalizeTitleKey(it) }
+                        .filter { it.length >= 2 }
+                    val exactTitle = cKeys.any { targetKeys.contains(it) }
+                    val exactFa = faTargetKey.isNotBlank() && cKeys.contains(faTargetKey)
+                    val partialTitle = !exactTitle && cKeys.any { ck -> targetKeys.any { tk -> ck.contains(tk) || tk.contains(ck) } }
+                    if (exactTitle) score += 12
+                    else if (partialTitle) score += 5
+                    if (c.mediaType.equals("tv", true) == wantTv) score += 4
+                    val cy = c.year.toIntOrNull() ?: 0
+                    if (targetYear > 0 && cy > 0) {
+                        if (targetYear == cy) score += 8
+                        else if (abs(targetYear - cy) <= 1) score += 6
+                    }
+                    if (c.backdropUrl.isNotBlank() && c.backdropUrl != c.posterUrl) score += 2
+                    val ok = if (isIr) (exactFa || score >= 10) else (score >= 8)
+                    if (ok && score > bestScore) {
+                        bestScore = score
+                        best = c
+                    }
+                }
+                return best
+            }
+
             val keysToLookup = LinkedHashMap<String, SweetFoxItem>()
             for (item in cleaned) {
                 if (item.posterUrl.isNotBlank() && MovieLandApiClient.isReliablePosterUrl(item.posterUrl)) continue
                 if (item.posterUrl.isNotBlank() && !MovieLandApiClient.isBrokenPosterUrl(item.posterUrl)) continue
-                val term = item.titleEn.ifBlank { item.title }.ifBlank { item.titleFa }.trim()
-                if (term.isBlank()) continue
-                val key = "${if (item.mediaType.equals("tv", true)) "tv" else "movie"}:${MovieLandApiClient.normalizeTitleKey(term)}"
+                val key = cacheKeyFor(item) ?: continue
                 val cached = posterCache[key]
                 if (cached != null && now - cached.ts < POSTER_CACHE_TTL_MS) continue
                 if (!keysToLookup.containsKey(key) && keysToLookup.size < maxLookups) {
@@ -273,33 +323,17 @@ class SweetFoxApiClient(
             }
 
             if (keysToLookup.isNotEmpty()) {
-                val sem = Semaphore(5)
+                val sem = Semaphore(7)
                 coroutineScope {
                     keysToLookup.map { (key, item) ->
                         async {
                             sem.withPermit {
-                                val term = item.titleEn.ifBlank { item.title }.ifBlank { item.titleFa }.trim()
-                                val wantTv = item.mediaType.equals("tv", true)
-                                val targetYear = item.year.toIntOrNull() ?: 0
-                                val targetKey = MovieLandApiClient.normalizeTitleKey(term)
-                                val candidates = runCatching { searchTitles(term, page = 1).getOrDefault(emptyList()) }
-                                    .getOrDefault(emptyList())
-                                    .filter { it.posterUrl.isNotBlank() }
-                                var best: SweetFoxItem? = null
-                                var bestScore = -1
-                                for (c in candidates) {
-                                    var score = 0
-                                    if (c.mediaType.equals("tv", true) == wantTv) score += 6
-                                    val ck = MovieLandApiClient.normalizeTitleKey(c.title)
-                                    if (ck.isNotBlank() && targetKey.isNotBlank() && ck == targetKey) score += 12
-                                    else if (ck.isNotBlank() && targetKey.isNotBlank() && (ck.contains(targetKey) || targetKey.contains(ck))) score += 5
-                                    val cy = c.year.toIntOrNull() ?: 0
-                                    if (targetYear > 0 && cy > 0 && abs(targetYear - cy) <= 1) score += 5
-                                    if (c.backdropUrl.isNotBlank() && c.backdropUrl != c.posterUrl) score += 2
-                                    if (score > bestScore && score >= 8) {
-                                        bestScore = score
-                                        best = c
-                                    }
+                                val isIr = item.isIranian
+                                val primaryTerm = if (isIr) item.titleFa.ifBlank { item.title }.ifBlank { item.titleEn }.trim()
+                                else item.titleEn.ifBlank { item.title }.ifBlank { item.titleFa }.trim()
+                                var best = pickBest(primaryTerm, if (isIr) "fa-IR" else "en-US", item, isIr)
+                                if (best == null && isIr && item.titleEn.isNotBlank() && item.titleEn.trim() != primaryTerm) {
+                                    best = pickBest(item.titleEn.trim(), "fa-IR", item, true)
                                 }
                                 posterCache[key] = TmdbArtHit(
                                     ts = System.currentTimeMillis(),
@@ -317,9 +351,7 @@ class SweetFoxApiClient(
                 if (item.posterUrl.isNotBlank() && MovieLandApiClient.isReliablePosterUrl(item.backdropUrl.ifBlank { item.posterUrl })) {
                     return@map item
                 }
-                val term = item.titleEn.ifBlank { item.title }.ifBlank { item.titleFa }.trim()
-                if (term.isBlank()) return@map item
-                val key = "${if (item.mediaType.equals("tv", true)) "tv" else "movie"}:${MovieLandApiClient.normalizeTitleKey(term)}"
+                val key = cacheKeyFor(item) ?: return@map item
                 val hit = posterCache[key] ?: return@map item
                 if (hit.posterUrl.isBlank()) return@map item
                 item.copy(
@@ -390,6 +422,7 @@ class SweetFoxApiClient(
                 if (tmdbId <= 0) continue
 
                 val title = obj.optString("title", "").ifBlank { obj.optString("name", "") }.trim()
+                val originalTitle = obj.optString("original_title", "").ifBlank { obj.optString("original_name", "") }.trim()
                 if (title.isBlank()) continue
 
                 val posterPath = obj.optString("poster_path", "").trim()
@@ -422,6 +455,12 @@ class SweetFoxApiClient(
                     emptyList()
                 }
 
+                val origLangIsFa = obj.optString("original_language", "").equals("fa", ignoreCase = true)
+                val parsedTitleFa = when {
+                    origLangIsFa && originalTitle.isNotBlank() -> originalTitle
+                    MovieLandApiClient.hasPersian(title) -> title
+                    else -> ""
+                }
                 items.add(
                     SweetFoxItem(
                         id = tmdbId,
@@ -434,7 +473,9 @@ class SweetFoxApiClient(
                         tmdbId = tmdbId,
                         mediaType = mediaType,
                         genreIds = genreIds,
-                        isIranian = obj.optString("original_language", "").equals("fa", ignoreCase = true),
+                        titleFa = parsedTitleFa,
+                        titleEn = if (!MovieLandApiClient.hasPersian(title)) title else originalTitle,
+                        isIranian = origLangIsFa,
                         backdropUrl = backdrop
                     )
                 )

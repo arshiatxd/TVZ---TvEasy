@@ -133,100 +133,109 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Row 1: Full-width Type + Genre Chips (no clipping on Phone) -->
+    <!-- Single Compact Matte Dropdown-Pill Filter Row (Stremio-style) -->
     <HorizontalScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
+        android:fillViewport="true"
         android:scrollbars="none">
 
         <LinearLayout
-            android:id="@+id/moviesFilterChips"
-            android:layout_width="wrap_content"
-            android:layout_height="34dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal" />
-    </HorizontalScrollView>
-
-    <!-- Row 2: Sort Pill + Origin Toggle -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/btnMovieSort"
-            android:layout_width="wrap_content"
-            android:layout_height="30dp"
-            android:background="@drawable/bg_settings_pill"
-            android:minWidth="0dp"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:text="@string/sort_popular"
-            android:textAllCaps="false"
-            android:textColor="@color/text_primary"
-            android:textSize="11sp"
-            android:textStyle="bold" />
-
-        <View
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_weight="1" />
-
-        <LinearLayout
-            android:id="@+id/moviesOriginToggle"
-            android:layout_width="wrap_content"
+            android:id="@+id/moviesFilterBar"
+            android:layout_width="match_parent"
             android:layout_height="34dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btnOriginAll"
-                android:layout_width="wrap_content"
-                android:layout_height="30dp"
-                android:layout_marginEnd="4dp"
-                android:background="@drawable/bg_focusable_chip"
-                android:minWidth="0dp"
+            <TextView
+                android:id="@+id/btnFilterType"
+                android:layout_width="0dp"
+                android:layout_height="32dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_filter_dropdown_pill"
+                android:clickable="true"
+                android:drawablePadding="4dp"
+                android:ellipsize="end"
+                android:focusable="true"
+                android:gravity="center"
+                android:maxLines="1"
+                android:minWidth="68dp"
                 android:paddingStart="10dp"
-                android:paddingEnd="10dp"
+                android:paddingEnd="8dp"
                 android:text="@string/media_all"
-                android:textAllCaps="false"
-                android:textColor="@color/focus_button_text"
-                android:textSize="11sp"
-                android:textStyle="bold" />
+                android:textColor="@color/text_primary"
+                android:textSize="11.5sp"
+                android:textStyle="bold"
+                app:drawableEndCompat="@drawable/ic_chevron_down_sm" />
 
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btnOriginIranian"
-                android:layout_width="wrap_content"
-                android:layout_height="30dp"
-                android:layout_marginEnd="4dp"
-                android:background="@drawable/bg_focusable_chip"
-                android:minWidth="0dp"
+            <TextView
+                android:id="@+id/btnFilterSort"
+                android:layout_width="0dp"
+                android:layout_height="32dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_filter_dropdown_pill"
+                android:clickable="true"
+                android:drawablePadding="4dp"
+                android:ellipsize="end"
+                android:focusable="true"
+                android:gravity="center"
+                android:maxLines="1"
+                android:minWidth="74dp"
                 android:paddingStart="10dp"
-                android:paddingEnd="10dp"
-                android:text="@string/media_iranian"
-                android:textAllCaps="false"
-                android:textColor="@color/focus_button_text"
-                android:textSize="11sp"
-                android:textStyle="bold" />
+                android:paddingEnd="8dp"
+                android:text="@string/sort_popular"
+                android:textColor="@color/text_primary"
+                android:textSize="11.5sp"
+                android:textStyle="bold"
+                app:drawableEndCompat="@drawable/ic_chevron_down_sm" />
 
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btnOriginForeign"
-                android:layout_width="wrap_content"
-                android:layout_height="30dp"
-                android:background="@drawable/bg_focusable_chip"
-                android:minWidth="0dp"
+            <TextView
+                android:id="@+id/btnFilterGenre"
+                android:layout_width="0dp"
+                android:layout_height="32dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_filter_dropdown_pill"
+                android:clickable="true"
+                android:drawablePadding="4dp"
+                android:ellipsize="end"
+                android:focusable="true"
+                android:gravity="center"
+                android:maxLines="1"
+                android:minWidth="78dp"
                 android:paddingStart="10dp"
-                android:paddingEnd="10dp"
-                android:text="@string/media_foreign"
-                android:textAllCaps="false"
-                android:textColor="@color/focus_button_text"
-                android:textSize="11sp"
-                android:textStyle="bold" />
+                android:paddingEnd="8dp"
+                android:text="@string/genre_all"
+                android:textColor="@color/text_primary"
+                android:textSize="11.5sp"
+                android:textStyle="bold"
+                app:drawableEndCompat="@drawable/ic_chevron_down_sm" />
+
+            <TextView
+                android:id="@+id/btnFilterOrigin"
+                android:layout_width="0dp"
+                android:layout_height="32dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_filter_dropdown_pill"
+                android:clickable="true"
+                android:drawablePadding="4dp"
+                android:ellipsize="end"
+                android:focusable="true"
+                android:gravity="center"
+                android:maxLines="1"
+                android:minWidth="68dp"
+                android:paddingStart="10dp"
+                android:paddingEnd="8dp"
+                android:text="@string/media_all"
+                android:textColor="@color/text_primary"
+                android:textSize="11.5sp"
+                android:textStyle="bold"
+                app:drawableEndCompat="@drawable/ic_chevron_down_sm" />
         </LinearLayout>
-    </LinearLayout>
+    </HorizontalScrollView>
 
     <ProgressBar
         android:id="@+id/moviesProgress"

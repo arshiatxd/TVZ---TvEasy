@@ -26,7 +26,13 @@ function hasPersian(str) {
 }
 
 function normalizeTitleKey(str) {
-  return String(str || '').trim().toLowerCase().replace(CLEAN_KEY_RE, '');
+  return String(str || '')
+    .replace(/ي/g, 'ی')
+    .replace(/ك/g, 'ک')
+    .replace(/[\u200c\u200d\u200e\u200f\u064b-\u065f\u0670]/g, '')
+    .trim()
+    .toLowerCase()
+    .replace(CLEAN_KEY_RE, '');
 }
 
 function mapTmdbGenreToMlSlug(genreId) {

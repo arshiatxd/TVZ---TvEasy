@@ -294,8 +294,16 @@ class MovieLandApiClient(
             return ""
         }
 
+        private val ZWNJ_DIACRITICS_REGEX = Regex("""[\u200c\u200d\u200e\u200f\u064b-\u065f\u0670]""")
+
         fun normalizeTitleKey(str: String?): String =
-            str.orEmpty().trim().lowercase(Locale.ROOT).replace(CLEAN_KEY_REGEX, "")
+            str.orEmpty()
+                .replace('ي', 'ی')
+                .replace('ك', 'ک')
+                .replace(ZWNJ_DIACRITICS_REGEX, "")
+                .trim()
+                .lowercase(Locale.ROOT)
+                .replace(CLEAN_KEY_REGEX, "")
 
         fun mapTmdbGenreToMlSlug(genreId: Int): String? = TMDB_GENRE_TO_SLUG[genreId]
 
