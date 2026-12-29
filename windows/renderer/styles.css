@@ -1343,3 +1343,42 @@ body.floating-pip:not(.mini-mode):not(.portal-open):not(.vod-open) #cinemaPanel 
   .settings-grid { grid-template-columns: 1fr; }
   .settings-card.span-2 { grid-column: span 1; }
 }
+
+/* Microsoft Store DMCA-Safe Edition Helpers */
+body.store-edition [data-non-store="true"] {
+  display: none !important;
+}
+.store-onboarding-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  margin: 4px 0;
+  border-radius: var(--r-md);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+}
+.store-onboarding-card h4 {
+  font-size: calc(13.5px * var(--font-scale));
+  color: var(--text-1);
+}
+.store-onboarding-card p {
+  font-size: calc(11.5px * var(--font-scale));
+  line-height: 1.55;
+  color: var(--text-2);
+}
+.store-onboarding-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dmca-note {
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  font-size: calc(11px * var(--font-scale));
+  line-height: 1.55;
+  color: var(--text-2);
+}

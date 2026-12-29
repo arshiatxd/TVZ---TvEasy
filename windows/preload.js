@@ -17,7 +17,9 @@ contextBridge.exposeInMainWorld('tveasy', {
   saveWorkingServer: (channelId, serverIndex) => ipcRenderer.invoke('channels:saveWorkingServer', { channelId, serverIndex }),
 
   addPlaylist: (name, url) => ipcRenderer.invoke('playlists:add', { name, url }),
+  importPlaylistFile: () => ipcRenderer.invoke('playlists:importFile'),
   deletePlaylist: (id) => ipcRenderer.invoke('playlists:delete', id),
+  openLocalVideo: () => ipcRenderer.invoke('media:openLocalFile'),
   addBookmark: (name, url) => ipcRenderer.invoke('bookmarks:add', { name, url }),
   deleteBookmark: (id) => ipcRenderer.invoke('bookmarks:delete', id),
 

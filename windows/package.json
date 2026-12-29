@@ -10,7 +10,7 @@
     "start": "electron .",
     "test": "node --test test/core.test.js",
     "build:win": "electron-builder --win portable nsis --x64",
-    "build:store": "electron-builder --win appx --x64"
+    "build:store": "node scripts/build-store.js"
   },
   "dependencies": {
     "hls.js": "^1.5.18"
@@ -26,6 +26,7 @@
     "files": [
       "main.js",
       "preload.js",
+      "build-flags.json",
       "src/**/*",
       "renderer/**/*",
       "assets/**/*",
@@ -58,9 +59,9 @@
     },
     "appx": {
       "applicationId": "TvEasy",
-      "identityName": "arshiatxd.TvEasy",
-      "publisher": "CN=arshiatxd",
-      "publisherDisplayName": "arshiatxd",
+      "identityName": "Arshiadxt.TvEasy",
+      "publisher": "CN=69D94BDD-F72C-4CE0-89C2-3DBC02D7D95A",
+      "publisherDisplayName": "Arshiadxt",
       "displayName": "TvEasy",
       "backgroundColor": "#0B1120",
       "languages": [

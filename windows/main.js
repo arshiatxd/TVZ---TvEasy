@@ -2,6 +2,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { pathToFileURL } = require('url');
 const { spawn } = require('child_process');
 const {
   app,
@@ -12,47 +13,41 @@ const {
   session,
   shell
 } = require('electron');
-const {
-  PINNED_COUNTRIES,
-  ALL_COUNTRIES,
-  parseM3u,
-  isNationalIranChannel,
-  isIranHalfPriceUrl,
-  aggregateChannels
-} = require('./src/catalog');
-const {
-  AdBlockEngine,
-  StreamSniffer,
-  buildSweetFoxServers,
-  parsePpvStreamsJson,
-  parseTmdbResultsJson,
-  parseTvSeasonsJson,
-  parseCatalogJs,
-  selectWindowsReleaseAsset,
-  isNewerVersion,
-  mapGenreForTv,
-  interleaveAndDedupe
-} = require('./src/portal');
-const { parseReleaseNotesBlocks } = require('./src/releaseNotes');
-const {
-  MOVIELAND_BASE,
-  mergeAndDedupeMedia,
-  fetchMovieLandCatalog,
-  searchMovieLand,
-  fetchMovieLandMovieStream,
-  fetchMovieLandSeriesSeasons,
-  fetchMovieLandEpisodeStream,
-  findMovieLandMatch
-} = require('./src/movieland');
-const { DownloadManagerService } = require('./src/downloader');
+
+let buildFlags = { storeEdition: false };
+try {
+  buildFlags = require('./build-flags.json');
+} catch (_) {
+  buildFlags = { storeEdition: false };
+}
+
+const IS_STORE_EDITION = process.env.TVEASY_STORE_EDITION === '1' || Boolean(buildFlags && buildFlags.storeEdition);
+
+const m3uStoreMod = IS_STORE_EDITION ? require('./src/m3uStore') : null;
+const catalogMod = IS_STORE_EDITION ? null : require('./src/catalog');
+const portalMod = IS_STORE_EDITION ? null : require('./src/portal');
+const releaseNotesMod = IS_STORE_EDITION ? null : require('./src/releaseNotes');
+const movielandMod = IS_STORE_EDITION ? null : require('./src/movieland');
+const downloaderMod = IS_STORE_EDITION ? null : require('./src/downloader');
+
+const parseM3u = IS_STORE_EDITION ? m3uStoreMod.parseM3u : catalogMod.parseM3u;
+const aggregateChannels = IS_STORE_EDITION ? m3uStoreMod.aggregateChannels : catalogMod.aggregateChannels;
+const isIranHalfPriceUrl = IS_STORE_EDITION ? (() => false) : catalogMod.isIranHalfPriceUrl;
 
 const APP_VERSION = '0.8';
 const STARTER_VERSION = 9;
 const DEFAULT_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36';
-const DEFAULT_SWEETFOX = 'https://sweetfox.st/';
-const DEFAULT_PPV = 'https://ppv.st/';
+const DEFAULT_SWEETFOX = IS_STORE_EDITION ? '' : portalMod.DEFAULT_SWEETFOX;
+const DEFAULT_PPV = IS_STORE_EDITION ? '' : portalMod.DEFAULT_PPV;
 const GITHUB_LATEST_URL = 'https://api.github.com/repos/arshiatxd/TVZ---TvEasy/releases/latest';
 const MAX_ENTRIES_PER_SOURCE = 1200;
+
+let movielandHost = '';
+if (!IS_STORE_EDITION && movielandMod && movielandMod.MOVIELAND_BASE) {
+  try {
+    movielandHost = new URL(movielandMod.MOVIELAND_BASE).hostname.toLowerCase();
+  } catch (_) {}
+}
 
 let mainWindow = null;
 let store = null;
@@ -68,6 +63,19 @@ let activeStreamHeaderRule = null;
 let portalSessionConfigured = false;
 let defaultSessionConfigured = false;
 const activeExternalDownloads = new Map();
+
+function isStreamMimeTypeLocal(contentType) {
+  const ct = String(contentType || '').toLowerCase();
+  return (
+    ct.includes('mpegurl') ||
+    ct.includes('dash+xml') ||
+    ct.includes('video/mp4') ||
+    ct.includes('video/webm') ||
+    ct.includes('video/mp2t') ||
+    ct.includes('video/x-matroska') ||
+    ct.includes('application/octet-stream')
+  );
+}
 
 function scheduleBlockedCountEmit() {
   if (blockedCountTimer) return;
@@ -90,21 +98,21 @@ function emitStreamDetectedOnce(payload) {
 function defaultStore() {
   return {
     settings: {
-      language: 'fa',
+      language: IS_STORE_EDITION ? 'en' : 'fa',
       theme: 'dark',
       fontScale: 1.0,
       downloadsDir: '',
       autoFailover: true,
       failoverTimeoutSeconds: 12,
       preferIranHalfPrice: false,
-      dohEnabled: true,
+      dohEnabled: !IS_STORE_EDITION,
       sweetfoxUrl: DEFAULT_SWEETFOX,
       ppvUrl: DEFAULT_PPV,
       userAgent: DEFAULT_UA,
       dismissedUpdateTag: ''
     },
     starterVersion: 0,
-    enabledCountries: PINNED_COUNTRIES.map((c) => c.code),
+    enabledCountries: IS_STORE_EDITION ? [] : catalogMod.PINNED_COUNTRIES.map((c) => c.code),
     channelsByCountry: {},
     lastSyncedAt: {},
     favorites: [],
@@ -133,7 +141,9 @@ function loadStore() {
   } catch (_) {
     store = defaultStore();
   }
-  seedStarterIfNeeded();
+  if (!IS_STORE_EDITION) {
+    seedStarterIfNeeded();
+  }
 }
 
 function saveStore() {
@@ -144,6 +154,7 @@ function saveStore() {
 }
 
 function loadStarterEntriesByCountry() {
+  if (IS_STORE_EDITION) return {};
   const result = {};
   try {
     const file = path.join(__dirname, 'assets', 'starter_channels.json');
@@ -172,6 +183,7 @@ function loadStarterEntriesByCountry() {
 }
 
 function seedStarterIfNeeded() {
+  if (IS_STORE_EDITION) return;
   const starters = loadStarterEntriesByCountry();
   const favSet = new Set(store.favorites || []);
   const needUpgrade = (store.starterVersion || 0) < STARTER_VERSION;
@@ -204,9 +216,17 @@ function hydrateChannels(list) {
 
 function getAllCachedChannels() {
   const map = new Map();
-  for (const list of Object.values(store.channelsByCountry || {})) {
-    for (const ch of list || []) {
-      map.set(ch.id, ch);
+  if (!IS_STORE_EDITION) {
+    for (const list of Object.values(store.channelsByCountry || {})) {
+      for (const ch of list || []) {
+        map.set(ch.id, ch);
+      }
+    }
+  } else {
+    for (const pl of store.customPlaylists || []) {
+      for (const ch of store.channelsByCountry[`PL_${pl.id}`] || []) {
+        map.set(ch.id, ch);
+      }
     }
   }
   for (const ch of store.customChannels || []) {
@@ -229,21 +249,24 @@ function getChannelsForCountry(code, category = 'ALL', query = '') {
       .filter((c) => (store.watchHistory[c.id] || 0) > 0)
       .sort((a, b) => (store.watchHistory[b.id] || 0) - (store.watchHistory[a.id] || 0))
       .slice(0, 60);
-  } else if (upper === 'SPORTS_ALL') {
-    list = getAllCachedChannels().filter((c) => c.category === 'SPORTS' || c.countryCode === 'SPORTS');
-  } else if (upper === 'KIDS_ALL') {
-    list = getAllCachedChannels().filter((c) => c.category === 'KIDS' || c.countryCode === 'KIDS');
+  } else if (upper.startsWith('PL_')) {
+    const rawKey = Object.keys(store.channelsByCountry || {}).find((k) => k.toUpperCase() === upper);
+    list = rawKey ? (store.channelsByCountry[rawKey] || []) : [];
   } else if (upper === 'CUSTOM') {
     list = [...(store.customChannels || [])];
     for (const pl of store.customPlaylists || []) {
       list.push(...(store.channelsByCountry[`PL_${pl.id}`] || []));
     }
-  } else {
+  } else if (!IS_STORE_EDITION && upper === 'SPORTS_ALL') {
+    list = getAllCachedChannels().filter((c) => c.category === 'SPORTS' || c.countryCode === 'SPORTS');
+  } else if (!IS_STORE_EDITION && upper === 'KIDS_ALL') {
+    list = getAllCachedChannels().filter((c) => c.category === 'KIDS' || c.countryCode === 'KIDS');
+  } else if (!IS_STORE_EDITION) {
     list = store.channelsByCountry[upper] || [];
   }
 
   list = hydrateChannels(list);
-  if (upper === 'KIDS_ALL') {
+  if (!IS_STORE_EDITION && upper === 'KIDS_ALL') {
     const rank = { IR: 0, IR_SAT: 1, TR: 2, KIDS: 3 };
     list.sort((a, b) => {
       const favDiff = (b.isFavorite ? 1 : 0) - (a.isFavorite ? 1 : 0);
@@ -291,8 +314,9 @@ async function fetchJsonSafe(url, extraHeaders = {}) {
 }
 
 async function syncCountry(code) {
+  if (IS_STORE_EDITION) return 0;
   const upper = String(code || '').toUpperCase();
-  const def = ALL_COUNTRIES.find((c) => c.code === upper);
+  const def = catalogMod.ALL_COUNTRIES.find((c) => c.code === upper);
   if (!def) throw new Error(`Unknown country: ${upper}`);
 
   const starters = loadStarterEntriesByCountry()[upper] || [];
@@ -302,8 +326,8 @@ async function syncCountry(code) {
   for (const url of def.playlistUrls) {
     try {
       const text = await fetchText(url, {}, 18000);
-      const host = AdBlockEngine.extractHost(url);
-      const label = url.includes('Free-TV') ? 'Free-TV' : (url.includes('iptv-org') ? 'iptv-org' : host);
+      const host = portalMod.AdBlockEngine.extractHost(url);
+      const label = url.includes('Free-TV') ? 'Free-TV' : (url.includes('iptv') ? 'Community' : host);
       let parsed = parseM3u(text, label);
       if (upper === 'IR_SAT' && url.endsWith('/fr.m3u')) {
         parsed = parsed.filter((e) => /persiana|4kurd|4music|iran/i.test(`${e.tvgId} ${e.name} ${e.url}`));
@@ -320,8 +344,8 @@ async function syncCountry(code) {
   }
 
   let filtered = collected;
-  if (upper === 'IR') filtered = collected.filter((e) => isNationalIranChannel(e));
-  if (upper === 'IR_SAT') filtered = collected.filter((e) => !isNationalIranChannel(e));
+  if (upper === 'IR') filtered = collected.filter((e) => catalogMod.isNationalIranChannel(e));
+  if (upper === 'IR_SAT') filtered = collected.filter((e) => !catalogMod.isNationalIranChannel(e));
 
   const aggregated = aggregateChannels(filtered, upper, new Set(store.favorites || []), store.serverMemory, store.watchHistory);
   store.channelsByCountry[upper] = aggregated;
@@ -337,6 +361,7 @@ function sendToRenderer(channel, payload) {
 }
 
 function detectDownloadManagers() {
+  if (IS_STORE_EDITION) return [];
   const candidates = [
     { id: 'idm', name: 'Internet Download Manager (IDM)', paths: ['C:\\Program Files (x86)\\Internet Download Manager\\IDMan.exe', 'C:\\Program Files\\Internet Download Manager\\IDMan.exe'] },
     { id: 'fdm', name: 'Free Download Manager (FDM)', paths: [path.join(process.env.LOCALAPPDATA || '', 'Softdeluxe', 'Free Download Manager', 'fdm.exe'), 'C:\\Program Files\\Softdeluxe\\Free Download Manager\\fdm.exe'] }
@@ -377,16 +402,16 @@ function configureSessions() {
       const resHeaders = { ...(details.responseHeaders || {}) };
       const urlLower = String(details.url || '').toLowerCase();
       const ct = Object.entries(resHeaders).find(([k]) => k.toLowerCase() === 'content-type')?.[1]?.[0] || '';
-      if (
+      const isMedia =
         urlLower.includes('.m3u8') ||
         urlLower.includes('.ts') ||
         urlLower.includes('.mpd') ||
         urlLower.includes('.mp4') ||
         urlLower.includes('.vtt') ||
         urlLower.includes('/hls/') ||
-        urlLower.includes('movieland.af') ||
-        StreamSniffer.isStreamMimeType(ct)
-      ) {
+        (!IS_STORE_EDITION && movielandHost && urlLower.includes(movielandHost)) ||
+        (IS_STORE_EDITION ? isStreamMimeTypeLocal(ct) : portalMod.StreamSniffer.isStreamMimeType(ct));
+      if (isMedia) {
         for (const k of Object.keys(resHeaders)) {
           if (k.toLowerCase() === 'access-control-allow-origin' || k.toLowerCase() === 'access-control-allow-credentials') {
             delete resHeaders[k];
@@ -398,18 +423,18 @@ function configureSessions() {
     });
   }
 
-  if (!portalSessionConfigured) {
+  if (!IS_STORE_EDITION && !portalSessionConfigured) {
     portalSessionConfigured = true;
     const portalSess = session.fromPartition('persist:portal');
 
     portalSess.webRequest.onBeforeRequest({ urls: ['*://*/*'] }, (details, callback) => {
-      if (AdBlockEngine.shouldBlock(details.url)) {
+      if (portalMod.AdBlockEngine.shouldBlock(details.url)) {
         portalBlockedCount++;
         scheduleBlockedCountEmit();
         callback({ cancel: true });
         return;
       }
-      if (StreamSniffer.isStreamUrl(details.url)) {
+      if (portalMod.StreamSniffer.isStreamUrl(details.url)) {
         portalSess.cookies.get({ url: details.url }).then((cookies) => {
           const cookieHeader = cookies.map((c) => `${c.name}=${c.value}`).join('; ');
           emitStreamDetectedOnce({
@@ -438,7 +463,7 @@ function configureSessions() {
         }
       }
       const ct = Object.entries(headers).find(([k]) => k.toLowerCase() === 'content-type')?.[1]?.[0] || '';
-      if (StreamSniffer.isStreamMimeType(ct) && !AdBlockEngine.shouldBlock(details.url)) {
+      if (portalMod.StreamSniffer.isStreamMimeType(ct) && !portalMod.AdBlockEngine.shouldBlock(details.url)) {
         emitStreamDetectedOnce({
           url: details.url,
           referer: details.referrer || '',
@@ -450,6 +475,7 @@ function configureSessions() {
     });
 
     portalSess.on('will-download', (_event, item) => {
+      if (!downloader) return;
       const rawName = item.getFilename() || 'TvEasy_Video.mp4';
       const savePath = downloader.uniqueFilePath(rawName);
       item.setSavePath(savePath);
@@ -504,7 +530,7 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      webviewTag: true,
+      webviewTag: !IS_STORE_EDITION,
       spellcheck: false
     }
   });
@@ -551,21 +577,22 @@ function registerIpc() {
 
   ipcMain.handle('app:bootstrap', () => ({
     version: APP_VERSION,
+    storeEdition: IS_STORE_EDITION,
     settings: store.settings,
-    countries: ALL_COUNTRIES,
-    enabledCountries: store.enabledCountries,
-    bookmarks: store.bookmarks || [],
+    countries: IS_STORE_EDITION ? [] : catalogMod.ALL_COUNTRIES,
+    enabledCountries: IS_STORE_EDITION ? [] : store.enabledCountries,
+    bookmarks: IS_STORE_EDITION ? [] : (store.bookmarks || []),
     customPlaylists: store.customPlaylists || [],
-    downloadsDir: downloader.downloadsDir,
-    downloads: downloader.list(),
-    downloadManagers: detectDownloadManagers()
+    downloadsDir: IS_STORE_EDITION ? '' : (downloader ? downloader.downloadsDir : ''),
+    downloads: IS_STORE_EDITION ? [] : (downloader ? downloader.list() : []),
+    downloadManagers: IS_STORE_EDITION ? [] : detectDownloadManagers()
   }));
 
   ipcMain.handle('settings:update', (_e, patch) => {
     const prevHp = Boolean(store.settings.preferIranHalfPrice);
     store.settings = { ...store.settings, ...(patch || {}) };
     const nextHp = Boolean(store.settings.preferIranHalfPrice);
-    if (prevHp !== nextHp) {
+    if (!IS_STORE_EDITION && prevHp !== nextHp) {
       const favSet = new Set(store.favorites || []);
       for (const [code, list] of Object.entries(store.channelsByCountry || {})) {
         const flat = [];
@@ -593,38 +620,7 @@ function registerIpc() {
   });
 
   ipcMain.handle('channels:list', (_e, { countryCode, category, query }) => getChannelsForCountry(countryCode, category, query));
-  ipcMain.handle('channels:sync', async (_e, code) => {
-    const count = await syncCountry(code);
-    return { count, channels: getChannelsForCountry(code) };
-  });
-  ipcMain.handle('channels:syncKids', async () => {
-    const urls = [
-      'https://iptv-org.github.io/iptv/categories/kids.m3u',
-      'https://iptv-org.github.io/iptv/categories/animation.m3u'
-    ];
-    const collected = [];
-    for (const url of urls) {
-      try {
-        const text = await fetchText(url, {}, 18000);
-        const parsed = parseM3u(text, 'iptv-org').map((e) => ({ ...e, groupTitle: 'Kids' }));
-        collected.push(...parsed.slice(0, MAX_ENTRIES_PER_SOURCE));
-      } catch (_) {}
-    }
-    if (collected.length) {
-      store.channelsByCountry.KIDS = aggregateChannels(
-        collected,
-        'KIDS',
-        new Set(store.favorites || []),
-        store.serverMemory,
-        store.watchHistory,
-        Boolean(store.settings.preferIranHalfPrice)
-      );
-      store.lastSyncedAt.KIDS = Date.now();
-      saveStore();
-    }
-    const list = getChannelsForCountry('KIDS_ALL');
-    return { count: list.length, channels: list };
-  });
+
   ipcMain.handle('channels:addCustom', (_e, { name, urls, logoUrl = '', category = 'GENERAL' }) => {
     const cleanName = String(name || '').trim();
     const rawList = Array.isArray(urls) ? urls : String(urls || '').split(/\r?\n/);
@@ -653,6 +649,7 @@ function registerIpc() {
     saveStore();
     return getChannelsForCountry('CUSTOM');
   });
+
   ipcMain.handle('channels:deleteCustom', (_e, channelId) => {
     store.customChannels = (store.customChannels || []).filter((c) => c.id !== channelId);
     store.favorites = (store.favorites || []).filter((fid) => fid !== channelId);
@@ -694,6 +691,26 @@ function registerIpc() {
     return { playlists: store.customPlaylists, count: aggregated.length };
   });
 
+  ipcMain.handle('playlists:importFile', async () => {
+    const result = await dialog.showOpenDialog(mainWindow, {
+      title: 'Import M3U Playlist',
+      properties: ['openFile'],
+      filters: [{ name: 'M3U Playlists', extensions: ['m3u', 'm3u8'] }]
+    });
+    if (result.canceled || !result.filePaths.length) return { canceled: true };
+    const filePath = result.filePaths[0];
+    const baseName = path.basename(filePath, path.extname(filePath)) || 'Local Playlist';
+    const text = fs.readFileSync(filePath, 'utf8');
+    const parsed = parseM3u(text, baseName);
+    const id = Date.now();
+    const code = `PL_${id}`;
+    const aggregated = aggregateChannels(parsed, code, new Set(store.favorites || []), store.serverMemory, store.watchHistory);
+    store.channelsByCountry[code] = aggregated;
+    store.customPlaylists = [{ id, name: baseName, url: path.basename(filePath), channelCount: aggregated.length }, ...(store.customPlaylists || [])];
+    saveStore();
+    return { canceled: false, playlists: store.customPlaylists, count: aggregated.length, name: baseName, code };
+  });
+
   ipcMain.handle('playlists:delete', (_e, id) => {
     store.customPlaylists = (store.customPlaylists || []).filter((p) => p.id !== id);
     delete store.channelsByCountry[`PL_${id}`];
@@ -701,17 +718,20 @@ function registerIpc() {
     return store.customPlaylists;
   });
 
-  ipcMain.handle('bookmarks:add', (_e, { name, url }) => {
-    const cleanUrl = /^https?:\/\//i.test(url) ? url : `https://${url}`;
-    store.bookmarks = [...(store.bookmarks || []), { id: Date.now(), name, url: cleanUrl }];
-    saveStore();
-    return store.bookmarks;
-  });
-
-  ipcMain.handle('bookmarks:delete', (_e, id) => {
-    store.bookmarks = (store.bookmarks || []).filter((b) => b.id !== id);
-    saveStore();
-    return store.bookmarks;
+  ipcMain.handle('media:openLocalFile', async () => {
+    const result = await dialog.showOpenDialog(mainWindow, {
+      title: 'Open Local Video',
+      properties: ['openFile'],
+      filters: [{ name: 'Video Files', extensions: ['mp4', 'mkv', 'webm', 'mov', 'm4v', 'ts', 'm3u8'] }]
+    });
+    if (result.canceled || !result.filePaths.length) return { canceled: true };
+    const filePath = result.filePaths[0];
+    return {
+      canceled: false,
+      filePath,
+      fileUrl: pathToFileURL(filePath).href,
+      title: path.basename(filePath)
+    };
   });
 
   ipcMain.handle('player:setStreamHeaders', (_e, { url, referer, userAgent }) => {
@@ -730,6 +750,61 @@ function registerIpc() {
     }
   });
 
+  ipcMain.handle('clipboard:write', (_e, text) => {
+    clipboard.writeText(String(text || ''));
+    return true;
+  });
+
+  ipcMain.handle('shell:openExternal', (_e, url) => {
+    if (/^https?:\/\//i.test(String(url || ''))) shell.openExternal(url);
+  });
+
+  // Non-store (GitHub Desktop Edition) handlers only
+  if (IS_STORE_EDITION) return;
+
+  ipcMain.handle('channels:sync', async (_e, code) => {
+    const count = await syncCountry(code);
+    return { count, channels: getChannelsForCountry(code) };
+  });
+
+  ipcMain.handle('channels:syncKids', async () => {
+    const collected = [];
+    for (const url of portalMod.KIDS_M3U_URLS) {
+      try {
+        const text = await fetchText(url, {}, 18000);
+        const parsed = parseM3u(text, 'Community').map((e) => ({ ...e, groupTitle: 'Kids' }));
+        collected.push(...parsed.slice(0, MAX_ENTRIES_PER_SOURCE));
+      } catch (_) {}
+    }
+    if (collected.length) {
+      store.channelsByCountry.KIDS = aggregateChannels(
+        collected,
+        'KIDS',
+        new Set(store.favorites || []),
+        store.serverMemory,
+        store.watchHistory,
+        Boolean(store.settings.preferIranHalfPrice)
+      );
+      store.lastSyncedAt.KIDS = Date.now();
+      saveStore();
+    }
+    const list = getChannelsForCountry('KIDS_ALL');
+    return { count: list.length, channels: list };
+  });
+
+  ipcMain.handle('bookmarks:add', (_e, { name, url }) => {
+    const cleanUrl = /^https?:\/\//i.test(url) ? url : `https://${url}`;
+    store.bookmarks = [...(store.bookmarks || []), { id: Date.now(), name, url: cleanUrl }];
+    saveStore();
+    return store.bookmarks;
+  });
+
+  ipcMain.handle('bookmarks:delete', (_e, id) => {
+    store.bookmarks = (store.bookmarks || []).filter((b) => b.id !== id);
+    saveStore();
+    return store.bookmarks;
+  });
+
   ipcMain.handle('portal:resetBlocked', () => {
     portalBlockedCount = 0;
     lastSentBlockedCount = 0;
@@ -743,11 +818,10 @@ function registerIpc() {
 
   ipcMain.handle('ppv:fetch', async () => {
     const ref = store.settings.ppvUrl || DEFAULT_PPV;
-    const endpoints = ['https://api.ppv.st/api/streams', 'https://api.ppv.tj/api/streams'];
-    for (const url of endpoints) {
+    for (const url of portalMod.PPV_API_ENDPOINTS) {
       try {
         const text = await fetchText(url, { Referer: ref, Accept: 'application/json' }, 14000);
-        const events = parsePpvStreamsJson(JSON.parse(text));
+        const events = portalMod.parsePpvStreamsJson(JSON.parse(text));
         if (events.length > 0) return events;
       } catch (_) {}
     }
@@ -764,28 +838,28 @@ function registerIpc() {
     if (filter === 'movie') {
       const g = gid ? `&with_genres=${gid}` : '';
       const json = await fetchJsonSafe(`${base}/tmdb/discover/movie?language=en-US&sort_by=popularity.desc&page=${p}${g}`, headers);
-      return parseTmdbResultsJson(json).map((x) => ({ ...x, mediaType: 'movie', type: 'Movie' }));
+      return portalMod.parseTmdbResultsJson(json).map((x) => ({ ...x, mediaType: 'movie', type: 'Movie' }));
     }
     if (filter === 'tv') {
-      const g = gid ? `&with_genres=${mapGenreForTv(gid)}` : '';
+      const g = gid ? `&with_genres=${portalMod.mapGenreForTv(gid)}` : '';
       const json = await fetchJsonSafe(`${base}/tmdb/discover/tv?language=en-US&sort_by=popularity.desc&page=${p}${g}`, headers);
-      return parseTmdbResultsJson(json).map((x) => ({ ...x, mediaType: 'tv', type: 'Series' }));
+      return portalMod.parseTmdbResultsJson(json).map((x) => ({ ...x, mediaType: 'tv', type: 'Series' }));
     }
 
     const [moviesJson, seriesJson] = await Promise.all([
       gid
         ? fetchJsonSafe(`${base}/tmdb/discover/movie?language=en-US&sort_by=popularity.desc&page=${p}&with_genres=${gid}`, headers)
         : fetchJsonSafe(`${base}/tmdb/trending/all/week?language=en-US&page=${p}`, headers),
-      fetchJsonSafe(`${base}/tmdb/discover/tv?language=en-US&sort_by=popularity.desc&page=${p}${gid ? `&with_genres=${mapGenreForTv(gid)}` : ''}`, headers)
+      fetchJsonSafe(`${base}/tmdb/discover/tv?language=en-US&sort_by=popularity.desc&page=${p}${gid ? `&with_genres=${portalMod.mapGenreForTv(gid)}` : ''}`, headers)
     ]);
 
-    const movies = parseTmdbResultsJson(moviesJson).map((x) => gid ? { ...x, mediaType: 'movie', type: 'Movie' } : x);
-    const series = parseTmdbResultsJson(seriesJson).map((x) => ({ ...x, mediaType: 'tv', type: 'Series' }));
-    const combined = interleaveAndDedupe(movies, series);
+    const movies = portalMod.parseTmdbResultsJson(moviesJson).map((x) => gid ? { ...x, mediaType: 'movie', type: 'Movie' } : x);
+    const series = portalMod.parseTmdbResultsJson(seriesJson).map((x) => ({ ...x, mediaType: 'tv', type: 'Series' }));
+    const combined = portalMod.interleaveAndDedupe(movies, series);
     if (combined.length > 0 || p > 1) return combined;
 
     const js = await fetchText(`${base}/catalog.js`, headers, 14000);
-    return parseCatalogJs(js);
+    return portalMod.parseCatalogJs(js);
   });
 
   ipcMain.handle('sweetfox:search', async (_e, payload) => {
@@ -793,18 +867,17 @@ function registerIpc() {
     const page = Math.max(1, Number(typeof payload === 'object' ? payload?.page : 1) || 1);
     const base = (store.settings.sweetfoxUrl || DEFAULT_SWEETFOX).replace(/\/+$/, '');
     const text = await fetchText(`${base}/tmdb/search/multi?language=en-US&query=${encodeURIComponent(query)}&page=${page}`, { Referer: `${base}/`, Accept: 'application/json' }, 14000);
-    return parseTmdbResultsJson(JSON.parse(text));
+    return portalMod.parseTmdbResultsJson(JSON.parse(text));
   });
 
   ipcMain.handle('sweetfox:seasons', async (_e, tmdbId) => {
     const base = (store.settings.sweetfoxUrl || DEFAULT_SWEETFOX).replace(/\/+$/, '');
     const text = await fetchText(`${base}/tmdb/tv/${tmdbId}?language=en-US`, { Referer: `${base}/`, Accept: 'application/json' }, 14000);
-    return parseTvSeasonsJson(JSON.parse(text));
+    return portalMod.parseTvSeasonsJson(JSON.parse(text));
   });
 
-  ipcMain.handle('sweetfox:servers', (_e, payload) => buildSweetFoxServers(payload.mediaType, payload.tmdbId, payload.season, payload.episode));
+  ipcMain.handle('sweetfox:servers', (_e, payload) => portalMod.buildSweetFoxServers(payload.mediaType, payload.tmdbId, payload.season, payload.episode));
 
-  // Combined MovieLand (Iranian + Persian Dub/Dual Audio) + SweetFox (Global) catalog with ZERO duplicates
   async function fetchSweetFoxFiltered({ mediaFilter = 'all', genreId = null, page = 1 } = {}) {
     const base = (store.settings.sweetfoxUrl || DEFAULT_SWEETFOX).replace(/\/+$/, '');
     const headers = { Referer: `${base}/` };
@@ -815,22 +888,22 @@ function registerIpc() {
     if (filter === 'movie') {
       const g = gid ? `&with_genres=${gid}` : '';
       const json = await fetchJsonSafe(`${base}/tmdb/discover/movie?language=en-US&sort_by=popularity.desc&page=${p}${g}`, headers);
-      return parseTmdbResultsJson(json).map((x) => ({ ...x, mediaType: 'movie', type: 'Movie', titleEn: x.title, source: 'sweetfox' }));
+      return portalMod.parseTmdbResultsJson(json).map((x) => ({ ...x, mediaType: 'movie', type: 'Movie', titleEn: x.title, source: 'sweetfox' }));
     }
     if (filter === 'tv') {
-      const g = gid ? `&with_genres=${mapGenreForTv(gid)}` : '';
+      const g = gid ? `&with_genres=${portalMod.mapGenreForTv(gid)}` : '';
       const json = await fetchJsonSafe(`${base}/tmdb/discover/tv?language=en-US&sort_by=popularity.desc&page=${p}${g}`, headers);
-      return parseTmdbResultsJson(json).map((x) => ({ ...x, mediaType: 'tv', type: 'Series', titleEn: x.title, source: 'sweetfox' }));
+      return portalMod.parseTmdbResultsJson(json).map((x) => ({ ...x, mediaType: 'tv', type: 'Series', titleEn: x.title, source: 'sweetfox' }));
     }
     const [moviesJson, seriesJson] = await Promise.all([
       gid
         ? fetchJsonSafe(`${base}/tmdb/discover/movie?language=en-US&sort_by=popularity.desc&page=${p}&with_genres=${gid}`, headers)
         : fetchJsonSafe(`${base}/tmdb/trending/all/week?language=en-US&page=${p}`, headers),
-      fetchJsonSafe(`${base}/tmdb/discover/tv?language=en-US&sort_by=popularity.desc&page=${p}${gid ? `&with_genres=${mapGenreForTv(gid)}` : ''}`, headers)
+      fetchJsonSafe(`${base}/tmdb/discover/tv?language=en-US&sort_by=popularity.desc&page=${p}${gid ? `&with_genres=${portalMod.mapGenreForTv(gid)}` : ''}`, headers)
     ]);
-    const movies = parseTmdbResultsJson(moviesJson).map((x) => (gid ? { ...x, mediaType: 'movie', type: 'Movie' } : x));
-    const series = parseTmdbResultsJson(seriesJson).map((x) => ({ ...x, mediaType: 'tv', type: 'Series' }));
-    return interleaveAndDedupe(movies, series).map((x) => ({ ...x, titleEn: x.title, source: 'sweetfox' }));
+    const movies = portalMod.parseTmdbResultsJson(moviesJson).map((x) => (gid ? { ...x, mediaType: 'movie', type: 'Movie' } : x));
+    const series = portalMod.parseTmdbResultsJson(seriesJson).map((x) => ({ ...x, mediaType: 'tv', type: 'Series' }));
+    return portalMod.interleaveAndDedupe(movies, series).map((x) => ({ ...x, titleEn: x.title, source: 'sweetfox' }));
   }
 
   ipcMain.handle('movies:catalog', async (_e, { mediaFilter = 'all', genreId = null, originFilter = 'all', page = 1 } = {}) => {
@@ -838,10 +911,10 @@ function registerIpc() {
     const origin = String(originFilter || 'all').toLowerCase();
     const skipSf = origin === 'iranian' || f === 'iranian' || f === 'dubbed';
     const [mlItems, sfItems] = await Promise.all([
-      fetchMovieLandCatalog({ filter: f, genreId, originFilter: origin, page, pageSize: 18 }).catch(() => []),
+      movielandMod.fetchMovieLandCatalog({ filter: f, genreId, originFilter: origin, page, pageSize: 18 }).catch(() => []),
       skipSf ? Promise.resolve([]) : fetchSweetFoxFiltered({ mediaFilter: f, genreId, page }).catch(() => [])
     ]);
-    const merged = mergeAndDedupeMedia(skipSf ? [] : sfItems, mlItems);
+    const merged = movielandMod.mergeAndDedupeMedia(skipSf ? [] : sfItems, mlItems);
     if (origin === 'iranian') return merged.filter((item) => Boolean(item.isIranian));
     if (origin === 'foreign') return merged.filter((item) => !item.isIranian);
     return merged;
@@ -852,18 +925,18 @@ function registerIpc() {
     const page = Math.max(1, Number(typeof payload === 'object' ? payload?.page : 1) || 1);
     const base = (store.settings.sweetfoxUrl || DEFAULT_SWEETFOX).replace(/\/+$/, '');
     const [mlItems, sfItems] = await Promise.all([
-      searchMovieLand({ query, page, pageSize: 18 }).catch(() => []),
+      movielandMod.searchMovieLand({ query, page, pageSize: 18 }).catch(() => []),
       fetchJsonSafe(`${base}/tmdb/search/multi?language=en-US&query=${encodeURIComponent(query)}&page=${page}`, { Referer: `${base}/` })
-        .then((j) => parseTmdbResultsJson(j).map((x) => ({ ...x, titleEn: x.title, source: 'sweetfox' })))
+        .then((j) => portalMod.parseTmdbResultsJson(j).map((x) => ({ ...x, titleEn: x.title, source: 'sweetfox' })))
         .catch(() => [])
     ]);
-    return mergeAndDedupeMedia(sfItems, mlItems);
+    return movielandMod.mergeAndDedupeMedia(sfItems, mlItems);
   });
 
-  ipcMain.handle('movieland:movieStream', (_e, uid) => fetchMovieLandMovieStream(uid));
-  ipcMain.handle('movieland:seriesSeasons', (_e, slug) => fetchMovieLandSeriesSeasons(slug));
-  ipcMain.handle('movieland:episodeStream', (_e, uid) => fetchMovieLandEpisodeStream(uid));
-  ipcMain.handle('movieland:findMatch', (_e, payload) => findMovieLandMatch(payload || {}));
+  ipcMain.handle('movieland:movieStream', (_e, uid) => movielandMod.fetchMovieLandMovieStream(uid));
+  ipcMain.handle('movieland:seriesSeasons', (_e, slug) => movielandMod.fetchMovieLandSeriesSeasons(slug));
+  ipcMain.handle('movieland:episodeStream', (_e, uid) => movielandMod.fetchMovieLandEpisodeStream(uid));
+  ipcMain.handle('movieland:findMatch', (_e, payload) => movielandMod.findMovieLandMatch(payload || {}));
 
   ipcMain.handle('downloads:list', () => downloader.list());
   ipcMain.handle('downloads:start', (_e, req) => downloader.startDownload(req));
@@ -897,7 +970,7 @@ function registerIpc() {
     return chosen;
   });
   ipcMain.handle('downloads:detectManagers', () => detectDownloadManagers());
-  ipcMain.handle('downloads:sendToManager', (_e, { managerId, url, title }) => {
+  ipcMain.handle('downloads:sendToManager', (_e, { managerId, url }) => {
     const managers = detectDownloadManagers();
     const mgr = managers.find((m) => m.id === managerId);
     clipboard.writeText(String(url || ''));
@@ -913,28 +986,19 @@ function registerIpc() {
     return { ok: true, used: 'Browser' };
   });
 
-  ipcMain.handle('clipboard:write', (_e, text) => {
-    clipboard.writeText(String(text || ''));
-    return true;
-  });
-
-  ipcMain.handle('shell:openExternal', (_e, url) => {
-    if (/^https?:\/\//i.test(String(url || ''))) shell.openExternal(url);
-  });
-
   ipcMain.handle('update:check', async () => {
     const text = await fetchText(GITHUB_LATEST_URL, { Accept: 'application/vnd.github+json', 'User-Agent': 'TvEasy-Windows-Updater' }, 12000);
     const json = JSON.parse(text);
-    const asset = selectWindowsReleaseAsset(json.assets);
-    const hasUpdate = isNewerVersion(json.tag_name, APP_VERSION);
+    const asset = portalMod.selectWindowsReleaseAsset(json.assets);
+    const hasUpdate = portalMod.isNewerVersion(json.tag_name, APP_VERSION);
     const body = json.body || '';
     return {
       hasUpdate,
       tagName: json.tag_name,
       notes: body,
       parsedNotes: {
-        fa: parseReleaseNotesBlocks(body, 'fa'),
-        en: parseReleaseNotesBlocks(body, 'en')
+        fa: releaseNotesMod.parseReleaseNotesBlocks(body, 'fa'),
+        en: releaseNotesMod.parseReleaseNotesBlocks(body, 'en')
       },
       htmlUrl: json.html_url || 'https://github.com/arshiatxd/TVZ---TvEasy/releases',
       asset
@@ -949,19 +1013,21 @@ app.on('web-contents-created', (_event, contents) => {
 });
 
 if (process.platform === 'win32') {
-  app.setAppUserModelId('com.tveasy.desktop');
+  app.setAppUserModelId(IS_STORE_EDITION ? 'Arshiadxt.TvEasy' : 'com.tveasy.desktop');
 }
 
 app.whenReady().then(() => {
   loadStore();
-  const initialDownloadsDir = store.settings.downloadsDir && fs.existsSync(store.settings.downloadsDir)
-    ? store.settings.downloadsDir
-    : path.join(app.getPath('downloads'), 'TvEasy');
-  downloader = new DownloadManagerService({
-    downloadsDir: initialDownloadsDir,
-    historyFile: path.join(app.getPath('userData'), 'downloads.json'),
-    onUpdate: (items) => sendToRenderer('downloads:updated', items)
-  });
+  if (!IS_STORE_EDITION && downloaderMod) {
+    const initialDownloadsDir = store.settings.downloadsDir && fs.existsSync(store.settings.downloadsDir)
+      ? store.settings.downloadsDir
+      : path.join(app.getPath('downloads'), 'TvEasy');
+    downloader = new downloaderMod.DownloadManagerService({
+      downloadsDir: initialDownloadsDir,
+      historyFile: path.join(app.getPath('userData'), 'downloads.json'),
+      onUpdate: (items) => sendToRenderer('downloads:updated', items)
+    });
+  }
   configureSessions();
   registerIpc();
   createWindow();

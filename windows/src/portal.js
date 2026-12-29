@@ -360,7 +360,22 @@ function matchesSportCategory(text, sportKey) {
   }
 }
 
+const DEFAULT_SWEETFOX = 'https://sweetfox.st/';
+const DEFAULT_PPV = 'https://ppv.st/';
+const PPV_API_ENDPOINTS = [
+  'https://api.ppv.st/api/streams',
+  'https://api.ppv.tj/api/streams'
+];
+const KIDS_M3U_URLS = [
+  'https://iptv-org.github.io/iptv/categories/kids.m3u',
+  'https://iptv-org.github.io/iptv/categories/animation.m3u'
+];
+
 module.exports = {
+  DEFAULT_SWEETFOX,
+  DEFAULT_PPV,
+  PPV_API_ENDPOINTS,
+  KIDS_M3U_URLS,
   AdBlockEngine,
   StreamSniffer,
   buildSweetFoxServers,

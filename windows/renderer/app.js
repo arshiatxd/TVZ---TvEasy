@@ -27,6 +27,7 @@ const I18N = {
     set_theme: 'تم برنامه',
     set_font_size: 'اندازه فونت',
     set_playback: 'پخش و دانلود',
+    set_playback_store: 'پخش',
     set_auto_failover: 'سوییچ خودکار سرور خراب',
     set_timeout: 'تایم‌اوت سرور (ثانیه)',
     set_dl_folder: 'پوشه دانلودها',
@@ -115,7 +116,15 @@ const I18N = {
     server_suffix: 'سرور',
     origin_all: 'همه',
     origin_iranian: 'ایرانی',
-    origin_foreign: 'خارجی'
+    origin_foreign: 'خارجی',
+    import_m3u_file: '+ فایل M3U',
+    open_local_video: 'باز کردن ویدیوی لوکال',
+    store_all_channels: 'همه کانال‌های من',
+    store_edition_title: 'TvEasy v0.8 — نسخه Microsoft Store',
+    store_credit_sub: 'پخش‌کننده مستقل لیست‌های M3U، استریم‌های HLS و فایل‌های ویدیویی لوکال',
+    store_onboarding_title: 'پلیر M3U و رسانه لوکال شما آماده است',
+    store_onboarding_body: 'برای شروع، یک فایل .m3u/.m3u8 از سیستم وارد کنید، لینک لیست پخش یا استریم شخصی خود را اضافه کنید یا یک ویدیوی لوکال باز نمایید.',
+    store_dmca_disclaimer: 'TvEasy یک پخش‌کننده مستقل لیست پخش M3U و ویدیوی لوکال است و هیچ کانال تلویزیونی، لیست پخش، فیلم یا محتوای دارای حق نشر را ارائه یا میزبانی نمی‌کند. کاربران موظف‌اند تنها از لیست‌های پخش قانونی یا فایل‌های رسانه‌ای خود استفاده کنند.'
   },
   en: {
     nav_tv: 'Live TV',
@@ -143,6 +152,7 @@ const I18N = {
     set_theme: 'Theme',
     set_font_size: 'Font Size',
     set_playback: 'Playback & Downloads',
+    set_playback_store: 'Playback',
     set_auto_failover: 'Auto-switch failing servers',
     set_timeout: 'Server timeout (sec)',
     set_dl_folder: 'Download Folder',
@@ -231,7 +241,15 @@ const I18N = {
     server_suffix: 'srv',
     origin_all: 'All',
     origin_iranian: 'Iranian',
-    origin_foreign: 'Foreign'
+    origin_foreign: 'Foreign',
+    import_m3u_file: '+ Import M3U File',
+    open_local_video: 'Open Local Video',
+    store_all_channels: 'All My Channels',
+    store_edition_title: 'TvEasy v0.8 — Microsoft Store Edition',
+    store_credit_sub: 'Standalone M3U playlist, HLS stream, and local video player',
+    store_onboarding_title: 'Your M3U & Local Media Player Is Ready',
+    store_onboarding_body: 'Import a .m3u/.m3u8 file from your PC, add your own M3U playlist URL or stream link, or open a local video file to begin.',
+    store_dmca_disclaimer: 'TvEasy is a standalone M3U playlist & local media player. It does not provide, host, or include any TV channels, playlists, movies, or copyrighted content. Users must supply their own legal M3U playlists or local media files.'
   }
 };
 
@@ -274,6 +292,7 @@ const SPORT_FILTERS = [
 
 const state = {
   version: '0.8',
+  storeEdition: false,
   settings: { language: 'fa', theme: 'dark', fontScale: 1.0, autoFailover: true, failoverTimeoutSeconds: 12, preferIranHalfPrice: false },
   countries: [],
   bookmarks: [],
@@ -400,13 +419,24 @@ function applyLocaleAndTheme() {
   $('settingAutoFailover').checked = Boolean(state.settings.autoFailover);
   $('settingPreferIranHalfPrice').checked = Boolean(state.settings.preferIranHalfPrice);
   $('settingTimeout').value = state.settings.failoverTimeoutSeconds || 12;
-  $('settingSweetfoxUrl').value = state.settings.sweetfoxUrl || 'https://sweetfox.st/';
-  $('settingPpvUrl').value = state.settings.ppvUrl || 'https://ppv.st/';
+  $('settingSweetfoxUrl').value = state.settings.sweetfoxUrl || '';
+  $('settingPpvUrl').value = state.settings.ppvUrl || '';
   $('settingDownloadFolder').value = state.downloadsDir;
 
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => { el.placeholder = t(el.dataset.i18nPlaceholder); });
   document.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = t(el.dataset.i18nTitle); });
+
+  if (state.storeEdition) {
+    const ct = $('creditTitle');
+    const cs = $('updateStatusText');
+    const dm = $('storeDmcaNote');
+    const pbHeading = document.querySelector('h3[data-i18n="set_playback"]');
+    if (ct) ct.textContent = t('store_edition_title');
+    if (cs) cs.textContent = t('store_credit_sub');
+    if (pbHeading) pbHeading.textContent = t('set_playback_store');
+    if (dm) { dm.textContent = t('store_dmca_disclaimer'); dm.classList.remove('hidden'); }
+  }
 
   renderCountries();
   renderCategoryChips();
@@ -450,13 +480,20 @@ function switchTab(tab) {
 
 function renderCountries() {
   const isFa = state.settings.language !== 'en';
-  const items = [
-    { code: 'FAV', label: t('fav_label') },
-    { code: 'RECENT', label: t('recent_label') },
-    ...state.countries.filter((c) => ['IR_SAT', 'IR', 'TR', 'SPORTS', 'US', 'UK', 'DE', 'FR', 'AE', 'ES', 'IT', 'RU', 'NL', 'CA', 'AZ', 'AF', 'IQ', 'SA'].includes(c.code))
-      .map((c) => ({ code: c.code, label: isFa ? c.nameFa : c.nameEn })),
-    { code: 'CUSTOM', label: t('custom_label') }
-  ];
+  const items = state.storeEdition
+    ? [
+        { code: 'FAV', label: t('fav_label') },
+        { code: 'RECENT', label: t('recent_label') },
+        { code: 'CUSTOM', label: t('store_all_channels') },
+        ...(state.customPlaylists || []).map((pl) => ({ code: `PL_${pl.id}`, label: pl.name, flagCode: 'CUSTOM' }))
+      ]
+    : [
+        { code: 'FAV', label: t('fav_label') },
+        { code: 'RECENT', label: t('recent_label') },
+        ...state.countries.filter((c) => ['IR_SAT', 'IR', 'TR', 'SPORTS', 'US', 'UK', 'DE', 'FR', 'AE', 'ES', 'IT', 'RU', 'NL', 'CA', 'AZ', 'AF', 'IQ', 'SA'].includes(c.code))
+          .map((c) => ({ code: c.code, label: isFa ? c.nameFa : c.nameEn })),
+        { code: 'CUSTOM', label: t('custom_label') }
+      ];
 
   const strip = $('countryStrip');
   strip.innerHTML = '';
@@ -464,7 +501,7 @@ function renderCountries() {
     const btn = document.createElement('button');
     btn.className = `country-item${state.activeCountry === item.code ? ' active' : ''}`;
     btn.type = 'button';
-    btn.innerHTML = `<span class="flag-circle">${flagMarkup(item.code)}</span><span>${escapeHtml(item.label)}</span>`;
+    btn.innerHTML = `<span class="flag-circle">${flagMarkup(item.flagCode || item.code)}</span><span>${escapeHtml(item.label)}</span>`;
     btn.onclick = () => {
       state.activeCountry = item.code;
       $('tvCountryTitle').textContent = item.label;
@@ -509,7 +546,28 @@ function renderChannels() {
   const box = $('channelList');
   box.innerHTML = '';
   if (!state.channels.length) {
-    box.innerHTML = `<p class="muted" style="padding:14px;text-align:center">${escapeHtml(t('empty_channels'))}</p>`;
+    if (state.storeEdition) {
+      const card = document.createElement('div');
+      card.className = 'store-onboarding-card';
+      card.innerHTML = `
+        <h4>${escapeHtml(t('store_onboarding_title'))}</h4>
+        <p>${escapeHtml(t('store_onboarding_body'))}</p>
+        <div class="store-onboarding-actions">
+          <button type="button" class="btn primary" id="onbImportFile">${escapeHtml(t('import_m3u_file'))}</button>
+          <button type="button" class="btn" id="onbAddM3uUrl">${escapeHtml(t('custom_add_m3u'))}</button>
+          <button type="button" class="btn" id="onbAddStream">${escapeHtml(t('custom_add_channel'))}</button>
+          <button type="button" class="btn" id="onbOpenLocal">${escapeHtml(t('open_local_video'))}</button>
+        </div>
+        <div class="dmca-note">${escapeHtml(t('store_dmca_disclaimer'))}</div>
+      `;
+      card.querySelector('#onbImportFile').onclick = handleImportPlaylistFile;
+      card.querySelector('#onbAddM3uUrl').onclick = openAddCustomM3uModal;
+      card.querySelector('#onbAddStream').onclick = openAddCustomChannelModal;
+      card.querySelector('#onbOpenLocal').onclick = handleOpenLocalVideo;
+      box.appendChild(card);
+    } else {
+      box.innerHTML = `<p class="muted" style="padding:14px;text-align:center">${escapeHtml(t('empty_channels'))}</p>`;
+    }
     return;
   }
   for (const ch of state.channels) {
@@ -754,7 +812,7 @@ async function openVodPlayer({ title, url, referer = '', userAgent = '', cookie 
   closePortal();
   closeVodPlayer();
 
-  const ir = Boolean(isIranHalfPrice || String(referer || '').includes('movieland.af') || String(url || '').includes('movieland.af'));
+  const ir = Boolean(isIranHalfPrice);
   state.vodStream = { title, url, referer, userAgent, cookie, offline, isIranHalfPrice: ir };
 
   $('vodTitle').textContent = title || 'TvEasy';
@@ -764,7 +822,7 @@ async function openVodPlayer({ title, url, referer = '', userAgent = '', cookie 
   $('vodIranBadge').classList.toggle('hidden', !ir);
   $('vodIranNote').textContent = t('iran_hp_note');
   $('vodIranNote').classList.toggle('hidden', !ir);
-  $('vodDownloadBtn').classList.toggle('hidden', Boolean(offline));
+  $('vodDownloadBtn').classList.toggle('hidden', state.storeEdition || Boolean(offline));
   $('vodAudioAnchor').classList.add('hidden');
   $('vodQualityAnchor').classList.add('hidden');
   $('btnVodSpeed').textContent = '1x';
@@ -847,9 +905,9 @@ function updateFavIcon(isFav) {
     : '<path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" fill="none" stroke="currentColor" stroke-width="1.9"/>';
 }
 
-async function playDirectStream({ title, url, referer = '', userAgent = '', cookie = '', offline = false, isVod = false }) {
-  if (isVod || offline || String(referer || '').includes('movieland.af') || String(url || '').includes('movieland.af')) {
-    return openVodPlayer({ title, url, referer, userAgent, cookie, offline, isIranHalfPrice: String(referer || '').includes('movieland.af') || String(url || '').includes('movieland.af') });
+async function playDirectStream({ title, url, referer = '', userAgent = '', cookie = '', offline = false, isVod = false, isIranHalfPrice = false }) {
+  if (isVod || offline || isIranHalfPrice) {
+    return openVodPlayer({ title, url, referer, userAgent, cookie, offline, isIranHalfPrice });
   }
   closeVodPlayer();
   closePortal();
@@ -934,9 +992,9 @@ async function startStreamAt(idx) {
   $('qualityAnchor').classList.add('hidden');
   $('audioAnchor').classList.add('hidden');
   $('subAnchor').classList.add('hidden');
-  $('btnHudDownload').classList.toggle('hidden', state.isOfflinePlayback || !String(srv.url || '').includes('movieland.af'));
+  $('btnHudDownload').classList.toggle('hidden', state.storeEdition || state.isOfflinePlayback || !srv.isIranHalfPrice);
   $('btnHudDownload').onclick = () => {
-    if (srv.url) showDownloadOptions({ url: srv.url, referer: srv.referer || 'https://movieland.af/' });
+    if (srv.url && !state.storeEdition) showDownloadOptions({ url: srv.url, referer: srv.referer || '' });
   };
   await window.tveasy.setStreamHeaders(state.isOfflinePlayback ? { url: '' } : {
     url: srv.url,
@@ -1354,6 +1412,7 @@ function renderCustomTab() {
     el.querySelector('button').onclick = async () => {
       state.customPlaylists = await window.tveasy.deletePlaylist(pl.id);
       renderCustomPlaylists();
+      renderCountries();
       loadCustomChannels();
     };
     strip.appendChild(el);
@@ -1443,6 +1502,7 @@ function openAddCustomM3uModal() {
         state.customPlaylists = res.playlists;
         closeModal();
         renderCustomPlaylists();
+        renderCountries();
         loadCustomChannels();
         toast(`Added (${res.count})`);
       } catch (e) { toast(e.message); }
@@ -1775,7 +1835,8 @@ async function playViaSweetFox(item, autoDownload) {
     } catch (_) {}
   }
   if (!target || !target.tmdbId) {
-    const base = (state.settings.sweetfoxUrl || 'https://sweetfox.st').replace(/\/+$/, '');
+    const base = String(state.settings.sweetfoxUrl || '').replace(/\/+$/, '');
+    if (!base) return toast('Source URL not configured');
     return openPortal({ title: localizedMovieTitle(item), servers: [{ label: 'Browser', url: `${base}/search/${encodeURIComponent(item.titleEn || item.title)}` }], autoDownload });
   }
   if (target.mediaType === 'tv') {
@@ -2113,9 +2174,9 @@ function bindEvents() {
     updateVodMuteIcon(vodVideo.muted);
   };
   $('vodDownloadBtn').onclick = () => {
-    if (!state.vodStream) return;
+    if (!state.vodStream || state.storeEdition) return;
     state.portalTitle = state.vodStream.title;
-    showDownloadOptions({ url: state.vodStream.url, referer: state.vodStream.referer || 'https://movieland.af/' });
+    showDownloadOptions({ url: state.vodStream.url, referer: state.vodStream.referer || '' });
   };
   $('vodPipBtn').onclick = async () => {
     if (document.pictureInPictureElement) { document.exitPictureInPicture().catch(() => {}); return; }
@@ -2303,7 +2364,7 @@ function bindEvents() {
   });
   $('sportsSearchInput').oninput = () => (state.sportSubTab === 'events' ? renderSports() : loadSportsChannels());
   $('btnRefreshPpv').onclick = () => (state.sportSubTab === 'events' ? loadPpvEvents() : loadSportsChannels());
-  $('btnOpenPpvSite').onclick = () => window.tveasy.openExternal(state.settings.ppvUrl || 'https://ppv.st/');
+  $('btnOpenPpvSite').onclick = () => { if (state.settings.ppvUrl) window.tveasy.openExternal(state.settings.ppvUrl); };
 
   // Cartoons
   document.querySelectorAll('.seg-btn[data-cartoon-sub]').forEach((b) => {
@@ -2333,6 +2394,8 @@ function bindEvents() {
   // Custom Channels (+)
   $('btnCustomAddChannel').onclick = openAddCustomChannelModal;
   $('btnCustomAddM3u').onclick = openAddCustomM3uModal;
+  $('btnCustomImportM3u').onclick = handleImportPlaylistFile;
+  $('btnCustomOpenLocal').onclick = handleOpenLocalVideo;
   $('customSearchInput').oninput = () => loadCustomChannels();
 
   // Movies Type Filter + Origin Toggle + Infinite Scroll
@@ -2367,7 +2430,7 @@ function bindEvents() {
       loadMoviesPage(false);
     }
   });
-  $('btnOpenSweetfox').onclick = () => window.tveasy.openExternal(state.settings.sweetfoxUrl || 'https://sweetfox.st/');
+  $('btnOpenSweetfox').onclick = () => { if (state.settings.sweetfoxUrl) window.tveasy.openExternal(state.settings.sweetfoxUrl); };
   $('btnAddMovieSite').onclick = () => {
     openModal(t('add_site'), (body) => {
       body.innerHTML = `
@@ -2392,32 +2455,34 @@ function bindEvents() {
   $('btnSettingsChooseFolder').onclick = handleChooseFolder;
 
   // Portal
-  $('portalClose').onclick = closePortal;
-  $('portalBack').onclick = () => { const wv = $('portalWebview'); wv.canGoBack() ? wv.goBack() : closePortal(); };
-  $('portalReload').onclick = () => $('portalWebview').reload();
-  $('portalOpenExt').onclick = () => window.tveasy.openExternal($('portalWebview').src);
-  $('portalFullscreen').onclick = () => {
-    document.fullscreenElement ? document.exitFullscreen() : $('portalOverlay').requestFullscreen().catch(() => {});
-  };
-  $('portalServerSelect').onchange = (e) => {
-    const s = state.portalServers[Number(e.target.value)];
-    if (!s) return;
-    state.portalDetectedStream = null;
-    $('portalPlayNative').classList.add('hidden');
-    $('portalDownloadBtn').classList.add('hidden');
-    $('portalWebview').src = s.url;
-  };
-  $('portalPlayNative').onclick = () => {
-    const s = state.portalDetectedStream;
-    if (!s) return;
-    const isMediaTab = state.activeTab === 'movies' || state.activeTab === 'cartoons';
-    closePortal();
-    if (isMediaTab) openVodPlayer({ title: state.portalTitle, ...s });
-    else playDirectStream({ title: state.portalTitle, ...s });
-  };
-  $('portalDownloadBtn').onclick = () => {
-    if (state.portalDetectedStream) showDownloadOptions(state.portalDetectedStream);
-  };
+  if (!state.storeEdition && $('portalClose')) {
+    $('portalClose').onclick = closePortal;
+    $('portalBack').onclick = () => { const wv = $('portalWebview'); wv.canGoBack() ? wv.goBack() : closePortal(); };
+    $('portalReload').onclick = () => $('portalWebview').reload();
+    $('portalOpenExt').onclick = () => window.tveasy.openExternal($('portalWebview').src);
+    $('portalFullscreen').onclick = () => {
+      document.fullscreenElement ? document.exitFullscreen() : $('portalOverlay').requestFullscreen().catch(() => {});
+    };
+    $('portalServerSelect').onchange = (e) => {
+      const s = state.portalServers[Number(e.target.value)];
+      if (!s) return;
+      state.portalDetectedStream = null;
+      $('portalPlayNative').classList.add('hidden');
+      $('portalDownloadBtn').classList.add('hidden');
+      $('portalWebview').src = s.url;
+    };
+    $('portalPlayNative').onclick = () => {
+      const s = state.portalDetectedStream;
+      if (!s) return;
+      const isMediaTab = state.activeTab === 'movies' || state.activeTab === 'cartoons';
+      closePortal();
+      if (isMediaTab) openVodPlayer({ title: state.portalTitle, ...s });
+      else playDirectStream({ title: state.portalTitle, ...s });
+    };
+    $('portalDownloadBtn').onclick = () => {
+      if (state.portalDetectedStream) showDownloadOptions(state.portalDetectedStream);
+    };
+  }
 
   // Settings
   $('settingLanguage').onchange = async (e) => { state.settings = await window.tveasy.updateSettings({ language: e.target.value }); applyLocaleAndTheme(); };
@@ -2446,6 +2511,7 @@ function bindEvents() {
       $('playlistNameInput').value = '';
       $('playlistUrlInput').value = '';
       renderCustomPlaylists();
+      renderCountries();
       toast(`Added (${res.count})`);
     } catch (e) { toast(e.message); }
   };
@@ -2472,21 +2538,23 @@ function bindEvents() {
     } catch (e) { toast(e.message); }
   };
 
-  window.tveasy.onDownloadsUpdated((list) => { state.downloads = list; renderDownloads(); });
-  window.tveasy.onPortalBlockedCount((count) => {
-    state.portalBlockedCount = count;
-    if (!state.portalDetectedStream) $('portalStatus').textContent = `${t('blocked_ads')} ${count}`;
-  });
-  window.tveasy.onPortalStreamDetected((stream) => {
-    state.portalDetectedStream = stream;
-    $('portalPlayNative').classList.remove('hidden');
-    $('portalDownloadBtn').classList.remove('hidden');
-    $('portalStatus').textContent = 'Stream detected';
-    if (state.portalAutoDownload) {
-      state.portalAutoDownload = false;
-      showDownloadOptions(stream);
-    }
-  });
+  if (!state.storeEdition) {
+    window.tveasy.onDownloadsUpdated((list) => { state.downloads = list; renderDownloads(); });
+    window.tveasy.onPortalBlockedCount((count) => {
+      state.portalBlockedCount = count;
+      if (!state.portalDetectedStream && $('portalStatus')) $('portalStatus').textContent = `${t('blocked_ads')} ${count}`;
+    });
+    window.tveasy.onPortalStreamDetected((stream) => {
+      state.portalDetectedStream = stream;
+      if ($('portalPlayNative')) $('portalPlayNative').classList.remove('hidden');
+      if ($('portalDownloadBtn')) $('portalDownloadBtn').classList.remove('hidden');
+      if ($('portalStatus')) $('portalStatus').textContent = 'Stream detected';
+      if (state.portalAutoDownload) {
+        state.portalAutoDownload = false;
+        showDownloadOptions(stream);
+      }
+    });
+  }
 }
 
 function appendInlineRuns(el, runs) {
@@ -2559,9 +2627,36 @@ function renderReleaseNotesDom(blocks, rawFallback, lang) {
   return box;
 }
 
+async function handleImportPlaylistFile() {
+  try {
+    const res = await window.tveasy.importPlaylistFile();
+    if (!res || res.canceled) return;
+    state.customPlaylists = res.playlists || [];
+    renderCustomPlaylists();
+    renderCountries();
+    if (res.code) {
+      state.activeCountry = res.code;
+      renderCountries();
+      await loadChannels();
+    } else {
+      await loadCustomChannels();
+    }
+    toast(`${res.name} (${res.count})`);
+  } catch (e) { toast(e.message); }
+}
+
+async function handleOpenLocalVideo() {
+  try {
+    const res = await window.tveasy.openLocalVideo();
+    if (!res || res.canceled || !res.fileUrl) return;
+    openVodPlayer({ title: res.title, url: res.fileUrl, offline: true, isIranHalfPrice: false });
+  } catch (e) { toast(e.message); }
+}
+
 async function init() {
   const boot = await window.tveasy.bootstrap();
   state.version = boot.version;
+  state.storeEdition = Boolean(boot.storeEdition);
   state.settings = boot.settings;
   state.countries = boot.countries;
   state.bookmarks = boot.bookmarks;
@@ -2570,6 +2665,15 @@ async function init() {
   state.downloads = boot.downloads;
   state.downloadManagers = boot.downloadManagers || [];
   $('versionPill').textContent = `v${boot.version}`;
+
+  if (state.storeEdition) {
+    document.body.classList.add('store-edition');
+    state.activeCountry = 'CUSTOM';
+    document.querySelectorAll('[data-non-store="true"]').forEach((el) => {
+      if (el.id === 'portalOverlay') el.remove();
+      else el.classList.add('hidden');
+    });
+  }
 
   bindEvents();
   applyLocaleAndTheme();

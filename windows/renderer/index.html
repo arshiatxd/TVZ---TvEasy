@@ -62,19 +62,19 @@
           <button class="rail-btn active" data-tab="tv" type="button" data-i18n-title="nav_tv" title="تلویزیون زنده">
             <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M8 21h8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
           </button>
-          <button class="rail-btn" data-tab="sports" type="button" data-i18n-title="nav_sports" title="ورزش">
+          <button class="rail-btn" data-tab="sports" data-non-store="true" type="button" data-i18n-title="nav_sports" title="ورزش">
             <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 2c1.38 0 2.67.35 3.8.97L14.5 7.2h-5L8.2 4.97C9.33 4.35 10.62 4 12 4zM6.45 6.24l1.5 2.14L6.3 12.1 4.04 11.6c.1-2.06 1-3.93 2.41-5.36zm-.83 10.58c-.8-1.17-1.34-2.54-1.54-4.02l2.58.56 1.72 3.47-2.76-.01zM12 20c-1.56 0-3.02-.45-4.25-1.22l1.86-1.62h4.78l1.86 1.62C15.02 19.55 13.56 20 12 20zm3.1-4.5H8.9l-1.9-3.84L10.1 8.5h3.8l3.1 3.16-1.9 3.84zm3.28 1.32l-2.76.01 1.72-3.47 2.58-.56c-.2 1.48-.74 2.85-1.54 4.02zM17.7 12.1l-1.65-3.72 1.5-2.14c1.41 1.43 2.31 3.3 2.41 5.36l-2.26.5z" fill="currentColor"/></svg>
           </button>
-          <button class="rail-btn" data-tab="cartoons" type="button" data-i18n-title="nav_cartoons" title="کارتون">
+          <button class="rail-btn" data-tab="cartoons" data-non-store="true" type="button" data-i18n-title="nav_cartoons" title="کارتون">
             <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="9" cy="10" r="1.3" fill="currentColor"/><circle cx="15" cy="10" r="1.3" fill="currentColor"/><path d="M8 14.2c1.1 2 2.5 2.8 4 2.8s2.9-.8 4-2.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
           </button>
-          <button class="rail-btn" data-tab="movies" type="button" data-i18n-title="nav_movies" title="فیلم و سریال">
+          <button class="rail-btn" data-tab="movies" data-non-store="true" type="button" data-i18n-title="nav_movies" title="فیلم و سریال">
             <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M3 9h18M8 4l2 5M14 4l2 5" stroke="currentColor" stroke-width="1.9"/></svg>
           </button>
           <button class="rail-btn" data-tab="custom" type="button" data-i18n-title="nav_custom" title="کانال‌های شخصی">
             <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
           </button>
-          <button class="rail-btn" data-tab="downloads" type="button" data-i18n-title="nav_downloads" title="دانلودها">
+          <button class="rail-btn" data-tab="downloads" data-non-store="true" type="button" data-i18n-title="nav_downloads" title="دانلودها">
             <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 20h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <span class="rail-badge hidden" id="dlBadge">0</span>
           </button>
@@ -100,7 +100,7 @@
             <div class="tv-channels panel">
               <div class="panel-header">
                 <h2 id="tvCountryTitle">ماهواره ایران</h2>
-                <button class="icon-btn" id="btnSyncCountry" type="button" title="Sync">
+                <button class="icon-btn" id="btnSyncCountry" data-non-store="true" type="button" title="Sync">
                   <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8m0-5v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
               </div>
@@ -214,7 +214,7 @@
         </section>
 
         <!-- ===== TAB: SPORTS (No "PPV" label + Sport Category Filter + Open in Browser) ===== -->
-        <section class="tab-view" id="tab-sports">
+        <section class="tab-view" id="tab-sports" data-non-store="true">
           <div class="toolbar panel">
             <div class="segmented">
               <button class="seg-btn active" data-sport-sub="events" type="button" data-i18n="live_matches">مسابقات زنده</button>
@@ -229,7 +229,7 @@
         </section>
 
         <!-- ===== TAB: CARTOONS (Live 24/7 Cartoons + Kids TV Channels + Animations) ===== -->
-        <section class="tab-view" id="tab-cartoons">
+        <section class="tab-view" id="tab-cartoons" data-non-store="true">
           <div class="toolbar panel">
             <div class="segmented">
               <button class="seg-btn active" data-cartoon-sub="live" type="button" data-i18n="cartoons_live">زنده ۲۴/۷</button>
@@ -261,6 +261,8 @@
           <div class="toolbar panel">
             <h2 class="toolbar-title" data-i18n="custom_title">کانال‌های شخصی</h2>
             <input type="text" class="field grow" id="customSearchInput" data-i18n-placeholder="search_channels" placeholder="جستجوی کانال…" />
+            <button class="btn" id="btnCustomOpenLocal" type="button" data-i18n="open_local_video">باز کردن ویدیوی لوکال</button>
+            <button class="btn" id="btnCustomImportM3u" type="button" data-i18n="import_m3u_file">+ فایل M3U</button>
             <button class="btn" id="btnCustomAddM3u" type="button" data-i18n="custom_add_m3u">+ افزودن M3U</button>
             <button class="btn primary" id="btnCustomAddChannel" type="button" data-i18n="custom_add_channel">+ افزودن کانال</button>
           </div>
@@ -269,7 +271,7 @@
         </section>
 
         <!-- ===== TAB: MOVIES & SERIES (Hover Titles + Genre/Type Filters + Infinite Scroll) ===== -->
-        <section class="tab-view" id="tab-movies">
+        <section class="tab-view" id="tab-movies" data-non-store="true">
           <div class="toolbar panel">
             <div class="segmented">
               <button class="seg-btn active" data-media-type="all" type="button" data-i18n="media_all">همه</button>
@@ -301,7 +303,7 @@
         </section>
 
         <!-- ===== TAB: DOWNLOADS (Change Folder + Download Manager support) ===== -->
-        <section class="tab-view" id="tab-downloads">
+        <section class="tab-view" id="tab-downloads" data-non-store="true">
           <div class="toolbar panel">
             <h2 class="toolbar-title" data-i18n="downloads_title">مدیریت دانلود فیلم‌ها</h2>
             <span class="muted path-text" id="downloadsPathLabel" dir="ltr"></span>
@@ -350,7 +352,7 @@
                   <span class="toggle-track"></span>
                 </label>
               </div>
-              <div class="setting-row">
+              <div class="setting-row" id="rowIranHalfPrice" data-non-store="true">
                 <span data-i18n="set_iran_half_price">اولویت سرورهای نیم‌بها (داخل ایران)</span>
                 <label class="toggle">
                   <input type="checkbox" id="settingPreferIranHalfPrice" />
@@ -361,7 +363,7 @@
                 <span data-i18n="set_timeout">تایم‌اوت سرور (ثانیه)</span>
                 <input type="number" id="settingTimeout" min="5" max="40" class="field small" />
               </label>
-              <div class="setting-row column">
+              <div class="setting-row column" id="rowDownloadFolder" data-non-store="true">
                 <span data-i18n="set_dl_folder">پوشه دانلودها</span>
                 <div class="inline-form">
                   <input type="text" id="settingDownloadFolder" class="field" dir="ltr" readonly />
@@ -370,7 +372,7 @@
               </div>
             </div>
 
-            <div class="settings-card panel">
+            <div class="settings-card panel" id="cardPortals" data-non-store="true">
               <h3 data-i18n="set_portals">آدرس منابع</h3>
               <label class="setting-row column">
                 <span data-i18n="movies_source_url">آدرس منبع فیلم</span>
@@ -395,12 +397,13 @@
 
             <div class="settings-card panel span-2 credit-card">
               <div>
-                <h3>TvEasy v0.8</h3>
+                <h3 id="creditTitle">TvEasy v0.8</h3>
                 <p class="muted" id="updateStatusText" data-i18n="credit_sub">پروژه متن‌باز برای تماشای بدون تبلیغ تلویزیون، ورزش و فیلم</p>
+                <p class="dmca-note hidden" id="storeDmcaNote" data-i18n="store_dmca_disclaimer"></p>
               </div>
               <div class="btn-group">
-                <button class="btn" id="btnCheckUpdate" type="button" data-i18n="check_update">بررسی آپدیت</button>
-                <button class="btn primary" id="btnOpenGithub" type="button">GitHub ↗</button>
+                <button class="btn" id="btnCheckUpdate" data-non-store="true" type="button" data-i18n="check_update">بررسی آپدیت</button>
+                <button class="btn primary" id="btnOpenGithub" data-non-store="true" type="button">GitHub ↗</button>
               </div>
             </div>
           </div>
@@ -488,7 +491,7 @@
   </div>
 
   <!-- Embedded Web Portal Overlay -->
-  <div class="portal-overlay hidden" id="portalOverlay">
+  <div class="portal-overlay hidden" id="portalOverlay" data-non-store="true">
     <div class="portal-sheet panel">
       <div class="portal-bar">
         <button class="icon-btn" id="portalBack" type="button" title="Back">←</button>

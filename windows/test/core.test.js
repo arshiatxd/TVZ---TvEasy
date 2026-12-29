@@ -36,6 +36,9 @@ const {
   extractLocalizedReleaseNotes,
   parseReleaseNotesBlocks
 } = require('../src/releaseNotes');
+const m3uStore = require('../src/m3uStore');
+const fs = require('fs');
+const path = require('path');
 
 test('parses M3U and splits Iran national vs satellite channels', () => {
   const m3u = `
@@ -205,4 +208,34 @@ test('extracts and parses localized bilingual release notes without raw HTML or 
   assert.equal(faBlocks[0].runs.some((r) => r.code && r.text === '10.10.34.*'), true);
   assert.equal(faBlocks[1].indent, 1);
   assert.equal(faBlocks[2].runs.map((r) => r.text).join('').includes('https://'), false);
+});
+
+test('Store Edition M3U module and build-store.json match Partner Center identity and exclude non-store modules', () => {
+  const sampleM3u = `#EXTM3U
+#EXTINF:-1 tvg-id="demo1" group-title="Sports",Demo Stream
+https://example.com/live/demo1.m3u8
+#EXTINF:-1 tvg-id="demo1" group-title="Sports",Demo Stream Backup
+https://example.org/live/demo1.m3u8
+#EXTINF:-1 tvg-id="news1" group-title="News",Sample News
+https://example.com/news.m3u8`;
+  const parsed = m3uStore.parseM3u(sampleM3u, 'MyList');
+  assert.equal(parsed.length, 3);
+  const aggregated = m3uStore.aggregateChannels(parsed, 'PL_1');
+  assert.equal(aggregated.length, 2);
+  const demo = aggregated.find((c) => c.normalizedKey === 'demo1');
+  assert.ok(demo);
+  assert.equal(demo.category, 'SPORTS');
+  assert.equal(demo.servers.length, 2);
+  assert.equal(demo.servers[0].isIranHalfPrice, false);
+
+  const cfgPath = path.resolve(__dirname, '..', 'build-store.json');
+  const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+  assert.equal(cfg.appx.identityName, 'Arshiadxt.TvEasy');
+  assert.equal(cfg.appx.publisher, 'CN=69D94BDD-F72C-4CE0-89C2-3DBC02D7D95A');
+  assert.equal(cfg.appx.publisherDisplayName, 'Arshiadxt');
+  assert.equal(cfg.files.includes('src/m3uStore.js'), true);
+  assert.equal(cfg.files.includes('build-flags.json'), true);
+  assert.equal(cfg.files.includes('assets/starter_channels.json'), false);
+  assert.equal(cfg.files.includes('src/**/*'), false);
+  assert.equal(cfg.files.some((f) => /catalog|portal|movieland|downloader|releaseNotes/i.test(f)), false);
 });
