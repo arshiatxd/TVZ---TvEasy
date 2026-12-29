@@ -63,9 +63,6 @@
 Attach all **12 files** when publishing GitHub Release `v0.9`:
 - `releases/windows/TvEasy-Windows-v0.9-Setup.exe` — Windows x64 Installer (**NSIS**)
 - `releases/windows/TvEasy-Windows-v0.9-Portable.exe` — Windows x64 Portable (SFX)
-- `releases/windows/TvEasy-Windows-v0.9-Portable.zip` — **Windows x64 Portable ZIP** (Defender-friendly, no SFX packer)
-- `releases/windows/TvEasy-Windows-v0.9-Store.appx` — **Windows Microsoft Store Package (`.appx` v0.9.0.0 — DMCA-safe official FTA broadcasters + M3U/local)**
-- `releases/windows/SHA256SUMS.txt` — SHA-256 checksums for Windows builds
 - `releases/samsung-tizen/TvEasy-Tizen-v0.9.wgt` — **Samsung Smart TV Widget (Tizen 3.0–8.0+)**
 - `releases/android-tv/TvEasy-TV-v0.9.apk` — Android TV Universal (`arm64-v8a` + `armeabi-v7a`, no `x86`)
 - `releases/android-tv/TvEasy-TV-v0.9_arm64.apk` — Android TV 64-bit (`arm64-v8a`)
