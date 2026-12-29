@@ -235,7 +235,8 @@ function parseTmdbResultsJson(root) {
       type: mediaType === 'tv' ? 'Series' : 'Movie',
       year,
       mediaType,
-      genreIds
+      genreIds,
+      isIranian: String(obj.original_language || '').toLowerCase() === 'fa'
     });
   }
   return items;

@@ -320,6 +320,7 @@
     <string name="settings_prefer_iran_half_price_sub">Sorts servers marked with Iran flag first across TV, Sports &amp; Movies</string>
     <string name="iran_half_price_note">* Servers marked with the Iran flag count as half-price domestic traffic inside Iran.</string>
     <string name="media_iranian">Iranian</string>
+    <string name="media_foreign">Foreign</string>
     <string name="media_dubbed">Persian Dub</string>
     <string name="badge_dub">DUB</string>
     <string name="badge_dual">DUAL</string>

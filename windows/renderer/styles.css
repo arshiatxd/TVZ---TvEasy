@@ -416,6 +416,25 @@ html[dir="rtl"] .titlebar { padding: 0 12px 0 8px; }
   padding-bottom: 2px;
 }
 .panel-strip { padding: 4px 2px; }
+.filter-strip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.filter-strip-row .chip-row {
+  flex: 1;
+  min-width: 0;
+}
+.origin-toggle {
+  flex-shrink: 0;
+}
+.origin-toggle .seg-btn {
+  height: 24px;
+  padding: 0 10px;
+  font-size: calc(11.5px * var(--font-scale));
+}
 .chip {
   height: 26px;
   padding: 0 10px;

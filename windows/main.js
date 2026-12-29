@@ -832,14 +832,18 @@ function registerIpc() {
     return interleaveAndDedupe(movies, series).map((x) => ({ ...x, titleEn: x.title, source: 'sweetfox' }));
   }
 
-  ipcMain.handle('movies:catalog', async (_e, { mediaFilter = 'all', genreId = null, page = 1 } = {}) => {
+  ipcMain.handle('movies:catalog', async (_e, { mediaFilter = 'all', genreId = null, originFilter = 'all', page = 1 } = {}) => {
     const f = String(mediaFilter || 'all').toLowerCase();
+    const origin = String(originFilter || 'all').toLowerCase();
+    const skipSf = origin === 'iranian' || f === 'iranian' || f === 'dubbed';
     const [mlItems, sfItems] = await Promise.all([
-      fetchMovieLandCatalog({ filter: f, genreId, page, pageSize: 18 }).catch(() => []),
-      fetchSweetFoxFiltered({ mediaFilter: f, genreId, page }).catch(() => [])
+      fetchMovieLandCatalog({ filter: f, genreId, originFilter: origin, page, pageSize: 18 }).catch(() => []),
+      skipSf ? Promise.resolve([]) : fetchSweetFoxFiltered({ mediaFilter: f, genreId, page }).catch(() => [])
     ]);
-    if (f === 'iranian' || f === 'dubbed') return mergeAndDedupeMedia([], mlItems);
-    return mergeAndDedupeMedia(sfItems, mlItems);
+    const merged = mergeAndDedupeMedia(skipSf ? [] : sfItems, mlItems);
+    if (origin === 'iranian') return merged.filter((item) => Boolean(item.isIranian));
+    if (origin === 'foreign') return merged.filter((item) => !item.isIranian);
+    return merged;
   });
 
   ipcMain.handle('movies:search', async (_e, payload) => {

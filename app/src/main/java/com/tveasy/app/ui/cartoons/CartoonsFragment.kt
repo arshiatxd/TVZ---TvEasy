@@ -59,6 +59,7 @@ class CartoonsFragment : Fragment() {
 
     private var activeSubTab = SUB_LIVE
     private var animSubFilter = "all"
+    private var animOriginFilter = "all"
     private var allLiveCartoons: List<PpvEvent> = emptyList()
     private var currentChannels: List<Channel> = emptyList()
     private var animItems: List<SweetFoxItem> = emptyList()
@@ -198,31 +199,42 @@ class CartoonsFragment : Fragment() {
         box.removeAllViews()
         val ctx = requireContext()
         val d = resources.displayMetrics.density
-        val filters = listOf(
-            "all" to R.string.media_all,
-            "dubbed" to R.string.media_dubbed,
-            "iranian" to R.string.media_iranian
-        )
-        filters.forEach { (key, labelRes) ->
+        fun addBtn(label: String, selected: Boolean, marginEndDp: Int, onClick: () -> Unit) {
             val btn = AppCompatButton(ctx).apply {
-                text = getString(labelRes)
+                text = label
                 isAllCaps = false
-                textSize = 11.5f
-                isSelected = animSubFilter == key
+                textSize = 11f
+                minWidth = 0
+                minimumWidth = 0
+                isSelected = selected
                 setTextColor(ContextCompat.getColorStateList(ctx, R.color.focus_button_text))
                 setBackgroundResource(R.drawable.bg_focusable_chip)
-                setPadding((12 * d).toInt(), 0, (12 * d).toInt(), 0)
+                setPadding((10 * d).toInt(), 0, (10 * d).toInt(), 0)
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
-                    (32 * d).toInt()
-                ).apply { marginEnd = (6 * d).toInt() }
-                setOnClickListener {
-                    animSubFilter = key
-                    renderAnimFilterChips()
-                    applyAnimFilter()
-                }
+                    (30 * d).toInt()
+                ).apply { marginEnd = (marginEndDp * d).toInt() }
+                setOnClickListener { onClick() }
             }
             box.addView(btn)
+        }
+        addBtn(getString(R.string.media_all), animSubFilter == "all", 6) {
+            animSubFilter = "all"; renderAnimFilterChips(); applyAnimFilter()
+        }
+        addBtn(getString(R.string.media_dubbed), animSubFilter == "dubbed", 6) {
+            animSubFilter = "dubbed"; renderAnimFilterChips(); applyAnimFilter()
+        }
+        box.addView(View(ctx).apply {
+            layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
+        })
+        addBtn(getString(R.string.media_all), animOriginFilter == "all", 4) {
+            animOriginFilter = "all"; renderAnimFilterChips(); loadAnimations()
+        }
+        addBtn(getString(R.string.media_iranian), animOriginFilter == "iranian", 4) {
+            animOriginFilter = "iranian"; renderAnimFilterChips(); loadAnimations()
+        }
+        addBtn(getString(R.string.media_foreign), animOriginFilter == "foreign", 0) {
+            animOriginFilter = "foreign"; renderAnimFilterChips(); loadAnimations()
         }
     }
 
@@ -275,14 +287,14 @@ class CartoonsFragment : Fragment() {
             val q = currentQuery
             val (sfList, mlList) = coroutineScope {
                 val sfDef = async {
-                    if (q.isNotBlank() && MovieLandApiClient.hasPersian(q)) emptyList()
+                    if (animOriginFilter == "iranian" || (q.isNotBlank() && MovieLandApiClient.hasPersian(q))) emptyList()
                     else if (q.isNotBlank()) app.sweetFoxClient.searchTitles(q, 1).getOrDefault(emptyList())
                         .filter { it.genreIds.contains(16) || it.genreIds.isEmpty() }
                     else app.sweetFoxClient.fetchCatalogPage("all", 16, 1).getOrDefault(emptyList())
                 }
                 val mlDef = async {
                     if (q.isNotBlank()) app.movieLandClient.searchTitles(q, 1).getOrDefault(emptyList())
-                    else app.movieLandClient.fetchCatalog("all", 16, 1).getOrDefault(emptyList())
+                    else app.movieLandClient.fetchCatalog("all", 16, 1, 18, animOriginFilter).getOrDefault(emptyList())
                 }
                 sfDef.await() to mlDef.await()
             }
@@ -295,11 +307,16 @@ class CartoonsFragment : Fragment() {
 
     private fun applyAnimFilter() {
         val filtered = animItems.filter { item ->
-            when (animSubFilter) {
+            val subOk = when (animSubFilter) {
                 "dubbed" -> item.dubbed || item.bilingual
-                "iranian" -> item.isIranian
                 else -> true
             }
+            val originOk = when (animOriginFilter) {
+                "iranian" -> item.isIranian
+                "foreign" -> !item.isIranian
+                else -> true
+            }
+            subOk && originOk
         }
         animAdapter.submit(filtered)
         updateEmptyState()

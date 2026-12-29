@@ -184,13 +184,14 @@ async function gql(query, variables = {}, ua = DEFAULT_UA) {
   }
 }
 
-async function fetchMovieLandCatalog({ filter = 'all', genreId = null, page = 1, pageSize = 18 } = {}) {
+async function fetchMovieLandCatalog({ filter = 'all', genreId = null, originFilter = 'all', page = 1, pageSize = 18 } = {}) {
   const p = Math.max(1, Number(page) || 1);
   const f = String(filter || 'all').toLowerCase();
+  const origin = String(originFilter || 'all').toLowerCase();
   const genreSlug = genreId ? mapTmdbGenreToMlSlug(genreId) : null;
   const filterInput = {};
   if (genreSlug) filterInput.genreSlugs = [genreSlug];
-  if (f === 'iranian') filterInput.countrySlugs = ['iran'];
+  if (origin === 'iranian' || f === 'iranian') filterInput.countrySlugs = ['iran'];
   if (f === 'dubbed') filterInput.dubbed = true;
 
   const movieQuery = `
@@ -208,13 +209,19 @@ async function fetchMovieLandCatalog({ filter = 'all', genreId = null, page = 1,
     }
   `;
 
+  const applyOrigin = (list) => {
+    if (origin === 'iranian') return list.filter((item) => item.isIranian);
+    if (origin === 'foreign') return list.filter((item) => !item.isIranian);
+    return list;
+  };
+
   if (f === 'movie') {
     const data = await gql(movieQuery, { filterInput, page: p, pageSize });
-    return (data.movies?.movies || []).map((o) => parseMovieLandItem(o, 'movie')).filter(Boolean);
+    return applyOrigin((data.movies?.movies || []).map((o) => parseMovieLandItem(o, 'movie')).filter(Boolean));
   }
   if (f === 'tv') {
     const data = await gql(seriesQuery, { filterInput, page: p, pageSize });
-    return (data.series?.series || []).map((o) => parseMovieLandItem(o, 'tv')).filter(Boolean);
+    return applyOrigin((data.series?.series || []).map((o) => parseMovieLandItem(o, 'tv')).filter(Boolean));
   }
 
   const [mData, sData] = await Promise.all([
@@ -223,7 +230,7 @@ async function fetchMovieLandCatalog({ filter = 'all', genreId = null, page = 1,
   ]);
   const movies = (mData.movies?.movies || []).map((o) => parseMovieLandItem(o, 'movie')).filter(Boolean);
   const series = (sData.series?.series || []).map((o) => parseMovieLandItem(o, 'tv')).filter(Boolean);
-  return mergeAndDedupeMedia(series, movies);
+  return applyOrigin(mergeAndDedupeMedia(series, movies));
 }
 
 async function searchMovieLand({ query, page = 1, pageSize = 18 } = {}) {

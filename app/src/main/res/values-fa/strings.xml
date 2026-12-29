@@ -320,6 +320,7 @@
     <string name="settings_prefer_iran_half_price_sub">مرتب‌سازی خودکار سرورهای دارای پرچم ایران در ابتدای لیست تلویزیون، ورزش و فیلم</string>
     <string name="iran_half_price_note">* سرورهایی که پرچم ایران دارند از داخل کشور نیم‌بها محسوب می‌شوند.</string>
     <string name="media_iranian">ایرانی</string>
+    <string name="media_foreign">خارجی</string>
     <string name="media_dubbed">دوبله فارسی</string>
     <string name="badge_dub">دوبله</string>
     <string name="badge_dual">دوزبانه</string>

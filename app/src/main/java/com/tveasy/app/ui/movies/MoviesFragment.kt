@@ -61,6 +61,7 @@ class MoviesFragment : Fragment() {
     private var displayedItems: MutableList<SweetFoxItem> = mutableListOf()
     private var currentQuery: String = ""
     private var activeMediaFilter: String = "all"
+    private var activeOriginFilter: String = "all"
     private var activeGenreId: Int? = null
     private var currentPage: Int = 1
     private var isLoadingPage: Boolean = false
@@ -152,6 +153,7 @@ class MoviesFragment : Fragment() {
         })
 
         renderFilterChips()
+        setupOriginToggle()
 
         bookmarkAdapter = BookmarkAdapter(
             onClick = { bm -> openPortal(bm.name, bm.url, wrapInIframe = false) },
@@ -620,6 +622,24 @@ class MoviesFragment : Fragment() {
         )
     }
 
+    private fun setupOriginToggle() {
+        fun updateButtons() {
+            _binding?.btnOriginAll?.isSelected = activeOriginFilter == "all"
+            _binding?.btnOriginIranian?.isSelected = activeOriginFilter == "iranian"
+            _binding?.btnOriginForeign?.isSelected = activeOriginFilter == "foreign"
+        }
+        fun select(origin: String) {
+            activeOriginFilter = origin
+            updateButtons()
+            if (currentQuery.isNotBlank()) executeLiveSearch(currentQuery, openWebOnEmpty = false, reset = true)
+            else loadCatalogPage(reset = true)
+        }
+        updateButtons()
+        binding.btnOriginAll.setOnClickListener { select("all") }
+        binding.btnOriginIranian.setOnClickListener { select("iranian") }
+        binding.btnOriginForeign.setOnClickListener { select("foreign") }
+    }
+
     private fun renderFilterChips() {
         val container = _binding?.moviesFilterChips ?: return
         container.removeAllViews()
@@ -654,9 +674,6 @@ class MoviesFragment : Fragment() {
         }
         addChip(getString(R.string.media_series), activeMediaFilter == "tv") {
             activeMediaFilter = "tv"; renderFilterChips(); loadCatalogPage(reset = true)
-        }
-        addChip(getString(R.string.media_iranian), activeMediaFilter == "iranian") {
-            activeMediaFilter = "iranian"; renderFilterChips(); loadCatalogPage(reset = true)
         }
         addChip(getString(R.string.media_dubbed), activeMediaFilter == "dubbed") {
             activeMediaFilter = "dubbed"; renderFilterChips(); loadCatalogPage(reset = true)
@@ -717,14 +734,18 @@ class MoviesFragment : Fragment() {
                 val typeOk = when (activeMediaFilter) {
                     "movie" -> item.mediaType.equals("movie", true)
                     "tv" -> item.mediaType.equals("tv", true)
-                    "iranian" -> item.isIranian
                     "dubbed" -> item.dubbed || item.bilingual
+                    else -> true
+                }
+                val originOk = when (activeOriginFilter) {
+                    "iranian" -> item.isIranian
+                    "foreign" -> !item.isIranian
                     else -> true
                 }
                 val genreOk = activeGenreId == null || item.genreIds.isEmpty() ||
                     item.genreIds.contains(activeGenreId) ||
                     item.genreIds.contains(SweetFoxApiClient.mapGenreForTv(activeGenreId!!))
-                typeOk && genreOk
+                typeOk && originOk && genreOk
             }
             if (reset) {
                 displayedItems = filtered.toMutableList()
@@ -774,14 +795,14 @@ class MoviesFragment : Fragment() {
         isLoadingPage = true
         viewLifecycleOwner.lifecycleScope.launch {
             _binding?.moviesProgress?.visibility = View.VISIBLE
-            val mlOnly = activeMediaFilter == "iranian" || activeMediaFilter == "dubbed"
+            val mlOnly = activeOriginFilter == "iranian" || activeMediaFilter == "dubbed"
             val (sfList, mlList) = coroutineScope {
                 val sfDef = async {
                     if (mlOnly) emptyList()
                     else app.sweetFoxClient.fetchCatalogPage(activeMediaFilter, activeGenreId, nextPage).getOrDefault(emptyList())
                 }
                 val mlDef = async {
-                    app.movieLandClient.fetchCatalog(activeMediaFilter, activeGenreId, nextPage).getOrDefault(emptyList())
+                    app.movieLandClient.fetchCatalog(activeMediaFilter, activeGenreId, nextPage, 18, activeOriginFilter).getOrDefault(emptyList())
                 }
                 sfDef.await() to mlDef.await()
             }
@@ -789,7 +810,12 @@ class MoviesFragment : Fragment() {
             if (_binding == null) return@launch
             binding.moviesProgress.visibility = View.INVISIBLE
 
-            val list = MovieLandApiClient.mergeAndDedupeMedia(sfList, mlList)
+            val rawList = MovieLandApiClient.mergeAndDedupeMedia(sfList, mlList)
+            val list = when (activeOriginFilter) {
+                "iranian" -> rawList.filter { it.isIranian }
+                "foreign" -> rawList.filter { !it.isIranian }
+                else -> rawList
+            }
             if (reset) {
                 displayedItems = list.toMutableList()
                 currentPage = 1

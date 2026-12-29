@@ -12,7 +12,7 @@
 - **لوگو و هویت بصری جدید (`TvEasy` V-Antenna):**
   - جایگزینی آیکون و بنرهای قبلی با لوگوی جدید تلویزیون آنتن‌دار V و دکمه پخش آبی با پس‌زمینه کاملاً شفاف در **اندروید تیوی، گوشی اندروید، ویندوز و وب‌سایت** (همراه با آیکون ۶سایزه `icon.ico`، بنر Leanback تلویزیون و پس‌زمینه موجی مات).
 - **یکپارچه‌سازی `movieland.af`، آرشیو ایرانی، دوبله فارسی و تغییر صدا/زیرنویس (اندروید و ویندوز):**
-  - افزودن فیلترهای **«ایرانی»** و **«دوبله فارسی»** در بخش فیلم و سریال و **ادغام بدون تکرار (`0 duplicate`)** بین `movieland.af` و `sweetfox.st`.
+  - جایگزینی تب مجزای «ایرانی» با **دکمه سه‌حالته «همه / ایرانی / خارجی»** (پیش‌فرض: **همه**) در سمت چپ نوار فیلتر و پایین «باز کردن در مرورگر» در بخش‌های فیلم/سریال و انیمیشن‌ها (کاربردی روی همه دسته‌بندی‌ها، ژانرها و جستجو) و **ادغام بدون تکرار (`0 duplicate`)** بین `movieland.af` و `sweetfox.st`.
   - نمایش **نام فارسی فیلم و سریال‌ها** در حالت زبان فارسی (`fa`) همراه با کارکرد همزمان **جستجوی انگلیسی و فارسی** (مثلاً جستجوی `inception` نمایش «تلقین» و جستجوی «زخم کاری» نمایش سریال).
   - هنگام انتخاب پخش یا دانلود، کاربر بین **«سرور ایران (MovieLand)»** (دارای پرچم ایران و نشان نیم‌بها `*`) و **«سرور خارج (SweetFox)»** انتخاب می‌کند.
   - پخش مستقیم استریم‌های HLS دوزبانه از `cdn1.movieland.af` همراه با **منوی تغییر صدا (دوبله فارسی / زبان اصلی)** و **زیرنویس** در ویندوز و اندروید (`ExoPlayer` و `LibVLC`).
@@ -44,7 +44,7 @@
 - **New `TvEasy` V-Antenna Brand Identity:**
   - Replaced legacy icons and banners with the new transparent V-antenna TV logo across **Android TV, Android Phone, Windows Desktop, and Web** (including 6-size `icon.ico`, Leanback TV banner, and matte wave background).
 - **MovieLand (`movieland.af`) Integration, Persian Dubs & Dual-Audio Switching (Android & Windows):**
-  - Added **Iranian** and **Persian Dub** filters in Movies & Series with **zero-duplicate cross-source merging** between `movieland.af` and `sweetfox.st`.
+  - Replaced the standalone **Iranian** tab with a composable **All / Iranian / Foreign** 3-way origin toggle (default: **All**) placed on the end side (below **Open in Browser** in RTL) across Movies, Series, Persian Dub, all Genres, Search, and Cartoon Animations, with **zero-duplicate cross-source merging** between `movieland.af` and `sweetfox.st`.
   - Localized **Persian titles** when the app language is `fa`, while keeping both **English search and Persian search** working together (e.g., `inception` finds «تلقین», `زخم کاری` finds Mortal Wound).
   - Watching or downloading now lets users pick **Iran Server (MovieLand)** (marked with the Iran flag and `*` half-price indicator) vs **Foreign Server (SweetFox)**.
   - Direct HLS playback from `cdn1.movieland.af` with live **Audio Track switching (Persian Dub / Original English)** and **Subtitle selector** on Windows and Android (`ExoPlayer` & `LibVLC`).

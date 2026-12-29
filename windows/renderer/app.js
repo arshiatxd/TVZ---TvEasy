@@ -112,7 +112,10 @@ const I18N = {
     sort_popular: 'محبوب‌ترین',
     sort_newest: 'جدیدترین',
     sort_rating: 'بالاترین امتیاز',
-    server_suffix: 'سرور'
+    server_suffix: 'سرور',
+    origin_all: 'همه',
+    origin_iranian: 'ایرانی',
+    origin_foreign: 'خارجی'
   },
   en: {
     nav_tv: 'Live TV',
@@ -225,7 +228,10 @@ const I18N = {
     sort_popular: 'Popular',
     sort_newest: 'Newest',
     sort_rating: 'Top Rated',
-    server_suffix: 'srv'
+    server_suffix: 'srv',
+    origin_all: 'All',
+    origin_iranian: 'Iranian',
+    origin_foreign: 'Foreign'
   }
 };
 
@@ -297,11 +303,13 @@ const state = {
   cartoonSubTab: 'live',
   cartoonLiveOnly: false,
   cartoonAnimFilter: 'all',
+  cartoonAnimOrigin: 'all',
   cartoonChannels: [],
   cartoonAnims: [],
   customChannels: [],
   movies: [],
   moviesMediaFilter: 'all',
+  moviesOriginFilter: 'all',
   moviesGenreId: null,
   moviesSort: 'popular',
   cartoonAnimSort: 'popular',
@@ -1155,10 +1163,13 @@ function renderSports() {
 
 /* ===== Cartoons Tab (Moved PPV 24/7 Cartoons + Kids TV + Animations) ===== */
 function renderCartoonFilterChips() {
+  const row = $('cartoonFilterRow');
   const box = $('cartoonFilterChips');
+  const originToggle = $('cartoonOriginToggle');
   if (!box) return;
   const sortEl = $('cartoonAnimSortSelect');
   if (sortEl) sortEl.classList.toggle('hidden', state.cartoonSubTab !== 'animations');
+  if (originToggle) originToggle.classList.toggle('hidden', state.cartoonSubTab !== 'animations');
   box.innerHTML = '';
   if (state.cartoonSubTab === 'live') {
     const list = state.ppvEvents.filter((e) => e.bucket === 'CARTOONS');
@@ -1169,8 +1180,9 @@ function renderCartoonFilterChips() {
     b.onclick = () => { state.cartoonLiveOnly = !state.cartoonLiveOnly; renderCartoonFilterChips(); renderCartoons(); };
     box.appendChild(b);
     box.classList.remove('hidden');
+    if (row) row.classList.remove('hidden');
   } else if (state.cartoonSubTab === 'animations') {
-    for (const [key, lbl] of [['all', t('media_all')], ['dubbed', t('media_dubbed')], ['iranian', t('media_iranian')]]) {
+    for (const [key, lbl] of [['all', t('media_all')], ['dubbed', t('media_dubbed')]]) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = `chip${state.cartoonAnimFilter === key ? ' active' : ''}`;
@@ -1179,8 +1191,10 @@ function renderCartoonFilterChips() {
       box.appendChild(b);
     }
     box.classList.remove('hidden');
+    if (row) row.classList.remove('hidden');
   } else {
     box.classList.add('hidden');
+    if (row) row.classList.add('hidden');
   }
 }
 
@@ -1201,7 +1215,7 @@ async function loadCartoonAnims() {
   try {
     state.cartoonAnims = q
       ? await window.tveasy.searchMoviesCombined({ query: q, page: 1 })
-      : await window.tveasy.fetchMoviesCatalog({ mediaFilter: 'all', genreId: 16, page: 1 });
+      : await window.tveasy.fetchMoviesCatalog({ mediaFilter: 'all', genreId: 16, originFilter: state.cartoonAnimOrigin, page: 1 });
   } catch (_) {
     state.cartoonAnims = [];
   }
@@ -1220,7 +1234,8 @@ function renderCartoons() {
     animGrid.innerHTML = '';
     const filtered = sortMediaList(state.cartoonAnims.filter((item) => {
       if (state.cartoonAnimFilter === 'dubbed' && !item.dubbed && !item.bilingual) return false;
-      if (state.cartoonAnimFilter === 'iranian' && !item.isIranian) return false;
+      if (state.cartoonAnimOrigin === 'iranian' && !item.isIranian) return false;
+      if (state.cartoonAnimOrigin === 'foreign' && item.isIranian) return false;
       return true;
     }), state.cartoonAnimSort);
     if (!filtered.length) {
@@ -1540,15 +1555,19 @@ async function loadMoviesPage(reset = true) {
       state.moviesSearchMode = true;
       const raw = await window.tveasy.searchMoviesCombined({ query, page: nextPage });
       batch = raw.filter((item) => {
-        const typeOk = ['all', 'iranian', 'dubbed'].includes(state.moviesMediaFilter) || item.mediaType === state.moviesMediaFilter;
+        const typeOk = state.moviesMediaFilter === 'all' ||
+          (state.moviesMediaFilter === 'dubbed' ? Boolean(item.dubbed || item.bilingual) : item.mediaType === state.moviesMediaFilter);
+        const originOk = state.moviesOriginFilter === 'all' ||
+          (state.moviesOriginFilter === 'iranian' ? Boolean(item.isIranian) : !item.isIranian);
         const genreOk = !state.moviesGenreId || !item.genreIds?.length || item.genreIds.includes(state.moviesGenreId);
-        return typeOk && genreOk;
+        return typeOk && originOk && genreOk;
       });
     } else {
       state.moviesSearchMode = false;
       batch = await window.tveasy.fetchMoviesCatalog({
         mediaFilter: state.moviesMediaFilter,
         genreId: state.moviesGenreId,
+        originFilter: state.moviesOriginFilter,
         page: nextPage
       });
     }
@@ -2313,12 +2332,26 @@ function bindEvents() {
   $('btnCustomAddM3u').onclick = openAddCustomM3uModal;
   $('customSearchInput').oninput = () => loadCustomChannels();
 
-  // Movies Type Filter + Infinite Scroll
+  // Movies Type Filter + Origin Toggle + Infinite Scroll
   document.querySelectorAll('.seg-btn[data-media-type]').forEach((b) => {
     b.onclick = () => {
       state.moviesMediaFilter = b.dataset.mediaType;
       document.querySelectorAll('.seg-btn[data-media-type]').forEach((x) => x.classList.toggle('active', x === b));
       loadMoviesPage(true);
+    };
+  });
+  document.querySelectorAll('.seg-btn[data-origin]').forEach((b) => {
+    b.onclick = () => {
+      state.moviesOriginFilter = b.dataset.origin || 'all';
+      document.querySelectorAll('.seg-btn[data-origin]').forEach((x) => x.classList.toggle('active', x === b));
+      loadMoviesPage(true);
+    };
+  });
+  document.querySelectorAll('.seg-btn[data-cartoon-origin]').forEach((b) => {
+    b.onclick = () => {
+      state.cartoonAnimOrigin = b.dataset.cartoonOrigin || 'all';
+      document.querySelectorAll('.seg-btn[data-cartoon-origin]').forEach((x) => x.classList.toggle('active', x === b));
+      loadCartoonAnims();
     };
   });
   $('btnSearchMovies').onclick = () => loadMoviesPage(true);

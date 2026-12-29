@@ -244,7 +244,14 @@
             </select>
             <button class="btn" id="btnRefreshCartoons" type="button" data-i18n="refresh">بروزرسانی</button>
           </div>
-          <div class="chip-row panel-strip hidden" id="cartoonFilterChips"></div>
+          <div class="filter-strip-row hidden" id="cartoonFilterRow">
+            <div class="chip-row panel-strip" id="cartoonFilterChips"></div>
+            <div class="segmented origin-toggle hidden" id="cartoonOriginToggle">
+              <button class="seg-btn active" data-cartoon-origin="all" type="button" data-i18n="origin_all">همه</button>
+              <button class="seg-btn" data-cartoon-origin="iranian" type="button" data-i18n="origin_iranian">ایرانی</button>
+              <button class="seg-btn" data-cartoon-origin="foreign" type="button" data-i18n="origin_foreign">خارجی</button>
+            </div>
+          </div>
           <div class="cards-grid" id="cartoonsGrid"></div>
           <div class="poster-grid hidden" id="cartoonAnimsGrid"></div>
         </section>
@@ -268,7 +275,6 @@
               <button class="seg-btn active" data-media-type="all" type="button" data-i18n="media_all">همه</button>
               <button class="seg-btn" data-media-type="movie" type="button" data-i18n="media_movies">فیلم</button>
               <button class="seg-btn" data-media-type="tv" type="button" data-i18n="media_series">سریال</button>
-              <button class="seg-btn" data-media-type="iranian" type="button" data-i18n="media_iranian">ایرانی</button>
               <button class="seg-btn" data-media-type="dubbed" type="button" data-i18n="media_dubbed">دوبله فارسی</button>
             </div>
             <input type="text" class="field grow" id="movieSearchInput" data-i18n-placeholder="search_movies" placeholder="جستجوی فیلم یا سریال…" />
@@ -281,7 +287,14 @@
             <button class="btn" id="btnAddMovieSite" type="button" data-i18n="add_site">+ افزودن سایت</button>
             <button class="btn primary" id="btnOpenSweetfox" type="button" data-i18n="open_in_browser">باز کردن در مرورگر</button>
           </div>
-          <div class="chip-row panel-strip" id="movieGenreChips"></div>
+          <div class="filter-strip-row">
+            <div class="chip-row panel-strip" id="movieGenreChips"></div>
+            <div class="segmented origin-toggle" id="movieOriginToggle">
+              <button class="seg-btn active" data-origin="all" type="button" data-i18n="origin_all">همه</button>
+              <button class="seg-btn" data-origin="iranian" type="button" data-i18n="origin_iranian">ایرانی</button>
+              <button class="seg-btn" data-origin="foreign" type="button" data-i18n="origin_foreign">خارجی</button>
+            </div>
+          </div>
           <div class="bookmarks-strip hidden" id="movieBookmarksStrip"></div>
           <div class="poster-grid" id="moviesGrid"></div>
           <div class="load-more-bar hidden" id="moviesLoadingMore">Loading more…</div>

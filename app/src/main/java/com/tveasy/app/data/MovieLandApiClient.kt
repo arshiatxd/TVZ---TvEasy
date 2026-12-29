@@ -72,21 +72,29 @@ class MovieLandApiClient(
         filter: String = "all",
         genreId: Int? = null,
         page: Int = 1,
-        pageSize: Int = 18
+        pageSize: Int = 18,
+        originFilter: String = "all"
     ): Result<List<SweetFoxItem>> = withContext(Dispatchers.IO) {
         try {
             val p = page.coerceAtLeast(1)
             val f = filter.lowercase(Locale.ROOT)
+            val origin = originFilter.lowercase(Locale.ROOT)
             val filterInput = JSONObject()
             val mlGenre = genreId?.let { mapTmdbGenreToMlSlug(it) }
             if (mlGenre != null) {
                 filterInput.put("genreSlugs", org.json.JSONArray().put(mlGenre))
             }
-            if (f == "iranian") {
+            if (origin == "iranian" || f == "iranian") {
                 filterInput.put("countrySlugs", org.json.JSONArray().put("iran"))
             }
             if (f == "dubbed") {
                 filterInput.put("dubbed", true)
+            }
+
+            fun applyOrigin(list: List<SweetFoxItem>): List<SweetFoxItem> = when (origin) {
+                "iranian" -> list.filter { it.isIranian }
+                "foreign" -> list.filter { !it.isIranian }
+                else -> list
             }
 
             val movieQuery = """
@@ -108,13 +116,13 @@ class MovieLandApiClient(
                 "movie" -> {
                     val vars = JSONObject().put("filterInput", filterInput).put("page", p).put("pageSize", pageSize)
                     val arr = executeGraphQl(movieQuery, vars).optJSONObject("movies")?.optJSONArray("movies")
-                    val list = parseItemArray(arr, "movie")
+                    val list = applyOrigin(parseItemArray(arr, "movie"))
                     Result.success(list)
                 }
                 "tv" -> {
                     val vars = JSONObject().put("filterInput", filterInput).put("page", p).put("pageSize", pageSize)
                     val arr = executeGraphQl(seriesQuery, vars).optJSONObject("series")?.optJSONArray("series")
-                    val list = parseItemArray(arr, "tv")
+                    val list = applyOrigin(parseItemArray(arr, "tv"))
                     Result.success(list)
                 }
                 else -> coroutineScope {
@@ -131,7 +139,7 @@ class MovieLandApiClient(
                             parseItemArray(executeGraphQl(seriesQuery, vars).optJSONObject("series")?.optJSONArray("series"), "tv")
                         }.getOrDefault(emptyList())
                     }
-                    Result.success(mergeAndDedupeMedia(seriesDef.await(), moviesDef.await()))
+                    Result.success(applyOrigin(mergeAndDedupeMedia(seriesDef.await(), moviesDef.await())))
                 }
             }
         } catch (t: Throwable) {

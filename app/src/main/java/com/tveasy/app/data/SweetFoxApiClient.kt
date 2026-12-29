@@ -325,7 +325,8 @@ class SweetFoxApiClient(
                         flag = "",
                         tmdbId = tmdbId,
                         mediaType = mediaType,
-                        genreIds = genreIds
+                        genreIds = genreIds,
+                        isIranian = obj.optString("original_language", "").equals("fa", ignoreCase = true)
                     )
                 )
             }
