@@ -38,6 +38,28 @@ object KitsuAnimeClient {
         return list
     }
 
+    private val extraCache = mutableMapOf<String, Pair<Long, List<SweetFoxItem>>>()
+
+    suspend fun fetchPopular(network: NetworkModule, limit: Int = 14, force: Boolean = false): List<SweetFoxItem> =
+        fetchCached(network, "popular", "https://kitsu.io/api/edge/anime?sort=popularityRank&page[limit]=$limit", force)
+
+    suspend fun fetchTopRated(network: NetworkModule, limit: Int = 14, force: Boolean = false): List<SweetFoxItem> =
+        fetchCached(network, "topRated", "https://kitsu.io/api/edge/anime?sort=-averageRating&page[limit]=$limit", force)
+
+    suspend fun fetchByCategory(network: NetworkModule, category: String, limit: Int = 14, force: Boolean = false): List<SweetFoxItem> {
+        val cat = URLEncoder.encode(category.trim().lowercase(), "UTF-8")
+        return fetchCached(network, "cat:$cat", "https://kitsu.io/api/edge/anime?filter[categories]=$cat&sort=popularityRank&page[limit]=$limit", force)
+    }
+
+    private suspend fun fetchCached(network: NetworkModule, key: String, url: String, force: Boolean): List<SweetFoxItem> {
+        val now = System.currentTimeMillis()
+        val hit = synchronized(extraCache) { extraCache[key] }
+        if (!force && hit != null && hit.second.isNotEmpty() && now - hit.first < CACHE_TTL_MS) return hit.second
+        val list = fetchList(network, url)
+        if (list.isNotEmpty()) synchronized(extraCache) { extraCache[key] = System.currentTimeMillis() to list }
+        return list
+    }
+
     suspend fun search(network: NetworkModule, query: String, limit: Int = 18): List<SweetFoxItem> {
         val q = URLEncoder.encode(query.trim(), "UTF-8")
         return fetchList(network, "https://kitsu.io/api/edge/anime?filter[text]=$q&page[limit]=$limit")

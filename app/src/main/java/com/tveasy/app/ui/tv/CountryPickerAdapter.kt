@@ -1,9 +1,10 @@
 package com.tveasy.app.ui.tv
 
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
-import com.tveasy.app.databinding.ItemCountryToggleBinding
+import com.tveasy.app.databinding.ItemCountryGridCardBinding
 import com.tveasy.app.model.CountrySource
 
 class CountryPickerAdapter(
@@ -13,7 +14,7 @@ class CountryPickerAdapter(
 ) : RecyclerView.Adapter<CountryPickerAdapter.ViewHolder>() {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-        val binding = ItemCountryToggleBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+        val binding = ItemCountryGridCardBinding.inflate(LayoutInflater.from(parent.context), parent, false)
         return ViewHolder(binding)
     }
 
@@ -23,18 +24,20 @@ class CountryPickerAdapter(
         holder.bind(countries[position])
     }
 
-    inner class ViewHolder(private val binding: ItemCountryToggleBinding) :
+    inner class ViewHolder(private val binding: ItemCountryGridCardBinding) :
         RecyclerView.ViewHolder(binding.root) {
 
         fun bind(country: CountrySource) {
             binding.countryFlag.setImageResource(country.flagRes)
             binding.countryName.setText(country.nameRes)
             val checked = enabledSet.contains(country.code)
-            binding.countryCheckbox.isChecked = checked
+            binding.root.isSelected = checked
+            binding.countryCheckBadge.visibility = if (checked) View.VISIBLE else View.GONE
             binding.root.setOnClickListener {
                 val nowChecked = !enabledSet.contains(country.code)
                 if (nowChecked) enabledSet.add(country.code) else enabledSet.remove(country.code)
-                binding.countryCheckbox.isChecked = nowChecked
+                binding.root.isSelected = nowChecked
+                binding.countryCheckBadge.visibility = if (nowChecked) View.VISIBLE else View.GONE
                 onToggle(country, nowChecked)
             }
         }

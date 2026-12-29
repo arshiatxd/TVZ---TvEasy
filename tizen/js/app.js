@@ -30,6 +30,11 @@
       next_srv: 'سرور بعدی',
       next: 'بعدی',
       close: 'خروج',
+      apply: 'اعمال',
+      add_country: '+ افزودن کشور',
+      set_general: 'عمومی',
+      set_playback: 'پخش',
+      set_about: 'درباره',
       loading: 'در حال بارگذاری...',
       no_stream: 'استریم قابل پخش پیدا نشد'
     },
@@ -59,13 +64,17 @@
       next_srv: 'Next Server',
       next: 'Next',
       close: 'Close',
+      apply: 'Apply',
+      add_country: '+ Add Country',
+      set_general: 'General',
+      set_playback: 'Playback',
+      set_about: 'About',
       loading: 'Loading...',
       no_stream: 'No playable stream found'
     }
   };
 
-  var COUNTRIES = [
-    { code: 'FAV', fa: 'علاقه‌مندی‌ها', en: 'Favorites' },
+  var ALL_COUNTRIES = [
     { code: 'IR_SAT', fa: 'ماهواره ایران', en: 'Iran Satellite' },
     { code: 'IR', fa: 'ایران (ملی)', en: 'Iran (National)' },
     { code: 'TR', fa: 'ترکیه', en: 'Turkey' },
@@ -75,11 +84,45 @@
     { code: 'UK', fa: 'بریتانیا', en: 'United Kingdom' },
     { code: 'DE', fa: 'آلمان', en: 'Germany' },
     { code: 'FR', fa: 'فرانسه', en: 'France' },
-    { code: 'IT', fa: 'ایتالیا', en: 'Italy' },
+    { code: 'AE', fa: 'امارات', en: 'UAE' },
     { code: 'ES', fa: 'اسپانیا', en: 'Spain' },
+    { code: 'IT', fa: 'ایتالیا', en: 'Italy' },
+    { code: 'RU', fa: 'روسیه', en: 'Russia' },
+    { code: 'NL', fa: 'هلند', en: 'Netherlands' },
     { code: 'CA', fa: 'کانادا', en: 'Canada' },
-    { code: 'CUSTOM', fa: 'شخصی', en: 'Custom' }
+    { code: 'AU', fa: 'استرالیا', en: 'Australia' },
+    { code: 'BR', fa: 'برزیل', en: 'Brazil' },
+    { code: 'AR', fa: 'آرژانتین', en: 'Argentina' },
+    { code: 'IN', fa: 'هند', en: 'India' },
+    { code: 'JP', fa: 'ژاپن', en: 'Japan' },
+    { code: 'KR', fa: 'کره جنوبی', en: 'South Korea' },
+    { code: 'SA', fa: 'عربستان', en: 'Saudi Arabia' },
+    { code: 'IQ', fa: 'عراق', en: 'Iraq' },
+    { code: 'AF', fa: 'افغانستان', en: 'Afghanistan' },
+    { code: 'AZ', fa: 'آذربایجان', en: 'Azerbaijan' },
+    { code: 'SE', fa: 'سوئد', en: 'Sweden' },
+    { code: 'CH', fa: 'سوئیس', en: 'Switzerland' },
+    { code: 'PL', fa: 'لهستان', en: 'Poland' },
+    { code: 'GR', fa: 'یونان', en: 'Greece' },
+    { code: 'PT', fa: 'پرتغال', en: 'Portugal' },
+    { code: 'EG', fa: 'مصر', en: 'Egypt' },
+    { code: 'PK', fa: 'پاکستان', en: 'Pakistan' },
+    { code: 'MX', fa: 'مکزیک', en: 'Mexico' },
+    { code: 'CN', fa: 'چین', en: 'China' },
+    { code: 'NO', fa: 'نروژ', en: 'Norway' },
+    { code: 'FI', fa: 'فنلاند', en: 'Finland' },
+    { code: 'AT', fa: 'اتریش', en: 'Austria' },
+    { code: 'BE', fa: 'بلژیک', en: 'Belgium' },
+    { code: 'DK', fa: 'دانمارک', en: 'Denmark' },
+    { code: 'IE', fa: 'ایرلند', en: 'Ireland' },
+    { code: 'NZ', fa: 'نیوزیلند', en: 'New Zealand' },
+    { code: 'ZA', fa: 'آفریقای جنوبی', en: 'South Africa' },
+    { code: 'UA', fa: 'اوکراین', en: 'Ukraine' },
+    { code: 'RO', fa: 'رومانی', en: 'Romania' }
   ];
+  var DEFAULT_ENABLED = ['IR_SAT', 'IR', 'TR', 'SPORTS', 'KIDS', 'US', 'UK', 'DE', 'FR', 'AE', 'ES', 'IT', 'CA', 'SA', 'IQ', 'AF'];
+  var COUNTRIES = ALL_COUNTRIES;
+  var workingCountrySet = {};
 
   var IRAN_HALF_PRICE_HOSTS = ['telewebion.ir', 'telewebion.com', 'irib.ir', 'aparat.com', 'aparatsport.com', 'anten.ir', 'namava.ir', 'filimo.com', 'movieland.af', '.ir'];
 
@@ -96,7 +139,7 @@
   var hudTimer = null;
 
   function loadState() {
-    var def = { lang: 'fa', theme: 'dark', fontScale: 1.0, preferIranHp: false, favorites: [], customItems: [] };
+    var def = { lang: 'fa', theme: 'dark', fontScale: 1.0, preferIranHp: false, favorites: [], customItems: [], enabledCountries: DEFAULT_ENABLED.slice() };
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
@@ -184,7 +227,17 @@
   function renderCountries() {
     var host = document.getElementById('countryList');
     host.innerHTML = '';
-    for (var i = 0; i < COUNTRIES.length; i++) {
+    var favBtn = document.createElement('button');
+    favBtn.className = 'list-item focusable' + (activeCountry === 'FAV' ? ' selected' : '');
+    favBtn.textContent = state.lang === 'fa' ? 'علاقه‌مندی‌ها' : 'Favorites';
+    favBtn.onclick = function () { activeCountry = 'FAV'; renderCountries(); renderChannels(); };
+    host.appendChild(favBtn);
+
+    var enMap = {};
+    var enArr = state.enabledCountries && state.enabledCountries.length ? state.enabledCountries : DEFAULT_ENABLED;
+    for (var e = 0; e < enArr.length; e++) enMap[enArr[e]] = true;
+    for (var i = 0; i < ALL_COUNTRIES.length; i++) {
+      if (!enMap[ALL_COUNTRIES[i].code]) continue;
       (function (c) {
         var btn = document.createElement('button');
         btn.className = 'list-item focusable' + (c.code === activeCountry ? ' selected' : '');
@@ -195,7 +248,39 @@
           renderChannels();
         };
         host.appendChild(btn);
-      })(COUNTRIES[i]);
+      })(ALL_COUNTRIES[i]);
+    }
+    var addBtn = document.createElement('button');
+    addBtn.className = 'list-item add-country focusable';
+    addBtn.textContent = t('add_country');
+    addBtn.onclick = openCountryModal;
+    host.appendChild(addBtn);
+  }
+
+  function openCountryModal() {
+    workingCountrySet = {};
+    var enArr = state.enabledCountries && state.enabledCountries.length ? state.enabledCountries : DEFAULT_ENABLED;
+    for (var e = 0; e < enArr.length; e++) workingCountrySet[enArr[e]] = true;
+    renderCountryModalGrid();
+    document.getElementById('countryModal').className = 'tz-modal';
+  }
+
+  function renderCountryModalGrid() {
+    var grid = document.getElementById('countryModalGrid');
+    grid.innerHTML = '';
+    for (var i = 0; i < ALL_COUNTRIES.length; i++) {
+      (function (c) {
+        var sel = Boolean(workingCountrySet[c.code]);
+        var tile = document.createElement('button');
+        tile.className = 'tz-country-tile focusable' + (sel ? ' selected' : '');
+        tile.textContent = (state.lang === 'fa' ? c.fa : c.en) + (sel ? '  ✓' : '  +');
+        tile.onclick = function () {
+          if (workingCountrySet[c.code]) delete workingCountrySet[c.code];
+          else workingCountrySet[c.code] = true;
+          renderCountryModalGrid();
+        };
+        grid.appendChild(tile);
+      })(ALL_COUNTRIES[i]);
     }
   }
 
@@ -402,7 +487,10 @@
                 var st = (ev.status && ev.status.type) ? ev.status.type : {};
                 var comp = (ev.competitions && ev.competitions[0]) ? ev.competitions[0] : {};
                 var bcs = (comp.broadcasts && comp.broadcasts[0] && comp.broadcasts[0].names) ? comp.broadcasts[0].names.join(', ') : 'IRIB TV3 / Varzesh / beIN SPORTS';
-                items.push({ league: lg.name, name: ev.shortName || ev.name, state: st.state || 'pre', detail: st.shortDetail || '', bcs: bcs });
+                var comps = comp.competitors || [];
+                var logo0 = (comps[0] && comps[0].team && comps[0].team.logo) ? comps[0].team.logo : '';
+                var logo1 = (comps[1] && comps[1].team && comps[1].team.logo) ? comps[1].team.logo : '';
+                items.push({ league: lg.name, name: ev.shortName || ev.name, state: st.state || 'pre', detail: st.shortDetail || '', bcs: bcs, logo0: logo0, logo1: logo1 });
               }
             } catch (pe) {}
           }
@@ -411,7 +499,16 @@
             for (var k = 0; k < items.length; k++) {
               var card = document.createElement('div');
               card.className = 'sched-card';
+              var crests = '';
+              if (items[k].logo0 || items[k].logo1) {
+                crests = '<div class="sched-crests">' +
+                  (items[k].logo0 ? '<img class="sched-crest" src="' + items[k].logo0 + '" alt=""/>' : '') +
+                  '<span>VS</span>' +
+                  (items[k].logo1 ? '<img class="sched-crest" src="' + items[k].logo1 + '" alt=""/>' : '') +
+                  '</div>';
+              }
               card.innerHTML = '<div class="sched-top"><span>' + items[k].league + '</span><span class="' + (items[k].state === 'in' ? 'sched-live' : '') + '">' + items[k].detail + '</span></div>' +
+                crests +
                 '<div class="sched-title">' + items[k].name + '</div>' +
                 '<div class="sched-bcs">TV: ' + items[k].bcs + '</div>';
               grid.appendChild(card);
@@ -523,6 +620,27 @@
     document.getElementById('btnFontMinus').onclick = function () { state.fontScale = Math.max(0.6, Math.round(((state.fontScale || 1) - 0.05) * 100) / 100); saveState(); applySettings(); };
     document.getElementById('btnFontPlus').onclick = function () { state.fontScale = Math.min(2.0, Math.round(((state.fontScale || 1) + 0.05) * 100) / 100); saveState(); applySettings(); };
     document.getElementById('btnToggleIranHp').onclick = function () { state.preferIranHp = !state.preferIranHp; saveState(); applySettings(); };
+    document.getElementById('btnCountryCancel').onclick = function () { document.getElementById('countryModal').className = 'tz-modal hidden'; };
+    document.getElementById('btnCountryApply').onclick = function () {
+      var next = [];
+      for (var code in workingCountrySet) { if (workingCountrySet.hasOwnProperty(code)) next.push(code); }
+      state.enabledCountries = next;
+      saveState();
+      document.getElementById('countryModal').className = 'tz-modal hidden';
+      renderCountries();
+      renderChannels();
+    };
+    var stNavs = document.querySelectorAll('.st-nav[data-sec]');
+    for (var s = 0; s < stNavs.length; s++) {
+      (function (nb) {
+        nb.onclick = function () {
+          var targetId = nb.getAttribute('data-sec');
+          for (var j = 0; j < stNavs.length; j++) stNavs[j].className = stNavs[j] === nb ? 'st-nav focusable active' : 'st-nav focusable';
+          var secs = document.querySelectorAll('.tz-st-section');
+          for (var k = 0; k < secs.length; k++) secs[k].className = secs[k].id === targetId ? 'tz-st-section' : 'tz-st-section hidden';
+        };
+      })(stNavs[s]);
+    }
     document.getElementById('btnHudClose').onclick = closePlayer;
     document.getElementById('btnHudNextSrv').onclick = function () { failoverNextServer(activeChannel, activeChannelIdx, activeServerIdx); };
     document.getElementById('btnHudNext').onclick = function () { if (visibleChannels.length) openPlayer(visibleChannels[(activeChannelIdx + 1) % visibleChannels.length], (activeChannelIdx + 1) % visibleChannels.length, 0); };

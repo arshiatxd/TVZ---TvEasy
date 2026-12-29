@@ -215,21 +215,15 @@ const STORE_COUNTRIES = [
   { code: 'RU', nameEn: 'Russia', nameFa: 'روسیه', flag: 'RU', pinned: true },
   { code: 'NL', nameEn: 'Netherlands', nameFa: 'هلند', flag: 'NL', pinned: true },
   { code: 'CA', nameEn: 'Canada', nameFa: 'کانادا', flag: 'CA', pinned: true },
+  { code: 'SA', nameEn: 'Saudi Arabia', nameFa: 'عربستان', flag: 'SA', pinned: true },
+  { code: 'IQ', nameEn: 'Iraq', nameFa: 'عراق', flag: 'IQ', pinned: true },
+  { code: 'AF', nameEn: 'Afghanistan', nameFa: 'افغانستان', flag: 'AF', pinned: true },
   { code: 'AU', nameEn: 'Australia', nameFa: 'استرالیا', flag: 'AU', pinned: false },
   { code: 'BR', nameEn: 'Brazil', nameFa: 'برزیل', flag: 'BR', pinned: false },
   { code: 'AR', nameEn: 'Argentina', nameFa: 'آرژانتین', flag: 'AR', pinned: false },
   { code: 'IN', nameEn: 'India', nameFa: 'هند', flag: 'IN', pinned: false },
   { code: 'JP', nameEn: 'Japan', nameFa: 'ژاپن', flag: 'JP', pinned: false },
-  { code: 'KR', nameEn: 'South Korea', nameFa: 'کره جنوبی', flag: 'KR', pinned: false },
-  { code: 'SA', nameEn: 'Saudi Arabia', nameFa: 'عربستان', flag: 'SA', pinned: true },
-  { code: 'IQ', nameEn: 'Iraq', nameFa: 'عراق', flag: 'IQ', pinned: true },
-  { code: 'AF', nameEn: 'Afghanistan', nameFa: 'افغانستان', flag: 'AF', pinned: true },
-  { code: 'AZ', nameEn: 'Azerbaijan', nameFa: 'آذربایجان', flag: 'AZ', pinned: true },
-  { code: 'SE', nameEn: 'Sweden', nameFa: 'سوئد', flag: 'SE', pinned: false },
-  { code: 'CH', nameEn: 'Switzerland', nameFa: 'سوئیس', flag: 'CH', pinned: false },
-  { code: 'PL', nameEn: 'Poland', nameFa: 'لهستان', flag: 'PL', pinned: false },
-  { code: 'GR', nameEn: 'Greece', nameFa: 'یونان', flag: 'GR', pinned: false },
-  { code: 'PT', nameEn: 'Portugal', nameFa: 'پرتغال', flag: 'PT', pinned: false }
+  { code: 'KR', nameEn: 'South Korea', nameFa: 'کره جنوبی', flag: 'KR', pinned: false }
 ];
 
 const STORE_PINNED_CODES = STORE_COUNTRIES.filter((c) => c.pinned).map((c) => c.code);

@@ -88,6 +88,20 @@
     <string name="country_pl">لهستان</string>
     <string name="country_gr">یونان</string>
     <string name="country_pt">پرتغال</string>
+    <string name="country_eg">مصر</string>
+    <string name="country_pk">پاکستان</string>
+    <string name="country_mx">مکزیک</string>
+    <string name="country_cn">چین</string>
+    <string name="country_no">نروژ</string>
+    <string name="country_fi">فنلاند</string>
+    <string name="country_at">اتریش</string>
+    <string name="country_be">بلژیک</string>
+    <string name="country_dk">دانمارک</string>
+    <string name="country_ie">ایرلند</string>
+    <string name="country_nz">نیوزیلند</string>
+    <string name="country_za">آفریقای جنوبی</string>
+    <string name="country_ua">اوکراین</string>
+    <string name="country_ro">رومانی</string>
 
     <!-- Sports & PPV -->
     <string name="ppv_title">پخش زنده ورزش</string>
@@ -391,4 +405,18 @@
     <string name="sports_no_live_title">هم‌اکنون مسابقه زنده‌ای در حال پخش نیست</string>
     <string name="sports_show_all_matches">نمایش همه مسابقات</string>
     <string name="watch_match">تماشای مسابقه</string>
+    <string name="add_country">افزودن کشور</string>
+    <string name="apply">اعمال</string>
+    <string name="sort_popular">محبوب‌ترین</string>
+    <string name="sort_newest">جدیدترین</string>
+    <string name="sort_rating">بالاترین امتیاز</string>
+    <string name="show_all">مشاهده همه</string>
+    <string name="anime_action">اکشن</string>
+    <string name="anime_adventure">ماجراجویی</string>
+    <string name="anime_comedy">کمدی</string>
+    <string name="anime_fantasy">فانتزی</string>
+    <string name="anime_popular">محبوب‌ترین انیمه‌ها</string>
+    <string name="anime_top_rated">برترین امتیازها</string>
+    <string name="settings_general">عمومی</string>
+    <string name="settings_about">درباره و آپدیت</string>
 </resources>

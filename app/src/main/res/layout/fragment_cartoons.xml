@@ -136,15 +136,21 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Extra filter chips for Animations tab (All / Iranian / Persian Dub) -->
-    <LinearLayout
-        android:id="@+id/cartoonsAnimChips"
+    <!-- Category, Sort & Origin filter row (visible on BOTH Anime and Animations) -->
+    <HorizontalScrollView
+        android:id="@+id/cartoonsAnimChipsScroll"
         android:layout_width="match_parent"
-        android:layout_height="34dp"
+        android:layout_height="36dp"
         android:layout_marginTop="8dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:visibility="gone" />
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/cartoonsAnimChips"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
 
     <ProgressBar
         android:id="@+id/cartoonsProgress"

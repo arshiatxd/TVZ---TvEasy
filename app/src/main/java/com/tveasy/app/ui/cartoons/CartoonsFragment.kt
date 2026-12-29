@@ -36,6 +36,7 @@ import com.tveasy.app.data.SweetFoxSeason
 import com.tveasy.app.databinding.FragmentCartoonsBinding
 import com.tveasy.app.databinding.ItemPpvEventBinding
 import com.tveasy.app.databinding.ItemShelfPosterBinding
+import com.tveasy.app.databinding.ItemShelfShowAllBinding
 import com.tveasy.app.databinding.ItemSweetfoxBinding
 import com.tveasy.app.model.Channel
 import com.tveasy.app.ui.player.AudioRouteFixer
@@ -62,10 +63,18 @@ class CartoonsFragment : Fragment() {
     private var activeSubTab = SUB_ANIME
     private var animSubFilter = "all"
     private var animOriginFilter = "all"
+    private var activeAnimeCategory = "ALL"
+    private var activeSort = "popular"
     private var allLiveCartoons: List<PpvEvent> = emptyList()
     private var currentChannels: List<Channel> = emptyList()
     private var animItems: List<SweetFoxItem> = emptyList()
     private var animeItems: List<SweetFoxItem> = emptyList()
+    private var animePopular: List<SweetFoxItem> = emptyList()
+    private var animeTopRated: List<SweetFoxItem> = emptyList()
+    private var animeAction: List<SweetFoxItem> = emptyList()
+    private var animeAdventure: List<SweetFoxItem> = emptyList()
+    private var animeComedy: List<SweetFoxItem> = emptyList()
+    private var animeFantasy: List<SweetFoxItem> = emptyList()
     private var currentQuery: String = ""
     private var searchJob: Job? = null
 
@@ -194,8 +203,9 @@ class CartoonsFragment : Fragment() {
         binding.tabCartoonsAnimations.isSelected = tab == SUB_ANIMATIONS
         binding.cartoonsLiveList.visibility = if (tab == SUB_LIVE) View.VISIBLE else View.GONE
         binding.cartoonsChannelList.visibility = if (tab == SUB_CHANNELS) View.VISIBLE else View.GONE
-        binding.cartoonsAnimChips.visibility = if (tab == SUB_ANIMATIONS) View.VISIBLE else View.GONE
+        binding.cartoonsAnimChipsScroll.visibility = if (tab == SUB_ANIMATIONS || tab == SUB_ANIME) View.VISIBLE else View.GONE
         val usePhoneShowcase = !DeviceUtils.isTv(requireContext()) && currentQuery.isBlank() &&
+            activeAnimeCategory == "ALL" && animSubFilter == "all" && animOriginFilter == "all" &&
             (tab == SUB_ANIME || tab == SUB_ANIMATIONS)
         binding.cartoonsShowcaseScroll.visibility = if (usePhoneShowcase) View.VISIBLE else View.GONE
         binding.cartoonsAnimGrid.visibility = if (!usePhoneShowcase && (tab == SUB_ANIMATIONS || tab == SUB_ANIME)) View.VISIBLE else View.GONE
@@ -216,22 +226,42 @@ class CartoonsFragment : Fragment() {
     private fun loadAnime() {
         viewLifecycleOwner.lifecycleScope.launch {
             _binding?.cartoonsProgress?.visibility = View.VISIBLE
-            val list = if (currentQuery.isNotBlank()) {
-                KitsuAnimeClient.search(app.network, currentQuery)
-            } else {
-                val (tr, air) = coroutineScope {
-                    val tDef = async { KitsuAnimeClient.fetchTrending(app.network) }
-                    val aDef = async { KitsuAnimeClient.fetchTopAiring(app.network) }
-                    tDef.await() to aDef.await()
+            if (currentQuery.isNotBlank()) {
+                val found = KitsuAnimeClient.search(app.network, currentQuery)
+                if (_binding == null) return@launch
+                binding.cartoonsProgress.visibility = View.INVISIBLE
+                animeItems = found
+                if (activeSubTab == SUB_ANIME) {
+                    animAdapter.submit(sortCartoonItems(animeItems))
+                    binding.cartoonsShowcaseScroll.visibility = View.GONE
+                    binding.cartoonsAnimGrid.visibility = View.VISIBLE
                 }
-                (tr + air).distinctBy { it.title.lowercase() }
+                updateEmptyState()
+                return@launch
+            }
+            val animeResults = coroutineScope {
+                val d1 = async { KitsuAnimeClient.fetchTrending(app.network, 14) }
+                val d2 = async { KitsuAnimeClient.fetchTopAiring(app.network, 14) }
+                val d3 = async { KitsuAnimeClient.fetchPopular(app.network, 14) }
+                val d4 = async { KitsuAnimeClient.fetchTopRated(app.network, 14) }
+                val d5 = async { KitsuAnimeClient.fetchByCategory(app.network, "action", 14) }
+                val d6 = async { KitsuAnimeClient.fetchByCategory(app.network, "adventure", 14) }
+                val d7 = async { KitsuAnimeClient.fetchByCategory(app.network, "comedy", 14) }
+                val d8 = async { KitsuAnimeClient.fetchByCategory(app.network, "fantasy", 14) }
+                listOf(d1.await(), d2.await(), d3.await(), d4.await(), d5.await(), d6.await(), d7.await(), d8.await())
             }
             if (_binding == null) return@launch
             binding.cartoonsProgress.visibility = View.INVISIBLE
-            animeItems = list
+            animeItems = (animeResults[0] + animeResults[1]).distinctBy { it.title.lowercase() }
+            animePopular = animeResults[2]
+            animeTopRated = animeResults[3]
+            animeAction = animeResults[4]
+            animeAdventure = animeResults[5]
+            animeComedy = animeResults[6]
+            animeFantasy = animeResults[7]
             if (activeSubTab == SUB_ANIME) {
-                animAdapter.submit(animeItems)
-                val showSc = !DeviceUtils.isTv(requireContext()) && currentQuery.isBlank() && animeItems.isNotEmpty()
+                animAdapter.submit(sortCartoonItems(animeItems))
+                val showSc = !DeviceUtils.isTv(requireContext()) && currentQuery.isBlank() && activeAnimeCategory == "ALL" && animSubFilter == "all" && animOriginFilter == "all" && animeItems.isNotEmpty()
                 binding.cartoonsShowcaseScroll.visibility = if (showSc) View.VISIBLE else View.GONE
                 binding.cartoonsAnimGrid.visibility = if (showSc) View.GONE else View.VISIBLE
                 if (showSc) renderCartoonShowcase()
@@ -240,12 +270,18 @@ class CartoonsFragment : Fragment() {
         }
     }
 
+    private fun sortCartoonItems(list: List<SweetFoxItem>): List<SweetFoxItem> = when (activeSort) {
+        "newest" -> list.sortedByDescending { it.year.toIntOrNull() ?: 0 }
+        "rating" -> list.sortedByDescending { it.rating.toDoubleOrNull() ?: 0.0 }
+        else -> list
+    }
+
     private fun renderAnimFilterChips() {
         val box = _binding?.cartoonsAnimChips ?: return
         box.removeAllViews()
         val ctx = requireContext()
         val d = resources.displayMetrics.density
-        fun addBtn(label: String, selected: Boolean, marginEndDp: Int, onClick: () -> Unit) {
+        fun addBtn(label: String, selected: Boolean, isPill: Boolean = false, onClick: () -> Unit) {
             val btn = AppCompatButton(ctx).apply {
                 text = label
                 isAllCaps = false
@@ -253,35 +289,77 @@ class CartoonsFragment : Fragment() {
                 minWidth = 0
                 minimumWidth = 0
                 isSelected = selected
-                setTextColor(ContextCompat.getColorStateList(ctx, R.color.focus_button_text))
-                setBackgroundResource(R.drawable.bg_focusable_chip)
+                setTextColor(if (isPill) ContextCompat.getColor(ctx, R.color.text_primary) else ContextCompat.getColor(ctx, R.color.text_primary))
+                setBackgroundResource(if (isPill) R.drawable.bg_settings_pill else R.drawable.bg_focusable_chip)
                 setPadding((10 * d).toInt(), 0, (10 * d).toInt(), 0)
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     (30 * d).toInt()
-                ).apply { marginEnd = (marginEndDp * d).toInt() }
+                ).apply { marginEnd = (6 * d).toInt() }
                 setOnClickListener { onClick() }
             }
             box.addView(btn)
         }
-        addBtn(getString(R.string.media_all), animSubFilter == "all", 6) {
-            animSubFilter = "all"; renderAnimFilterChips(); applyAnimFilter()
+        val sortLabel = when (activeSort) {
+            "newest" -> getString(R.string.sort_newest)
+            "rating" -> getString(R.string.sort_rating)
+            else -> getString(R.string.sort_popular)
         }
-        addBtn(getString(R.string.media_dubbed), animSubFilter == "dubbed", 6) {
-            animSubFilter = "dubbed"; renderAnimFilterChips(); applyAnimFilter()
+        addBtn("⇅ $sortLabel", false, isPill = true) {
+            activeSort = when (activeSort) { "popular" -> "newest"; "newest" -> "rating"; else -> "popular" }
+            renderAnimFilterChips()
+            if (binding.cartoonsShowcaseScroll.visibility == View.VISIBLE) renderCartoonShowcase() else applyAnimeOrAnimGrid()
         }
-        box.addView(View(ctx).apply {
-            layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
-        })
-        addBtn(getString(R.string.media_all), animOriginFilter == "all", 4) {
-            animOriginFilter = "all"; renderAnimFilterChips(); loadAnimations()
+        val cats = listOf(
+            "ALL" to getString(R.string.media_all),
+            "action" to getString(R.string.anime_action),
+            "adventure" to getString(R.string.anime_adventure),
+            "comedy" to getString(R.string.anime_comedy),
+            "fantasy" to getString(R.string.anime_fantasy)
+        )
+        cats.forEach { (key, lbl) ->
+            addBtn(lbl, animSubFilter != "dubbed" && activeAnimeCategory == key) {
+                animSubFilter = "all"; activeAnimeCategory = key; renderAnimFilterChips(); applyAnimeOrAnimGrid()
+            }
         }
-        addBtn(getString(R.string.media_iranian), animOriginFilter == "iranian", 4) {
-            animOriginFilter = "iranian"; renderAnimFilterChips(); loadAnimations()
+        addBtn(getString(R.string.media_dubbed), animSubFilter == "dubbed") {
+            animSubFilter = if (animSubFilter == "dubbed") "all" else "dubbed"; activeAnimeCategory = "ALL"; renderAnimFilterChips(); applyAnimeOrAnimGrid()
         }
-        addBtn(getString(R.string.media_foreign), animOriginFilter == "foreign", 0) {
-            animOriginFilter = "foreign"; renderAnimFilterChips(); loadAnimations()
+        addBtn(getString(R.string.media_iranian), animOriginFilter == "iranian") {
+            animOriginFilter = if (animOriginFilter == "iranian") "all" else "iranian"; renderAnimFilterChips(); applyAnimeOrAnimGrid()
         }
+        addBtn(getString(R.string.media_foreign), animOriginFilter == "foreign") {
+            animOriginFilter = if (animOriginFilter == "foreign") "all" else "foreign"; renderAnimFilterChips(); applyAnimeOrAnimGrid()
+        }
+    }
+
+    private fun applyAnimeOrAnimGrid() {
+        val noFilter = currentQuery.isBlank() && activeAnimeCategory == "ALL" && animSubFilter == "all" && animOriginFilter == "all"
+        if (!DeviceUtils.isTv(requireContext()) && noFilter && (activeSubTab == SUB_ANIME || activeSubTab == SUB_ANIMATIONS)) {
+            binding.cartoonsShowcaseScroll.visibility = View.VISIBLE
+            binding.cartoonsAnimGrid.visibility = View.GONE
+            renderCartoonShowcase()
+            return
+        }
+        if (activeSubTab == SUB_ANIMATIONS) {
+            applyAnimFilter()
+            return
+        }
+        binding.cartoonsShowcaseScroll.visibility = View.GONE
+        binding.cartoonsAnimGrid.visibility = View.VISIBLE
+        val base = when {
+            animSubFilter == "dubbed" -> animItems.filter { it.dubbed || it.bilingual }
+            activeAnimeCategory == "action" -> animeAction
+            activeAnimeCategory == "adventure" -> animeAdventure
+            activeAnimeCategory == "comedy" -> animeComedy
+            activeAnimeCategory == "fantasy" -> animeFantasy
+            else -> animeItems + animePopular + animeTopRated
+        }
+        val filtered = sortCartoonItems(base.filter {
+            (animOriginFilter != "iranian" || it.isIranian) && (animOriginFilter != "foreign" || !it.isIranian)
+        }.distinctBy { it.title.lowercase() })
+        animAdapter.submit(filtered)
+        updateEmptyState()
     }
 
     private fun loadLiveCartoons() {
@@ -387,29 +465,53 @@ class CartoonsFragment : Fragment() {
 
         val container = b.cartoonsShelvesContainer
         container.removeAllViews()
-        if (activeSubTab == SUB_ANIME) {
-            val half = (animeItems.size + 1) / 2
-            addCartoonShelf(container, getString(R.string.kitsu_trending), animeItems.take(half))
-            addCartoonShelf(container, getString(R.string.kitsu_airing), animeItems.drop(half))
-            addCartoonShelf(container, getString(R.string.featured_animations), animItems)
-        } else {
-            addCartoonShelf(container, getString(R.string.featured_animations), animItems)
-            addCartoonShelf(container, getString(R.string.persian_dubbed), animItems.filter { it.dubbed || it.bilingual })
-            addCartoonShelf(container, getString(R.string.kitsu_trending), animeItems)
+        val half = (animeItems.size + 1) / 2
+        val showGrid = { cat: String ->
+            activeAnimeCategory = cat
+            renderAnimFilterChips()
+            applyAnimeOrAnimGrid()
+        }
+        addCartoonShelf(container, getString(R.string.kitsu_trending), sortCartoonItems(animeItems.take(half))) { showGrid("ALL") }
+        addCartoonShelf(container, getString(R.string.kitsu_airing), sortCartoonItems(animeItems.drop(half))) { showGrid("ALL") }
+        addCartoonShelf(container, getString(R.string.anime_popular), sortCartoonItems(animePopular.ifEmpty { animeItems })) { showGrid("ALL") }
+        addCartoonShelf(container, getString(R.string.anime_top_rated), sortCartoonItems(animeTopRated.ifEmpty { animeItems.sortedByDescending { it.rating.toDoubleOrNull() ?: 0.0 } })) { showGrid("ALL") }
+        addCartoonShelf(container, getString(R.string.anime_action), sortCartoonItems(animeAction)) { showGrid("action") }
+        addCartoonShelf(container, getString(R.string.anime_adventure), sortCartoonItems(animeAdventure)) { showGrid("adventure") }
+        addCartoonShelf(container, getString(R.string.anime_comedy), sortCartoonItems(animeComedy)) { showGrid("comedy") }
+        addCartoonShelf(container, getString(R.string.anime_fantasy), sortCartoonItems(animeFantasy)) { showGrid("fantasy") }
+        addCartoonShelf(container, getString(R.string.featured_animations), sortCartoonItems(animItems)) { switchSubTab(SUB_ANIMATIONS) }
+        addCartoonShelf(container, getString(R.string.persian_dubbed), sortCartoonItems(animItems.filter { it.dubbed || it.bilingual })) {
+            animSubFilter = "dubbed"; renderAnimFilterChips(); applyAnimeOrAnimGrid()
         }
     }
 
-    private fun addCartoonShelf(parent: LinearLayout, title: String, list: List<SweetFoxItem>) {
+    private fun addCartoonShelf(parent: LinearLayout, title: String, list: List<SweetFoxItem>, onSeeAll: () -> Unit) {
         if (list.isEmpty()) return
         val ctx = requireContext()
         val d = resources.displayMetrics.density
-        parent.addView(TextView(ctx).apply {
+        val headerRow = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, (4 * d).toInt(), 0, (6 * d).toInt())
+        }
+        headerRow.addView(TextView(ctx).apply {
             text = title
             textSize = 15f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(ContextCompat.getColor(ctx, R.color.text_primary))
-            setPadding(0, (4 * d).toInt(), 0, (6 * d).toInt())
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         })
+        val seeAllTop = TextView(ctx).apply {
+            text = "${getString(R.string.show_all)} ›"
+            textSize = 12f
+            setTextColor(ContextCompat.getColor(ctx, R.color.accent_primary))
+            setPadding((8 * d).toInt(), (4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt())
+            setOnClickListener { onSeeAll() }
+        }
+        headerRow.addView(seeAllTop)
+        parent.addView(headerRow)
+
+        val shelfAdapter = CartoonShelfAdapter(list.take(12), { app.prefs.language }, { onAnimationSelected(it) }, onSeeAll)
         parent.addView(RecyclerView(ctx).apply {
             layoutManager = LinearLayoutManager(ctx, LinearLayoutManager.HORIZONTAL, false)
             isNestedScrollingEnabled = false
@@ -418,32 +520,66 @@ class CartoonsFragment : Fragment() {
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { bottomMargin = (14 * d).toInt() }
-            adapter = CartoonShelfAdapter(list.take(18), { app.prefs.language }) { onAnimationSelected(it) }
+            adapter = shelfAdapter
+            addOnScrollListener(object : RecyclerView.OnScrollListener() {
+                override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                    val range = recyclerView.computeHorizontalScrollRange() - recyclerView.computeHorizontalScrollExtent()
+                    if (range <= 24) return
+                    val progress = (recyclerView.computeHorizontalScrollOffset().toFloat() / range.toFloat()).coerceIn(0f, 1f)
+                    val k = ((progress - 0.6f) / 0.4f).coerceIn(0f, 1f)
+                    seeAllTop.alpha = 1f - k
+                    seeAllTop.translationX = k * 14f * d
+                    shelfAdapter.updateEndCardAlpha(0.45f + 0.55f * k)
+                }
+            })
         })
     }
 
     private class CartoonShelfAdapter(
         private val items: List<SweetFoxItem>,
         private val languageProvider: () -> String,
-        private val onClick: (SweetFoxItem) -> Unit
-    ) : RecyclerView.Adapter<CartoonShelfAdapter.VH>() {
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-            VH(ItemShelfPosterBinding.inflate(LayoutInflater.from(parent.context), parent, false))
-        override fun getItemCount() = items.size
-        override fun onBindViewHolder(holder: VH, position: Int) {
+        private val onClick: (SweetFoxItem) -> Unit,
+        private val onShowAll: () -> Unit
+    ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+        private var endAlpha = 0.45f
+        private var lastEndView: View? = null
+        fun updateEndCardAlpha(a: Float) {
+            endAlpha = a
+            lastEndView?.let {
+                it.alpha = a
+                val s = 0.92f + 0.08f * ((a - 0.45f) / 0.55f).coerceIn(0f, 1f)
+                it.scaleX = s; it.scaleY = s
+            }
+        }
+        override fun getItemViewType(position: Int) = if (position == items.size) 1 else 0
+        override fun getItemCount() = items.size + 1
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+            val inf = LayoutInflater.from(parent.context)
+            return if (viewType == 1) ShowAllVH(ItemShelfShowAllBinding.inflate(inf, parent, false))
+            else VH(ItemShelfPosterBinding.inflate(inf, parent, false))
+        }
+        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+            if (holder is ShowAllVH) {
+                lastEndView = holder.binding.root
+                holder.binding.root.alpha = endAlpha
+                holder.binding.root.setOnClickListener { onShowAll() }
+                return
+            }
+            val vh = holder as VH
             val item = items[position]
-            holder.binding.shelfTitle.text = MovieLandApiClient.pickLocalizedTitle(item, languageProvider())
-            holder.binding.shelfMeta.text = listOf(item.type, item.year).filter { it.isNotBlank() }.joinToString(" • ")
+            vh.binding.shelfTitle.text = MovieLandApiClient.pickLocalizedTitle(item, languageProvider())
+            vh.binding.shelfMeta.text = listOf(item.type, item.year).filter { it.isNotBlank() }.joinToString(" • ")
             if (item.rating.isNotBlank()) {
-                holder.binding.shelfRating.visibility = View.VISIBLE
-                holder.binding.shelfRating.text = "★ ${item.rating}"
-            } else holder.binding.shelfRating.visibility = View.GONE
-            holder.binding.shelfBadge.visibility = View.GONE
-            if (item.posterUrl.isNotBlank()) holder.binding.shelfPosterImg.load(item.posterUrl) { size(232, 340) }
-            else holder.binding.shelfPosterImg.setImageDrawable(null)
-            holder.binding.root.setOnClickListener { onClick(item) }
+                vh.binding.shelfRating.visibility = View.VISIBLE
+                vh.binding.shelfRating.text = "★ ${item.rating}"
+            } else vh.binding.shelfRating.visibility = View.GONE
+            vh.binding.shelfBadge.visibility = View.GONE
+            if (item.posterUrl.isNotBlank()) vh.binding.shelfPosterImg.load(item.posterUrl) { size(232, 340) }
+            else vh.binding.shelfPosterImg.setImageDrawable(null)
+            vh.binding.root.setOnClickListener { onClick(item) }
         }
         class VH(val binding: ItemShelfPosterBinding) : RecyclerView.ViewHolder(binding.root)
+        class ShowAllVH(val binding: ItemShelfShowAllBinding) : RecyclerView.ViewHolder(binding.root)
     }
 
     private fun updateEmptyState() {

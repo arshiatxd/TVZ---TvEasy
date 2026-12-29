@@ -139,7 +139,23 @@ const I18N = {
     top_rated: 'برترین امتیازها',
     kitsu_trending: 'انیمه‌های ترند — Kitsu',
     kitsu_airing: 'در حال پخش — Kitsu',
+    set_general: 'عمومی',
+    set_font_custom: 'مقیاس دقیق فونت',
+    set_sources_nav: 'منابع و لیست‌ها',
+    set_about: 'درباره و آپدیت',
+    add_country: '+ افزودن کشور',
+    add_country_title: 'افزودن یا مدیریت کشورها',
+    search_countries: 'جستجوی کشور…',
+    apply: 'اعمال',
+    selected_count: 'انتخاب شده',
     kitsu_popular: 'محبوب‌ترین انیمه‌ها — Kitsu',
+    kitsu_top_rated: 'برترین امتیاز انیمه — Kitsu',
+    anime_action: 'انیمه اکشن',
+    anime_adventure: 'انیمه ماجراجویی',
+    anime_comedy: 'انیمه کمدی',
+    anime_fantasy: 'انیمه فانتزی',
+    drama_crime: 'درام و جنایی',
+    scifi_cat: 'علمی‌تخیلی',
     featured_animations: 'انیمیشن‌های برگزیده',
     cartoons_tv_channels: 'کانال‌های کارتون و کودک',
     cartoons_live_247: 'پخش زنده ۲۴/۷ کارتون',
@@ -303,7 +319,23 @@ const I18N = {
     top_rated: 'Top Rated',
     kitsu_trending: 'Kitsu Trending - Anime',
     kitsu_airing: 'Kitsu Top Airing - Anime',
+    set_general: 'General',
+    set_font_custom: 'Custom Font Scale',
+    set_sources_nav: 'Sources & Lists',
+    set_about: 'About & Updates',
+    add_country: '+ Add Country',
+    add_country_title: 'Add or Manage Countries',
+    search_countries: 'Search countries…',
+    apply: 'Apply',
+    selected_count: 'selected',
     kitsu_popular: 'Kitsu Most Popular - Anime',
+    kitsu_top_rated: 'Top Rated Anime',
+    anime_action: 'Action Anime',
+    anime_adventure: 'Adventure Anime',
+    anime_comedy: 'Comedy Anime',
+    anime_fantasy: 'Fantasy Anime',
+    drama_crime: 'Drama & Thriller',
+    scifi_cat: 'Sci-Fi',
     featured_animations: 'Featured - Animations',
     cartoons_tv_channels: 'Live Cartoon TV Channels',
     cartoons_live_247: 'Live 24/7 Cartoons',
@@ -373,6 +405,7 @@ const state = {
   storeEdition: false,
   settings: { language: 'fa', theme: 'dark', fontScale: 1.0, autoFailover: true, failoverTimeoutSeconds: 12, preferIranHalfPrice: false },
   countries: [],
+  enabledCountries: [],
   bookmarks: [],
   customPlaylists: [],
   downloads: [],
@@ -403,8 +436,10 @@ const state = {
   cartoonLiveOnly: false,
   cartoonAnimFilter: 'all',
   cartoonAnimOrigin: 'all',
+  cartoonCategory: 'ALL',
   cartoonChannels: [],
   cartoonAnims: [],
+  cartoonsShowcase: null,
   animeTrending: [],
   animeAiring: [],
   animePopular: [],
@@ -573,6 +608,7 @@ function switchTab(tab) {
   }
   if (tab === 'cartoons') {
     renderCartoonFilterChips();
+    if (!state.cartoonsShowcase && typeof window.loadCartoonsShowcase === 'function') window.loadCartoonsShowcase();
     if (!state.animeTrending.length) loadKitsuAnimeHome();
     if (!state.cartoonAnims.length) loadCartoonAnims();
     if (!state.cartoonChannels.length) loadCartoonChannels();
@@ -589,22 +625,21 @@ function switchTab(tab) {
 
 function renderCountries() {
   const isFa = state.settings.language !== 'en';
-  const items = state.storeEdition
-    ? [
-        { code: 'FAV', label: t('fav_label') },
-        { code: 'RECENT', label: t('recent_label') },
-        ...(state.countries || []).filter((c) => ['IR_SAT', 'IR', 'TR', 'US', 'UK', 'DE', 'FR', 'AE', 'ES', 'IT', 'RU', 'NL', 'CA', 'AU', 'BR', 'AR', 'IN', 'JP', 'KR', 'SA', 'IQ', 'AF'].includes(c.code))
-          .map((c) => ({ code: c.code, label: isFa ? c.nameFa : c.nameEn })),
-        { code: 'CUSTOM', label: t('store_all_channels') },
-        ...(state.customPlaylists || []).map((pl) => ({ code: `PL_${pl.id}`, label: pl.name, flagCode: 'CUSTOM' }))
-      ]
-    : [
-        { code: 'FAV', label: t('fav_label') },
-        { code: 'RECENT', label: t('recent_label') },
-        ...state.countries.filter((c) => ['IR_SAT', 'IR', 'TR', 'SPORTS', 'US', 'UK', 'DE', 'FR', 'AE', 'ES', 'IT', 'RU', 'NL', 'CA', 'AZ', 'AF', 'IQ', 'SA'].includes(c.code))
-          .map((c) => ({ code: c.code, label: isFa ? c.nameFa : c.nameEn })),
-        { code: 'CUSTOM', label: t('custom_label') }
-      ];
+  const enabledList = Array.isArray(state.enabledCountries) && state.enabledCountries.length
+    ? state.enabledCountries
+    : (state.countries || []).slice(0, 14).map((c) => c.code);
+  const byCode = new Map((state.countries || []).map((c) => [c.code, c]));
+  const enabledItems = [];
+  for (const code of enabledList) {
+    const def = byCode.get(code);
+    if (def) enabledItems.push({ code: def.code, label: isFa ? def.nameFa : def.nameEn });
+  }
+  const items = [
+    { code: 'FAV', label: t('fav_label') },
+    { code: 'RECENT', label: t('recent_label') },
+    ...enabledItems,
+    ...(state.storeEdition ? (state.customPlaylists || []).map((pl) => ({ code: `PL_${pl.id}`, label: pl.name, flagCode: 'CUSTOM' })) : [])
+  ];
 
   const strip = $('countryStrip');
   strip.innerHTML = '';
@@ -621,8 +656,91 @@ function renderCountries() {
     };
     strip.appendChild(btn);
   }
+
+  const addBtn = document.createElement('button');
+  addBtn.className = 'country-item add-country-btn';
+  addBtn.type = 'button';
+  addBtn.id = 'btnOpenAddCountry';
+  addBtn.innerHTML = `<span class="flag-circle">${flagMarkup('CUSTOM')}</span><span>${escapeHtml(t('add_country'))}</span>`;
+  addBtn.onclick = openAddCountryModal;
+  strip.appendChild(addBtn);
+
   const activeItem = items.find((i) => i.code === state.activeCountry);
   if (activeItem) $('tvCountryTitle').textContent = activeItem.label;
+}
+
+function openAddCountryModal() {
+  const isFa = state.settings.language !== 'en';
+  const prevSet = new Set(state.enabledCountries || []);
+  const workingSet = new Set(prevSet);
+
+  openModal(t('add_country_title'), (body) => {
+    const modalCard = body.closest('.modal-card');
+    if (modalCard) modalCard.classList.add('wide');
+
+    body.innerHTML = `
+      <input id="cpSearch" class="st-input" placeholder="${escapeHtml(t('search_countries'))}" />
+      <div class="country-picker-grid" id="cpGrid"></div>
+      <div class="cp-footer">
+        <span class="muted" id="cpCount"></span>
+        <div class="btn-group">
+          <button type="button" class="st-btn" id="cpCancel">${escapeHtml(t('cancel'))}</button>
+          <button type="button" class="st-btn primary" id="cpApply">${escapeHtml(t('apply'))}</button>
+        </div>
+      </div>
+    `;
+
+    const grid = body.querySelector('#cpGrid');
+    const countEl = body.querySelector('#cpCount');
+    const searchEl = body.querySelector('#cpSearch');
+
+    const renderGrid = () => {
+      const q = searchEl.value.trim().toLowerCase();
+      countEl.textContent = `${workingSet.size} ${t('selected_count')}`;
+      grid.innerHTML = '';
+      for (const c of state.countries || []) {
+        const label = isFa ? c.nameFa : c.nameEn;
+        if (q && !`${c.nameEn} ${c.nameFa} ${c.code}`.toLowerCase().includes(q)) continue;
+        const selected = workingSet.has(c.code);
+        const tile = document.createElement('button');
+        tile.type = 'button';
+        tile.className = `country-pick-tile${selected ? ' selected' : ''}`;
+        tile.innerHTML = `
+          <span class="flag-circle">${flagMarkup(c.code)}</span>
+          <span class="cp-name">${escapeHtml(label)}</span>
+          <span class="cp-check">${selected ? '✓' : '+'}</span>
+        `;
+        tile.onclick = () => {
+          if (workingSet.has(c.code)) workingSet.delete(c.code);
+          else workingSet.add(c.code);
+          renderGrid();
+        };
+        grid.appendChild(tile);
+      }
+    };
+    searchEl.oninput = renderGrid;
+    body.querySelector('#cpCancel').onclick = () => {
+      if (modalCard) modalCard.classList.remove('wide');
+      closeModal();
+    };
+    body.querySelector('#cpApply').onclick = async () => {
+      const nextCodes = Array.from(workingSet);
+      const newlyAdded = nextCodes.find((c) => !prevSet.has(c));
+      try {
+        const res = await window.tveasy.setEnabledCountries(nextCodes);
+        state.enabledCountries = res.enabledCountries || nextCodes;
+        if (newlyAdded) state.activeCountry = newlyAdded;
+        else if (!state.enabledCountries.includes(state.activeCountry) && !['FAV', 'RECENT'].includes(state.activeCountry)) {
+          state.activeCountry = state.enabledCountries[0] || 'FAV';
+        }
+        if (modalCard) modalCard.classList.remove('wide');
+        closeModal();
+        renderCountries();
+        await loadChannels();
+      } catch (e) { toast(e.message); }
+    };
+    renderGrid();
+  });
 }
 
 function renderCategoryChips() {
@@ -1460,8 +1578,9 @@ function renderCartoonFilterChips() {
   const originToggle = $('cartoonOriginToggle');
   if (!box) return;
   const sortEl = $('cartoonAnimSortSelect');
-  if (sortEl) sortEl.classList.toggle('hidden', state.cartoonSubTab !== 'animations');
-  if (originToggle) originToggle.classList.toggle('hidden', state.cartoonSubTab !== 'animations');
+  const isMedia = state.cartoonSubTab === 'anime' || state.cartoonSubTab === 'animations';
+  if (sortEl) sortEl.classList.toggle('hidden', !isMedia);
+  if (originToggle) originToggle.classList.toggle('hidden', !isMedia);
   box.innerHTML = '';
   if (state.cartoonSubTab === 'live') {
     const list = state.ppvEvents.filter((e) => e.bucket === 'CARTOONS');
@@ -1473,13 +1592,35 @@ function renderCartoonFilterChips() {
     box.appendChild(b);
     box.classList.remove('hidden');
     if (row) row.classList.remove('hidden');
-  } else if (state.cartoonSubTab === 'animations') {
-    for (const [key, lbl] of [['all', t('media_all')], ['dubbed', t('media_dubbed')]]) {
+  } else if (isMedia) {
+    const isFa = state.settings.language !== 'en';
+    const cats = [
+      ['ALL', isFa ? 'همه' : 'All'],
+      ['action', isFa ? 'اکشن' : 'Action'],
+      ['adventure', isFa ? 'ماجراجویی' : 'Adventure'],
+      ['comedy', isFa ? 'کمدی' : 'Comedy'],
+      ['fantasy', isFa ? 'فانتزی' : 'Fantasy'],
+      ['sci-fi', isFa ? 'علمی‌تخیلی' : 'Sci-Fi'],
+      ['family', isFa ? 'خانوادگی' : 'Family'],
+      ['dubbed', t('media_dubbed')]
+    ];
+    for (const [key, lbl] of cats) {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = `chip${state.cartoonAnimFilter === key ? ' active' : ''}`;
+      const active = key === 'dubbed' ? state.cartoonAnimFilter === 'dubbed' : (state.cartoonAnimFilter !== 'dubbed' && state.cartoonCategory === key);
+      b.className = `chip${active ? ' active' : ''}`;
       b.textContent = lbl;
-      b.onclick = () => { state.cartoonAnimFilter = key; renderCartoonFilterChips(); renderCartoons(); };
+      b.onclick = () => {
+        if (key === 'dubbed') {
+          state.cartoonAnimFilter = state.cartoonAnimFilter === 'dubbed' ? 'all' : 'dubbed';
+          state.cartoonCategory = 'ALL';
+        } else {
+          state.cartoonAnimFilter = 'all';
+          state.cartoonCategory = key;
+        }
+        renderCartoonFilterChips();
+        if (typeof window.renderCartoons === 'function') window.renderCartoons();
+      };
       box.appendChild(b);
     }
     box.classList.remove('hidden');
@@ -2286,7 +2427,10 @@ function openModal(title, builder) {
   builder(body);
   $('modalOverlay').classList.remove('hidden');
 }
-function closeModal() { $('modalOverlay').classList.add('hidden'); }
+function closeModal() {
+  $('modalOverlay').classList.add('hidden');
+  document.querySelector('#modalOverlay .modal-card')?.classList.remove('wide');
+}
 
 function renderCustomPlaylists() {
   const box = $('customPlaylistsBox');
@@ -2907,6 +3051,7 @@ async function init() {
   state.storeEdition = Boolean(boot.storeEdition);
   state.settings = boot.settings;
   state.countries = boot.countries;
+  state.enabledCountries = Array.isArray(boot.enabledCountries) ? boot.enabledCountries : [];
   state.bookmarks = boot.bookmarks;
   state.customPlaylists = boot.customPlaylists;
   state.downloadsDir = boot.downloadsDir;

@@ -193,23 +193,28 @@ function parseKitsuAnimeJson(json) {
   });
 }
 
-async function fetchKitsuAnime({ mode = 'trending', query = '', page = 1, force = false } = {}) {
+async function fetchKitsuAnime({ mode = 'trending', category = '', query = '', page = 1, force = false } = {}) {
   const p = Math.max(1, Number(page) || 1);
   const qClean = String(query || '').trim();
-  const cacheKey = `${mode}|${qClean.toLowerCase()}|${p}`;
+  const catClean = String(category || '').trim().toLowerCase();
+  const cacheKey = `${mode}|${catClean}|${qClean.toLowerCase()}|${p}`;
   if (!force && kitsuCache.has(cacheKey)) {
     const hit = kitsuCache.get(cacheKey);
     if (Date.now() - hit.ts < KITSU_CACHE_TTL_MS) return hit.data;
   }
-  const limit = 18;
+  const limit = 16;
   const offset = (p - 1) * limit;
   let url = `https://kitsu.io/api/edge/trending/anime?limit=${limit}`;
   if (qClean) {
     url = `https://kitsu.io/api/edge/anime?filter[text]=${encodeURIComponent(qClean)}&page[limit]=${limit}&page[offset]=${offset}`;
+  } else if (catClean) {
+    url = `https://kitsu.io/api/edge/anime?filter[categories]=${encodeURIComponent(catClean)}&sort=popularityRank&page[limit]=${limit}&page[offset]=${offset}`;
   } else if (mode === 'airing') {
     url = `https://kitsu.io/api/edge/anime?filter[status]=current&sort=popularityRank&page[limit]=${limit}&page[offset]=${offset}`;
   } else if (mode === 'popular') {
     url = `https://kitsu.io/api/edge/anime?sort=popularityRank&page[limit]=${limit}&page[offset]=${offset}`;
+  } else if (mode === 'topRated') {
+    url = `https://kitsu.io/api/edge/anime?sort=-averageRating&page[limit]=${limit}&page[offset]=${offset}`;
   }
   const json = await fetchJsonWithTimeout(url, { Accept: 'application/vnd.api+json' }, 4500);
   const parsed = parseKitsuAnimeJson(json);

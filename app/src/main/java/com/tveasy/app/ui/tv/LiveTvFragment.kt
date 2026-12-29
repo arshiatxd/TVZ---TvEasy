@@ -189,20 +189,10 @@ class LiveTvFragment : Fragment() {
                 )
             }
         }
-        if (app.repository.getCustomPlaylists().isNotEmpty() || selectedCountry == CountryCatalog.CODE_CUSTOM) {
-            list.add(
-                CountryCircleItem(
-                    code = CountryCatalog.CODE_CUSTOM,
-                    label = ctx.getString(R.string.settings_custom_playlists),
-                    flagRes = R.drawable.ic_flag_globe,
-                    countText = if (selectedCountry == CountryCatalog.CODE_CUSTOM) countStr else ""
-                )
-            )
-        }
         list.add(
             CountryCircleItem(
                 code = ACTION_MORE,
-                label = ctx.getString(R.string.filter_more_countries),
+                label = ctx.getString(R.string.add_country),
                 flagRes = R.drawable.ic_add,
                 isAction = true
             )
@@ -431,18 +421,33 @@ class LiveTvFragment : Fragment() {
 
     private fun showCountryPickerDialog() {
         val ctx = requireContext()
-        val enabled = app.repository.getEnabledCountryCodes().toMutableSet()
+        val prevEnabled = app.repository.getEnabledCountryCodes().toSet()
+        val enabled = prevEnabled.toMutableSet()
+        val cols = if (isTvLayout) 4 else 3
         val rv = RecyclerView(ctx).apply {
-            layoutManager = LinearLayoutManager(ctx)
-            setPadding(24, 16, 24, 16)
-            adapter = CountryPickerAdapter(CountryCatalog.allCountries, enabled) { country, isChecked ->
-                app.repository.setCountryEnabled(country.code, isChecked)
-            }
+            layoutManager = androidx.recyclerview.widget.GridLayoutManager(ctx, cols)
+            setPadding(20, 16, 20, 16)
+            adapter = CountryPickerAdapter(CountryCatalog.allCountries, enabled) { _, _ -> }
         }
         AlertDialog.Builder(ctx)
-            .setTitle(R.string.country_picker_title)
+            .setTitle(R.string.add_country)
             .setView(rv)
-            .setPositiveButton(R.string.done) { _, _ -> rebuildCountryItems(currentChannels.size) }
+            .setPositiveButton(R.string.apply) { _, _ ->
+                for (c in CountryCatalog.allCountries) {
+                    app.repository.setCountryEnabled(c.code, enabled.contains(c.code))
+                }
+                val added = enabled.firstOrNull { it !in prevEnabled }
+                if (added != null) {
+                    selectedCountry = added
+                    app.prefs.lastSelectedCountry = added
+                } else if (selectedCountry !in enabled && selectedCountry != CountryCatalog.CODE_FAVORITES && selectedCountry != CountryCatalog.CODE_RECENT) {
+                    selectedCountry = enabled.firstOrNull() ?: CountryCatalog.CODE_FAVORITES
+                    app.prefs.lastSelectedCountry = selectedCountry
+                }
+                rebuildCountryItems(currentChannels.size)
+                loadChannels(triggerAutoSync = true)
+            }
+            .setNegativeButton(R.string.cancel, null)
             .show()
     }
 

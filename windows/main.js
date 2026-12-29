@@ -36,7 +36,7 @@ const aggregateChannels = IS_STORE_EDITION ? m3uStoreMod.aggregateChannels : cat
 const isIranHalfPriceUrl = IS_STORE_EDITION ? (() => false) : catalogMod.isIranHalfPriceUrl;
 
 const APP_VERSION = '0.9';
-const STARTER_VERSION = 11;
+const STARTER_VERSION = 12;
 const DEFAULT_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36';
 const DEFAULT_SWEETFOX = IS_STORE_EDITION ? '' : portalMod.DEFAULT_SWEETFOX;
 const DEFAULT_PPV = IS_STORE_EDITION ? '' : portalMod.DEFAULT_PPV;
@@ -113,7 +113,9 @@ function defaultStore() {
       dismissedUpdateTag: ''
     },
     starterVersion: 0,
-    enabledCountries: IS_STORE_EDITION ? m3uStoreMod.STORE_PINNED_CODES.slice() : catalogMod.PINNED_COUNTRIES.map((c) => c.code),
+    enabledCountries: IS_STORE_EDITION
+      ? m3uStoreMod.STORE_PINNED_CODES.slice()
+      : ['IR_SAT', 'IR', 'TR', 'SPORTS', 'US', 'UK', 'DE', 'FR', 'AE', 'ES', 'IT', 'RU', 'NL', 'CA', 'SA', 'IQ', 'AF', 'AZ'],
     channelsByCountry: {},
     lastSyncedAt: {},
     favorites: [],
@@ -513,6 +515,7 @@ function configureSessions() {
 const SHORT_CACHE_TTL_MS = 5 * 60 * 1000;
 const moviesCatalogCache = new Map();
 let moviesShowcaseCache = { ts: 0, data: null };
+let cartoonsShowcaseCache = { ts: 0, data: null };
 let ppvEventsCache = { ts: 0, data: null };
 
 function prefetchNonStoreCaches() {
@@ -520,12 +523,47 @@ function prefetchNonStoreCaches() {
   setTimeout(() => {
     Promise.allSettled([
       sportsScheduleMod.fetchSportsSchedule(),
-      sportsScheduleMod.fetchKitsuAnime({ mode: 'trending' }),
-      sportsScheduleMod.fetchKitsuAnime({ mode: 'airing' }),
-      sportsScheduleMod.fetchKitsuAnime({ mode: 'popular' }),
-      fetchMoviesShowcaseCached()
+      fetchMoviesShowcaseCached(),
+      fetchCartoonsShowcaseCached()
     ]).catch(() => {});
-  }, 1600);
+  }, 1500);
+}
+
+async function fetchCartoonsShowcaseCached({ force = false } = {}) {
+  if (!force && cartoonsShowcaseCache.data && Date.now() - cartoonsShowcaseCache.ts < SHORT_CACHE_TTL_MS) {
+    return cartoonsShowcaseCache.data;
+  }
+  const [trRes, airRes, popRes, topRes, actRes, advRes, comRes, fanRes, animRes, dubRes, irRes] = await Promise.allSettled([
+    sportsScheduleMod.fetchKitsuAnime({ mode: 'trending', force }),
+    sportsScheduleMod.fetchKitsuAnime({ mode: 'airing', force }),
+    sportsScheduleMod.fetchKitsuAnime({ mode: 'popular', force }),
+    sportsScheduleMod.fetchKitsuAnime({ mode: 'topRated', force }),
+    sportsScheduleMod.fetchKitsuAnime({ category: 'action', force }),
+    sportsScheduleMod.fetchKitsuAnime({ category: 'adventure', force }),
+    sportsScheduleMod.fetchKitsuAnime({ category: 'comedy', force }),
+    sportsScheduleMod.fetchKitsuAnime({ category: 'fantasy', force }),
+    fetchMoviesCatalogCached({ mediaFilter: 'all', genreId: 16, originFilter: 'all', page: 1, force }),
+    fetchMoviesCatalogCached({ mediaFilter: 'dubbed', genreId: 16, originFilter: 'all', page: 1, force }),
+    fetchMoviesCatalogCached({ mediaFilter: 'all', genreId: 16, originFilter: 'iranian', page: 1, force })
+  ]);
+  const pick = (r) => (r.status === 'fulfilled' && Array.isArray(r.value) ? r.value : []);
+  const data = {
+    trending: pick(trRes),
+    airing: pick(airRes),
+    popular: pick(popRes),
+    topRated: pick(topRes),
+    action: pick(actRes),
+    adventure: pick(advRes),
+    comedy: pick(comRes),
+    fantasy: pick(fanRes),
+    animations: pick(animRes),
+    dubbedAnims: pick(dubRes),
+    iranianAnims: pick(irRes)
+  };
+  if (data.trending.length || data.animations.length) {
+    cartoonsShowcaseCache = { ts: Date.now(), data };
+  }
+  return data;
 }
 
 async function fetchMoviesShowcaseCached({ force = false } = {}) {
@@ -536,7 +574,7 @@ async function fetchMoviesShowcaseCached({ force = false } = {}) {
   const headers = { Referer: `${base}/` };
   const [
     p1Res, p2Res, moviesRes, seriesRes, irRes, dubRes,
-    actionRes, comedyRes, scifiRes, dramaRes, topRatedRes
+    actionRes, comedyRes, scifiRes, dramaRes, thrillerRes, topRatedRes
   ] = await Promise.allSettled([
     fetchMoviesCatalogCached({ mediaFilter: 'all', genreId: null, originFilter: 'all', page: 1, force }),
     fetchMoviesCatalogCached({ mediaFilter: 'all', genreId: null, originFilter: 'all', page: 2, force }),
@@ -548,6 +586,7 @@ async function fetchMoviesShowcaseCached({ force = false } = {}) {
     fetchMoviesCatalogCached({ mediaFilter: 'all', genreId: 35, originFilter: 'all', page: 1, force }),
     fetchMoviesCatalogCached({ mediaFilter: 'all', genreId: 878, originFilter: 'all', page: 1, force }),
     fetchMoviesCatalogCached({ mediaFilter: 'all', genreId: 18, originFilter: 'all', page: 1, force }),
+    fetchMoviesCatalogCached({ mediaFilter: 'all', genreId: 53, originFilter: 'all', page: 1, force }),
     fetchJsonSafe(`${base}/tmdb/movie/top_rated?language=en-US&page=1`, headers)
       .then((j) => portalMod.parseTmdbResultsJson(j).map((x) => ({ ...x, mediaType: 'movie', type: 'Movie', titleEn: x.title, source: 'sweetfox' })))
   ]);
@@ -572,6 +611,7 @@ async function fetchMoviesShowcaseCached({ force = false } = {}) {
     comedy: pick(comedyRes),
     scifi: pick(scifiRes),
     drama: pick(dramaRes),
+    thriller: pick(thrillerRes),
     topRated: pick(topRatedRes)
   };
   if (trending.length || data.movies.length || data.series.length) {
@@ -733,6 +773,22 @@ function registerIpc() {
   });
 
   ipcMain.handle('channels:list', (_e, { countryCode, category, query }) => getChannelsForCountry(countryCode, category, query));
+
+  ipcMain.handle('countries:setEnabled', (_e, codes) => {
+    const allowed = new Set((IS_STORE_EDITION ? m3uStoreMod.STORE_COUNTRIES : catalogMod.ALL_COUNTRIES).map((c) => c.code));
+    const prev = new Set(store.enabledCountries || []);
+    const clean = Array.from(new Set((Array.isArray(codes) ? codes : []).map((c) => String(c || '').toUpperCase()).filter((c) => allowed.has(c))));
+    store.enabledCountries = clean;
+    saveStore();
+    if (!IS_STORE_EDITION) {
+      for (const code of clean) {
+        if (!prev.has(code) && (!Array.isArray(store.channelsByCountry[code]) || store.channelsByCountry[code].length === 0)) {
+          syncCountry(code).catch(() => {});
+        }
+      }
+    }
+    return { enabledCountries: store.enabledCountries };
+  });
 
   ipcMain.handle('channels:addCustom', (_e, { name, urls, logoUrl = '', category = 'GENERAL' }) => {
     const cleanName = String(name || '').trim();
@@ -1064,6 +1120,7 @@ function registerIpc() {
 
   ipcMain.handle('movies:catalog', (_e, params) => fetchMoviesCatalogCached(params || {}));
   ipcMain.handle('movies:showcase', (_e, opts) => fetchMoviesShowcaseCached(opts || {}));
+  ipcMain.handle('cartoons:showcase', (_e, opts) => fetchCartoonsShowcaseCached(opts || {}));
 
   ipcMain.handle('movies:search', async (_e, payload) => {
     const query = typeof payload === 'string' ? payload : String(payload?.query || '');

@@ -9,6 +9,16 @@
 <div dir="rtl">
 
 ### فارسی (Patch Notes)
+- **ادغام ۶۶ شبکه رسمی رایگان (FTA) در تمام نسخه‌ها + پنجره شبکه‌ای «+ افزودن کشور»:**
+  - ادغام **۶۶ شبکه رسمی و رایگان عمومی** (`72` سرور از `22` کشور) نسخه Store در **ویندوز دسکتاپ، اندروید و سامسونگ تایزن** (`185` شبکه و `417` سرور در `24` کشور پیش‌بارگذاری‌شده).
+  - جایگزینی گزینه **`شخصی`** در لیست کشورهای تلویزیون زنده با دکمه **`+ افزودن کشور`** که یک **پنجره شبکه‌ای قابل جستجو (تک‌انتخابی یا چندانتخابی)** باز می‌کند (`43` کشور در ویندوز/اندروید/تایزن و `16` کشور پیش‌فرض + `6` کشور رسمی قابل افزودن در نسخه Microsoft Store). در نسخه‌های غیراستور، کانال‌های کشورهای جدید خودکار همگام‌سازی می‌شوند.
+- **بازگردانی فیلترها و مرتب‌سازی + ۱۰ قفسه طولانی و کارت پایان صف «مشاهده همه»:**
+  - نمایش دائمی فیلتر **ژانر/دسته‌بندی**، منوی **مرتب‌سازی (`محبوب‌ترین` / `جدیدترین` / `برترین امتیاز`)** و سوئیچ **مبدا (`همه` / `ایرانی` / `خارجی`)** روی هر دو بخش **فیلم و سریال** و **کارتون/انیمه** با اعمال زنده روی قفسه‌ها.
+  - گسترش هر دو بخش به **۱۰ قفسه عمودی** (`۱۰ تا ۱۲` پوستر در هر ردیف) همراه با کارت **«مشاهده همه»** در انتهای هر ردیف افقی که با نزدیک شدن به پایان اسکرول، هم‌زمان با محو شدن دکمه گوشه بالای سکشن، نرم و روان ظاهر می‌شود.
+- **بازطراحی منوی پایین گوشی اندروید (فقط آیکون، شفاف و شناور):**
+  - تبدیل منوی پایین گوشی به **نوار کپسولی شیشه‌ای و براق بدون متن** برای ۵ تب اصلی با کپسول فعال متحرک، در کنار دکمه **دایره‌ای جداگانه تنظیمات** (بدون تغییر در ریل کناری تلویزیون اندروید).
+- **بازطراحی لیست تک‌ستونه تنظیمات (ویندوز، استور، اندروید و تایزن):**
+  - تبدیل صفحه تنظیمات از حالت شبکه‌ای به **منوی کناری دسته‌بندی‌شده + لیست تک‌ستونه منظم** با جداکننده‌های ظریف و دراپ‌داون‌ها، فیلدها، دکمه‌ها و سوئیچ‌های کپسولی مدرن (به‌همراه به‌روزرسانی **`TvEasy-Tizen-v0.9.wgt`** با همین طراحی، پنجره شبکه‌ای `+ افزودن کشور` و ۱۸۵ شبکه ادغام‌شده).
 - **بازطراحی سینمایی بخش ورزش (Desktop & Android):**
   - افزودن **بنر اسلایدشو مسابقات ورزشی (Sports Hero Banner Carousel)** با لوگوی رسمی تیم‌ها، نشان لیگ، ساعت شروع/برچسب `• زنده`، نتیجه و دکمه‌های قابل کلیک شبکه‌های پخش‌کننده.
   - افزودن **قفسه‌های افقی ورزشی** در دسکتاپ (`مسابقات ویژه فوتبال`، `رویدادهای زنده ورزشی`، `آپارات اسپرت و آنتن نیم‌بها` با تصویر پیش‌نمایش و فیلتر دقیق‌تر، `کانال‌های زنده ورزشی` و `بسکتبال NBA و UFC`) به‌همراه وضعیت خالی هوشمند در حالت `زنده` با دکمه‌های سریع نمایش همه مسابقات یا رفتن به کانال‌های ورزشی.
@@ -38,7 +48,7 @@
 - **برنامه زنده مسابقات ورزشی (ESPN)، آپارات اسپرت و آنتن، و سرورهای جدید:**
   - افزودن تب **«برنامه بازی‌ها»** در بخش ورزش با دریافت آنلاین جدول بازی‌ها و نتایج زنده از **ESPN** (لیگ برتر، لالیگا، سری آ، بوندسلیگا، لیگ ۱، لیگ قهرمانان، سوپرلیگ ترکیه، عربستان، NBA و UFC) همراه با دکمه‌های قابل کلیک شبکه‌های پخش‌کننده.
   - افزودن تب **«آپارات و آنتن»** شامل پورتال **انتخاب گزارشگر** و استریم‌های زنده آپارات (نیم‌بها `*` داخل ایران) به همراه اعلان شفاف محدودیت IP آپارات اسپرت از خارج ایران و دکمه‌های جایگزین (`IRIB TV3`، `IRIB Varzesh`، `Persiana Sport`، `beIN SPORTS`).
-  - افزودن سرورهای پشتیبان جدید برای **آمریکا، بریتانیا، آلمان، فرانسه، ایتالیا، اسپانیا، کانادا، ورزش جهانی** (`beIN SPORTS XTRA`، `CBS Sports`، `DAZN`، `A Spor`، `A Sports`، `Al Iraqia Sport`، `ESPN 2`) و **ورزش/کودک نیم‌بها ایران** (`157` کانال / `389` سرور).
+  - افزودن سرورهای پشتیبان جدید برای **آمریکا، بریتانیا، آلمان، فرانسه، ایتالیا، اسپانیا، کانادا، ورزش جهانی** (`beIN SPORTS XTRA`، `CBS Sports`، `DAZN`، `A Spor`، `A Sports`، `Al Iraqia Sport`، `ESPN 2`) و **ورزش/کودک نیم‌بها ایران** (`185` کانال / `417` سرور).
 - **انیمه (`Kitsu API`)، پاک‌سازی کانال‌های کارتون و یادداشت کشورهای ثالث:**
   - افزودن تب **«انیمه»** در بخش کارتون با لیست‌های `Trending` و `Top Airing` از **Kitsu API** و پالایش کانال‌های کارتون از لینک‌های غیرقابل‌پخش.
   - افزودن یادداشت `*` برای کشورهای ثالث غیرپیش‌بارگذاری‌شده جهت رفرش دستی توسط کاربر.
@@ -54,6 +64,16 @@
 <div dir="ltr">
 
 ### English (Patch Notes)
+- **Merged 66 Official FTA Channels Across All Platforms + Searchable `+ Add Country` Grid Modal:**
+  - Merged all **66 official free-to-air channels** (`72` servers across `22` countries) from the Store catalog into **Windows Desktop, Android, and Samsung Tizen** (`185` starter channels / `417` servers across `24` preloaded countries).
+  - Replaced `Custom` (`شخصی`) in the Live TV country strip with **`+ Add Country`**, opening a **searchable single/multi-select Grid modal** (`43` countries on Desktop/Android/Tizen; `16` pinned default + `6` optional official FTA countries in Microsoft Store). Non-Store editions auto-sync channels for newly enabled countries.
+- **Restored Filters & Sorting + 10 Vertical Shelves & Morphing `Show All` End Card:**
+  - Restored always-visible **Genre/Category**, **Sort (`Popular / Newest / Top Rated`)**, and **Origin (`All / Iranian / Foreign`)** controls on BOTH **Movies & Series** and **Cartoons/Anime**, live-filtering and sorting shelves.
+  - Expanded both showcases to **10 vertical shelves** (`10–12` posters per row) with a trailing **`Show All` placeholder card** that smoothly transitions into focus as the header opposite-corner `Show All ›` fades and slides out near the end of horizontal scroll.
+- **Android Phone Icon-Only Floating Glass Bottom Dock:**
+  - Redesigned Android Phone bottom navigation into a **floating, glossy translucent, icon-only glass pill** (no text labels) for the 5 main tabs with a smoothly sliding active capsule, paired with a detached circular **Settings** orb right beside it (Android TV left rail untouched).
+- **Single-Column Categorized Settings Overhaul (All Platforms incl. Tizen):**
+  - Replaced the 2-column Settings grid with a clean **vertical category sidebar + single-column hairline-divided list** featuring rounded pill dropdowns, inputs, buttons, and modern switches across **Windows Desktop, Microsoft Store, Android, and Samsung Tizen** (`TvEasy-Tizen-v0.9.wgt` rebuilt with the new Settings, `+ Add Country` Grid modal, and 185 starter channels).
 - **Cinematic Sports Redesign (Windows Desktop & Android):**
   - Added a **Sports Hero Banner Carousel** featuring team crests inside crisp high-contrast emblem badges, league pill, kickoff / `• LIVE` badge, live score, and clickable broadcaster CTAs.
   - Added **5 horizontal Sports shelves** on Desktop (`Featured Football Matches`, `Live Sports Events`, `Aparat Sport & Anten` with tighter sport keyword filtering & studio thumbnails, `Live Sports TV Channels`, and `NBA & UFC / Combat`) plus a helpful empty `LIVE` state with 1-click **Show All Matches** and **Sports TV Channels** actions.
@@ -83,7 +103,7 @@
 - **Live ESPN Sports Schedule, Aparat Sport / Anten & Expanded Servers:**
   - Added **Schedule & TV** sub-tab pulling live fixtures, scores, and clickable broadcaster pills from ESPN (`Premier League`, `La Liga`, `Serie A`, `Bundesliga`, `Ligue 1`, `Champions League`, `Süper Lig`, `Saudi Pro League`, `NBA`, `UFC`).
   - Added **Aparat & Anten** sub-tab with commentator-selection portals and live Aparat sport streams (Iran half-price `*`), plus honest geo-block notice outside Iran with one-click fallback buttons (`IRIB TV3`, `IRIB Varzesh`, `Persiana Sport`, `beIN SPORTS`).
-  - Expanded backup servers across `US`, `UK`, `DE`, `FR`, `IT`, `ES`, `CA`, global sports, and Iran domestic sports/kids (**157 channels / 389 servers**).
+  - Expanded backup servers across `US`, `UK`, `DE`, `FR`, `IT`, `ES`, `CA`, global sports, and Iran domestic sports/kids (**185 channels / 417 servers**).
 - **Kitsu Anime Tab, Curated Cartoons & Third-Country Note:**
   - Added **Anime** (`Trending` + `Top Airing`) powered by **Kitsu API**, filtered broken Cartoon TV clutter, and added a `*Note` prompt on non-preloaded third-country lists.
 - **Resizable Live TV Columns (Desktop), Fixed Flags & GitHub M3U Auto-Importer:**

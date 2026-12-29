@@ -142,6 +142,40 @@ class MainActivity : BaseActivity() {
         binding.bottomMovies.isSelected = currentTab == TAB_MOVIES
         binding.bottomCustom.isSelected = currentTab == TAB_CUSTOM
         binding.bottomSettings.isSelected = currentTab == TAB_SETTINGS
+
+        val activePillView: View? = when (currentTab) {
+            TAB_TV -> binding.bottomTv
+            TAB_SPORTS -> binding.bottomSports
+            TAB_CARTOONS -> binding.bottomCartoons
+            TAB_MOVIES -> binding.bottomMovies
+            TAB_CUSTOM -> binding.bottomCustom
+            else -> null
+        }
+        val bubble = binding.phoneNavActiveBubble
+        if (activePillView == null) {
+            bubble.animate().alpha(0f).setDuration(160).start()
+        } else {
+            binding.phoneNavTabsRow.post {
+                val lp = bubble.layoutParams
+                val targetW = activePillView.width
+                if (targetW > 0 && lp.width != targetW) {
+                    lp.width = targetW
+                    bubble.layoutParams = lp
+                }
+                val targetX = activePillView.left.toFloat()
+                if (bubble.alpha < 0.2f) {
+                    bubble.translationX = targetX
+                    bubble.animate().alpha(1f).setDuration(160).start()
+                } else {
+                    bubble.animate()
+                        .translationX(targetX)
+                        .alpha(1f)
+                        .setDuration(220)
+                        .setInterpolator(android.view.animation.DecelerateInterpolator())
+                        .start()
+                }
+            }
+        }
     }
 
     companion object {

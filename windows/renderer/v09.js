@@ -152,20 +152,21 @@
     wrap.appendChild(next);
   }
 
-  function buildCustomShelf(title, nodes, { onSeeAll = null } = {}) {
+  function buildCustomShelf(title, nodes, { onSeeAll = null, showAllEnd = false } = {}) {
     if (!nodes || !nodes.length) return null;
     const sec = document.createElement('section');
     sec.className = 'shelf-section';
     const head = document.createElement('div');
     head.className = 'shelf-header';
     head.innerHTML = `<div class="shelf-title">${escapeHtml(title)}</div>`;
+    let headBtn = null;
     if (onSeeAll) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'shelf-see-all';
-      btn.textContent = `${t('see_all')} ›`;
-      btn.onclick = onSeeAll;
-      head.appendChild(btn);
+      headBtn = document.createElement('button');
+      headBtn.type = 'button';
+      headBtn.className = 'shelf-see-all';
+      headBtn.textContent = `${t('see_all')} ›`;
+      headBtn.onclick = onSeeAll;
+      head.appendChild(headBtn);
     }
     sec.appendChild(head);
 
@@ -174,6 +175,35 @@
     const row = document.createElement('div');
     row.className = 'shelf-row';
     for (const node of nodes) row.appendChild(node);
+
+    let endCard = null;
+    if (onSeeAll && showAllEnd) {
+      endCard = document.createElement('button');
+      endCard.type = 'button';
+      endCard.className = 'shelf-show-all-card';
+      endCard.innerHTML = `<span class="show-all-orb">›</span><strong>${escapeHtml(t('see_all'))}</strong>`;
+      endCard.onclick = onSeeAll;
+      row.appendChild(endCard);
+    }
+
+    if (headBtn && endCard) {
+      const updateMorph = () => {
+        const max = row.scrollWidth - row.clientWidth;
+        if (max <= 24) return;
+        const progress = Math.min(1, Math.abs(row.scrollLeft) / max);
+        const k = Math.max(0, Math.min(1, (progress - 0.6) / 0.4));
+        const rtl = document.documentElement.dir === 'rtl';
+        headBtn.style.opacity = String(1 - k);
+        headBtn.style.transform = `translateX(${(rtl ? -1 : 1) * k * 14}px)`;
+        headBtn.style.pointerEvents = k > 0.85 ? 'none' : 'auto';
+        endCard.style.opacity = String(0.42 + 0.58 * k);
+        endCard.style.transform = `scale(${0.92 + 0.08 * k})`;
+        endCard.classList.toggle('reached', k > 0.8);
+      };
+      row.addEventListener('scroll', updateMorph, { passive: true });
+      requestAnimationFrame(updateMorph);
+    }
+
     wrap.appendChild(row);
     attachShelfArrows(wrap, row);
     sec.appendChild(wrap);
@@ -182,7 +212,8 @@
 
   function buildPosterShelf(title, items, { isContinue = false, onSeeAll = null, onClickItem = null } = {}) {
     if (!items || !items.length) return null;
-    const nodes = items.slice(0, 22).map((item) => {
+    const ordered = isContinue ? items : sortMediaList(items, state.activeTab === 'cartoons' ? state.cartoonAnimSort : state.moviesSort);
+    const nodes = ordered.slice(0, 12).map((item) => {
       const card = document.createElement('button');
       card.type = 'button';
       card.className = 'shelf-card';
@@ -206,7 +237,7 @@
       };
       return card;
     });
-    return buildCustomShelf(title, nodes, { onSeeAll });
+    return buildCustomShelf(title, nodes, { onSeeAll, showAllEnd: Boolean(onSeeAll) });
   }
 
   function crestHtml(logoUrl, teamName, cls = 'sports-crest-sm') {
@@ -275,6 +306,15 @@
       loadMoviesPage(true);
     };
 
+    const dramaCrime = [];
+    const dcSeen = new Set();
+    for (const item of [...(sc.drama || []), ...(sc.thriller || [])]) {
+      const k = String(item.tmdbId || item.mlUid || item.titleEn || item.title || '').toLowerCase();
+      if (!k || dcSeen.has(k)) continue;
+      dcSeen.add(k);
+      dramaCrime.push(item);
+    }
+
     const defs = [
       { title: t('continue_watching'), list: cw, isContinue: true, onSeeAll: null },
       { title: t('trending_now'), list: trending, onSeeAll: () => { state.moviesShowFullGrid = true; renderMoviesShowcase(); renderMovies(); } },
@@ -284,7 +324,8 @@
       { title: t('persian_dubbed'), list: dubOnly, onSeeAll: () => { state.moviesShowFullGrid = true; state.moviesMediaFilter = 'dubbed'; renderMoviesShowcase(); renderMovies(); } },
       { title: t('action_thriller'), list: sc.action || [], onSeeAll: () => openGenre(28) },
       { title: t('comedy_family'), list: sc.comedy || [], onSeeAll: () => openGenre(35) },
-      { title: t('scifi_drama'), list: scifiDrama, onSeeAll: () => openGenre(878) },
+      { title: t('scifi_cat'), list: sc.scifi || [], onSeeAll: () => openGenre(878) },
+      { title: t('drama_crime'), list: dramaCrime, onSeeAll: () => openGenre(18) },
       { title: t('top_rated'), list: sc.topRated || [], onSeeAll: () => { state.moviesSort = 'rating'; state.moviesShowFullGrid = true; if ($('movieSortSelect')) $('movieSortSelect').value = 'rating'; renderMoviesShowcase(); renderMovies(); } }
     ];
     for (const d of defs) {
@@ -328,6 +369,25 @@
     renderCartoonsEnhanced();
   }
 
+  async function loadCartoonsShowcase(force = false) {
+    if (state.storeEdition || !window.tveasy.fetchCartoonsShowcase) return;
+    if (!force && state.cartoonsShowcase) {
+      renderCartoonsEnhanced();
+      return;
+    }
+    try {
+      const data = await window.tveasy.fetchCartoonsShowcase({ force });
+      if (data && typeof data === 'object') {
+        state.cartoonsShowcase = data;
+        if (data.trending && data.trending.length) state.animeTrending = data.trending;
+        if (data.airing && data.airing.length) state.animeAiring = data.airing;
+        if (data.popular && data.popular.length) state.animePopular = data.popular;
+        if (data.animations && data.animations.length && !state.cartoonAnims.length) state.cartoonAnims = data.animations;
+        renderCartoonsEnhanced();
+      }
+    } catch (_) {}
+  }
+
   function renderCartoonsEnhanced() {
     const homeWrap = $('cartoonsHomeWrap');
     const grid = $('cartoonsGrid');
@@ -337,7 +397,8 @@
     if (!homeWrap || !grid || !animGrid) return;
 
     const q = $('cartoonSearchInput').value.trim();
-    const isShowcase = !q && !state.cartoonsShowFullGrid && (state.cartoonSubTab === 'anime' || state.cartoonSubTab === 'animations');
+    const catFiltered = (state.cartoonCategory && state.cartoonCategory !== 'ALL') || state.cartoonAnimFilter === 'dubbed' || state.cartoonAnimOrigin !== 'all';
+    const isShowcase = !q && !catFiltered && !state.cartoonsShowFullGrid && (state.cartoonSubTab === 'anime' || state.cartoonSubTab === 'animations');
 
     if (isShowcase) {
       homeWrap.classList.remove('hidden');
@@ -345,7 +406,12 @@
       animGrid.classList.add('hidden');
       shelves.innerHTML = '';
 
-      const heroPool = state.cartoonSubTab === 'anime' ? state.animeTrending : state.cartoonAnims;
+      const cs = state.cartoonsShowcase || {};
+      const tr = (cs.trending && cs.trending.length) ? cs.trending : state.animeTrending;
+      const air = (cs.airing && cs.airing.length) ? cs.airing : state.animeAiring;
+      const pop = (cs.popular && cs.popular.length) ? cs.popular : state.animePopular;
+      const anims = (cs.animations && cs.animations.length) ? cs.animations : (state.cartoonAnims || []);
+      const heroPool = state.cartoonSubTab === 'anime' ? tr : anims;
       buildHeroBanner(
         hero,
         (heroPool || []).slice(0, 6),
@@ -354,7 +420,7 @@
         null
       );
 
-      const channelNodes = (state.cartoonChannels || []).slice(0, 18).map((ch) => {
+      const channelNodes = (state.cartoonChannels || []).slice(0, 12).map((ch) => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'sports-channel-card';
@@ -370,49 +436,20 @@
       });
 
       const addShelf = (el) => { if (el) shelves.appendChild(el); };
+      const seeAllAnime = () => { state.cartoonsShowFullGrid = true; renderCartoonsEnhanced(); };
+      const pickCat = (c) => { state.cartoonCategory = c; renderCartoonFilterChips(); renderCartoonsEnhanced(); };
 
-      if (state.cartoonSubTab === 'anime') {
-        addShelf(buildPosterShelf(t('kitsu_trending'), state.animeTrending, {
-          onSeeAll: () => { state.cartoonsShowFullGrid = true; renderCartoonsEnhanced(); },
-          onClickItem: (it) => handleMovieClick(it, false)
-        }));
-        addShelf(buildPosterShelf(t('kitsu_airing'), state.animeAiring, {
-          onSeeAll: () => { state.cartoonsShowFullGrid = true; renderCartoonsEnhanced(); },
-          onClickItem: (it) => handleMovieClick(it, false)
-        }));
-        addShelf(buildPosterShelf(t('kitsu_popular'), state.animePopular, {
-          onSeeAll: () => { state.cartoonsShowFullGrid = true; renderCartoonsEnhanced(); },
-          onClickItem: (it) => handleMovieClick(it, false)
-        }));
-        addShelf(buildPosterShelf(t('featured_animations'), state.cartoonAnims || [], {
-          onSeeAll: () => { document.querySelector('.seg-btn[data-cartoon-sub="animations"]')?.click(); },
-          onClickItem: (it) => handleMovieClick(it, false)
-        }));
-        addShelf(buildCustomShelf(t('cartoons_tv_channels'), channelNodes, {
-          onSeeAll: () => { document.querySelector('.seg-btn[data-cartoon-sub="channels"]')?.click(); }
-        }));
-      } else {
-        const list = state.cartoonAnims || [];
-        addShelf(buildPosterShelf(t('featured_animations'), list, {
-          onSeeAll: () => { state.cartoonsShowFullGrid = true; renderCartoonsEnhanced(); },
-          onClickItem: (it) => handleMovieClick(it, false)
-        }));
-        addShelf(buildPosterShelf(t('persian_dubbed'), list.filter((x) => x.dubbed || x.bilingual), {
-          onSeeAll: null,
-          onClickItem: (it) => handleMovieClick(it, false)
-        }));
-        addShelf(buildPosterShelf(t('iranian_cinema'), list.filter((x) => x.isIranian), {
-          onSeeAll: null,
-          onClickItem: (it) => handleMovieClick(it, false)
-        }));
-        addShelf(buildPosterShelf(t('kitsu_trending'), state.animeTrending || [], {
-          onSeeAll: () => { document.querySelector('.seg-btn[data-cartoon-sub="anime"]')?.click(); },
-          onClickItem: (it) => handleMovieClick(it, false)
-        }));
-        addShelf(buildCustomShelf(t('cartoons_tv_channels'), channelNodes, {
-          onSeeAll: () => { document.querySelector('.seg-btn[data-cartoon-sub="channels"]')?.click(); }
-        }));
-      }
+      addShelf(buildPosterShelf(t('kitsu_trending'), tr, { onSeeAll: seeAllAnime, onClickItem: (it) => handleMovieClick(it, false) }));
+      addShelf(buildPosterShelf(t('kitsu_airing'), air, { onSeeAll: seeAllAnime, onClickItem: (it) => handleMovieClick(it, false) }));
+      addShelf(buildPosterShelf(t('kitsu_popular'), pop, { onSeeAll: seeAllAnime, onClickItem: (it) => handleMovieClick(it, false) }));
+      addShelf(buildPosterShelf(t('kitsu_top_rated'), cs.topRated || [], { onSeeAll: seeAllAnime, onClickItem: (it) => handleMovieClick(it, false) }));
+      addShelf(buildPosterShelf(t('anime_action'), cs.action || [], { onSeeAll: () => pickCat('action'), onClickItem: (it) => handleMovieClick(it, false) }));
+      addShelf(buildPosterShelf(t('anime_adventure'), cs.adventure || [], { onSeeAll: () => pickCat('adventure'), onClickItem: (it) => handleMovieClick(it, false) }));
+      addShelf(buildPosterShelf(t('anime_comedy'), cs.comedy || [], { onSeeAll: () => pickCat('comedy'), onClickItem: (it) => handleMovieClick(it, false) }));
+      addShelf(buildPosterShelf(t('anime_fantasy'), cs.fantasy || [], { onSeeAll: () => pickCat('fantasy'), onClickItem: (it) => handleMovieClick(it, false) }));
+      addShelf(buildPosterShelf(t('featured_animations'), anims, { onSeeAll: () => { state.cartoonSubTab = 'animations'; state.cartoonsShowFullGrid = true; document.querySelectorAll('.seg-btn[data-cartoon-sub]').forEach((x) => x.classList.toggle('active', x.dataset.cartoonSub === 'animations')); renderCartoonsEnhanced(); }, onClickItem: (it) => handleMovieClick(it, false) }));
+      addShelf(buildPosterShelf(t('persian_dubbed'), (cs.dubbedAnims && cs.dubbedAnims.length) ? cs.dubbedAnims : anims.filter((x) => x.dubbed || x.bilingual), { onSeeAll: () => { state.cartoonAnimFilter = 'dubbed'; renderCartoonFilterChips(); renderCartoonsEnhanced(); }, onClickItem: (it) => handleMovieClick(it, false) }));
+      addShelf(buildCustomShelf(t('cartoons_tv_channels'), channelNodes, { onSeeAll: () => { document.querySelector('.seg-btn[data-cartoon-sub="channels"]')?.click(); }, showAllEnd: true }));
       return;
     }
 
@@ -421,16 +458,30 @@
       grid.classList.add('hidden');
       animGrid.classList.remove('hidden');
       animGrid.innerHTML = '';
-      const combined = [...(state.animeTrending || []), ...(state.animeAiring || []), ...(state.animePopular || [])];
-      if (!combined.length) {
+      const cs = state.cartoonsShowcase || {};
+      let pool = [];
+      if (state.cartoonAnimFilter === 'dubbed') pool = cs.dubbedAnims || (state.cartoonAnims || []).filter((x) => x.dubbed || x.bilingual);
+      else if (state.cartoonCategory === 'action') pool = cs.action || [];
+      else if (state.cartoonCategory === 'adventure') pool = cs.adventure || [];
+      else if (state.cartoonCategory === 'comedy') pool = cs.comedy || [];
+      else if (state.cartoonCategory === 'fantasy') pool = cs.fantasy || [];
+      else pool = [...(state.animeTrending || []), ...(state.animeAiring || []), ...(state.animePopular || []), ...(cs.topRated || [])];
+
+      if (state.cartoonAnimOrigin === 'iranian') pool = (cs.iranianAnims || pool).filter((x) => x.isIranian);
+      else if (state.cartoonAnimOrigin === 'foreign') pool = pool.filter((x) => !x.isIranian);
+
+      const seen = new Set();
+      const deduped = sortMediaList(pool.filter((item) => {
+        const k = String(item.kitsuId || item.tmdbId || item.title);
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      }), state.cartoonAnimSort);
+      if (!deduped.length) {
         animGrid.innerHTML = `<p class="muted" style="padding:14px">${escapeHtml(t('empty_channels'))}</p>`;
         return;
       }
-      const seen = new Set();
-      for (const item of combined) {
-        const k = String(item.kitsuId || item.title);
-        if (seen.has(k)) continue;
-        seen.add(k);
+      for (const item of deduped) {
         const card = document.createElement('div');
         card.className = 'poster-card';
         const displayTitle = localizedMovieTitle(item);
@@ -1075,11 +1126,36 @@
   window.loadIranLiveSports = loadIranLiveSports;
   window.loadKitsuAnimeHome = loadKitsuAnimeHome;
   window.loadMoviesShowcase = loadMoviesShowcase;
+  window.loadCartoonsShowcase = loadCartoonsShowcase;
+
+  function initSettingsNav() {
+    const area = $('settingsScrollArea');
+    const btns = Array.from(document.querySelectorAll('.st-nav-item[data-st-sec]'));
+    if (!area || !btns.length) return;
+    btns.forEach((b) => {
+      b.onclick = () => {
+        const sec = $(b.dataset.stSec);
+        btns.forEach((x) => x.classList.toggle('active', x === b));
+        if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+    });
+    area.addEventListener('scroll', () => {
+      let current = btns[0].dataset.stSec;
+      for (const b of btns) {
+        const sec = $(b.dataset.stSec);
+        if (sec && sec.getBoundingClientRect().top - area.getBoundingClientRect().top <= 80) {
+          current = b.dataset.stSec;
+        }
+      }
+      btns.forEach((x) => x.classList.toggle('active', x.dataset.stSec === current));
+    }, { passive: true });
+  }
 
   window.TVEASY_V09_INIT = function () {
     if (window.__TVEASY_V09_RAN) return;
     window.__TVEASY_V09_RAN = true;
     initColumnResizers();
+    initSettingsNav();
     bindSearchClearsAndAutoRefresh();
 
     // Custom font scaling slider (60%–200%, 5% step)

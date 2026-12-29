@@ -3855,5 +3855,397 @@
         "source": "Mirror UK"
       }
     ]
+  },
+  {
+    "country": "IR",
+    "tvgId": "IRINN.ir",
+    "name": "IRINN News",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      {
+        "url": "https://ncdn.telewebion.ir/irinn/live/playlist.m3u8",
+        "sourceName": "Telewebion Official",
+        "qualityHint": "HD"
+      }
+    ]
+  },
+  {
+    "country": "IR",
+    "tvgId": "PressTV.ir",
+    "name": "Press TV",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      {
+        "url": "https://live.presstv.co.uk/hls/presstv.m3u8",
+        "sourceName": "Official Public",
+        "qualityHint": "HD"
+      }
+    ]
+  },
+  {
+    "country": "TR",
+    "tvgId": "TRTWorld.tr",
+    "name": "TRT World",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      {
+        "url": "https://tv-trtworld.medya.trt.com.tr/master.m3u8",
+        "sourceName": "TRT Official",
+        "qualityHint": "HD"
+      }
+    ]
+  },
+  {
+    "country": "TR",
+    "tvgId": "TRTMuzik.tr",
+    "name": "TRT Muzik",
+    "category": "MUSIC",
+    "logoUrl": "",
+    "servers": [
+      {
+        "url": "https://tv-trtmuzik.medya.trt.com.tr/master.m3u8",
+        "sourceName": "TRT Official",
+        "qualityHint": "HD"
+      }
+    ]
+  },
+  {
+    "country": "UK",
+    "tvgId": "GBNews.uk",
+    "name": "GB News",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      {
+        "url": "https://live-gbnews.simplestreamcdn.com/live5/gbnews/bitrate1.isml/manifest.m3u8",
+        "sourceName": "Official FTA",
+        "qualityHint": "HD"
+      }
+    ]
+  },
+  {
+    "country": "UK",
+    "tvgId": "TJC.uk",
+    "name": "TJC UK",
+    "category": "ENTERTAINMENT",
+    "logoUrl": "",
+    "servers": [
+      {
+        "url": "https://cdn-shop-lc-01.akamaized.net/Content/HLS_HLS/Live/channel(TJCOTT)/index.m3u8",
+        "sourceName": "Official FTA",
+        "qualityHint": "HD"
+      }
+    ]
+  },
+  {
+    "country": "DE",
+    "tvgId": "DWEnglish.de",
+    "name": "DW English",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      {
+        "url": "https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8",
+        "sourceName": "DW Official",
+        "qualityHint": "HD"
+      }
+    ]
+  },
+  {
+    "country": "DE",
+    "tvgId": "DWDeutsch.de",
+    "name": "DW Deutsch",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      {
+        "url": "https://dwamdstream106.akamaized.net/hls/live/2017965/dwstream106/index.m3u8",
+        "sourceName": "DW Official",
+        "qualityHint": "HD"
+      }
+    ]
+  },
+  {
+    "country": "FR",
+    "tvgId": "France24EN.fr",
+    "name": "France 24 English",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      {
+        "url": "https://live.france24.com/hls/live/2037218-b/F24_EN_HI_HLS/master_5000.m3u8",
+        "sourceName": "France 24 Official",
+        "qualityHint": "HD"
+      }
+    ]
+  },
+  {
+    "country": "FR",
+    "tvgId": "France24FR.fr",
+    "name": "France 24 Français",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      {
+        "url": "https://live.france24.com/hls/live/2037179-b/F24_FR_HI_HLS/master_5000.m3u8",
+        "sourceName": "France 24 Official",
+        "qualityHint": "HD"
+      }
+    ]
+  },
+  {
+    "country": "AE",
+    "tvgId": "AlJazeeraAR.qa",
+    "name": "Al Jazeera Arabic",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      {
+        "url": "https://live-hls-web-aja.getaj.net/AJA/index.m3u8",
+        "sourceName": "Official Public",
+        "qualityHint": "HD"
+      }
+    ]
+  },
+  {
+    "country": "AE",
+    "tvgId": "SkyNewsArabia.ae",
+    "name": "Sky News Arabia",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      {
+        "url": "https://live-stream.skynewsarabia.com/c-horizontal-channel/horizontal-stream/index.m3u8",
+        "sourceName": "Official FTA",
+        "qualityHint": "HD"
+      }
+    ]
+  },
+  {
+    "country": "RU",
+    "tvgId": "Mir24.ru",
+    "name": "Mir 24",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      {
+        "url": "https://hls-mirtv.cdnvideo.ru/mirtv-parampublish/mir24_2500/playlist.m3u8",
+        "sourceName": "Official FTA",
+        "qualityHint": "HD"
+      }
+    ]
+  },
+  {
+    "country": "NL",
+    "tvgId": "RTVUtrecht.nl",
+    "name": "RTV Utrecht",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      {
+        "url": "https://d18rwjdhpr8dcw.cloudfront.net/live/rtvutrecht/rtvutrecht/index.m3u8",
+        "sourceName": "Regional Public",
+        "qualityHint": "HD"
+      }
+    ]
+  },
+  {
+    "country": "CA",
+    "tvgId": "GlobalNews.ca",
+    "name": "Global News Canada",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      {
+        "url": "https://live.corusdigitaldev.com/groupd/live/49a91e7f-1023-430f-8d66-561055f3d0f7/live.isml/.m3u8",
+        "sourceName": "Official FTA",
+        "qualityHint": "HD"
+      }
+    ]
+  },
+  {
+    "country": "AU",
+    "tvgId": "SkyNewsAU.au",
+    "name": "Sky News Extra AU",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      {
+        "url": "https://skynewsau-live.akamaized.net/hls/live/2002689/skynewsau-extra1/master.m3u8",
+        "sourceName": "Official Akamai",
+        "qualityHint": "HD"
+      }
+    ]
+  },
+  {
+    "country": "BR",
+    "tvgId": "TVBrasil.br",
+    "name": "TV Brasil",
+    "category": "GENERAL",
+    "logoUrl": "",
+    "servers": [
+      {
+        "url": "https://tvbrasil-stream.ebc.com.br/index.m3u8",
+        "sourceName": "EBC Public",
+        "qualityHint": "HD"
+      }
+    ]
+  },
+  {
+    "country": "BR",
+    "tvgId": "TVCultura.br",
+    "name": "TV Cultura",
+    "category": "DOCUMENTARY",
+    "logoUrl": "",
+    "servers": [
+      {
+        "url": "https://player-tvcultura.stream.uol.com.br/live/tvcultura.m3u8",
+        "sourceName": "Public Broadcaster",
+        "qualityHint": "HD"
+      }
+    ]
+  },
+  {
+    "country": "AR",
+    "tvgId": "Canal26.ar",
+    "name": "Canal 26",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      {
+        "url": "https://stream-gtlc.telecentro.net.ar/hls/canal26hls/main.m3u8",
+        "sourceName": "Official FTA",
+        "qualityHint": "HD"
+      }
+    ]
+  },
+  {
+    "country": "IN",
+    "tvgId": "IndiaToday.in",
+    "name": "India Today",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      {
+        "url": "https://indiatodaylive.akamaized.net/hls/live/2014320/indiatoday/indiatodaylive/playlist.m3u8",
+        "sourceName": "Official Akamai",
+        "qualityHint": "HD"
+      }
+    ]
+  },
+  {
+    "country": "IN",
+    "tvgId": "WION.in",
+    "name": "WION",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      {
+        "url": "https://d7x8z4yuq42qn.cloudfront.net/index_7.m3u8",
+        "sourceName": "Official FTA",
+        "qualityHint": "HD"
+      }
+    ]
+  },
+  {
+    "country": "JP",
+    "tvgId": "NHKWorld.jp",
+    "name": "NHK World Japan",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      {
+        "url": "https://masterpl.hls.nhkworld.jp/hls/w/live/master.m3u8",
+        "sourceName": "NHK Official",
+        "qualityHint": "HD"
+      }
+    ]
+  },
+  {
+    "country": "KR",
+    "tvgId": "ArirangTV.kr",
+    "name": "Arirang TV",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      {
+        "url": "https://amdlive-ch01-ctnd-com.akamaized.net/arirang_1ch/smil:arirang_1ch.smil/playlist.m3u8",
+        "sourceName": "Arirang Official",
+        "qualityHint": "HD"
+      }
+    ]
+  },
+  {
+    "country": "SA",
+    "tvgId": "SaudiQuran.sa",
+    "name": "Saudi Quran TV",
+    "category": "GENERAL",
+    "logoUrl": "",
+    "servers": [
+      {
+        "url": "https://cdn-globecast.akamaized.net/live/eds/saudi_quran/hls_roku/index.m3u8",
+        "sourceName": "Official Public",
+        "qualityHint": "HD"
+      }
+    ]
+  },
+  {
+    "country": "SA",
+    "tvgId": "SaudiSunnah.sa",
+    "name": "Saudi Sunnah TV",
+    "category": "GENERAL",
+    "logoUrl": "",
+    "servers": [
+      {
+        "url": "https://cdn-globecast.akamaized.net/live/eds/saudi_sunnah/hls_roku/index.m3u8",
+        "sourceName": "Official Public",
+        "qualityHint": "HD"
+      }
+    ]
+  },
+  {
+    "country": "SA",
+    "tvgId": "AlArabiya.sa",
+    "name": "Al Arabiya",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      {
+        "url": "https://live.alarabiya.net/alarabiapublish/alarabiya.smil/playlist.m3u8",
+        "sourceName": "Official FTA",
+        "qualityHint": "HD"
+      }
+    ]
+  },
+  {
+    "country": "IQ",
+    "tvgId": "Rudaw.iq",
+    "name": "Rudaw TV",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      {
+        "url": "https://svs.itworkscdn.net/rudawlive/rudawlive.smil/playlist.m3u8",
+        "sourceName": "Official FTA",
+        "qualityHint": "HD"
+      }
+    ]
+  },
+  {
+    "country": "AF",
+    "tvgId": "RTAAfghanistan.af",
+    "name": "RTA Afghanistan",
+    "category": "GENERAL",
+    "logoUrl": "",
+    "servers": [
+      {
+        "url": "https://rtalive.com/rta/playlist.m3u8",
+        "sourceName": "Public Broadcaster",
+        "qualityHint": "HD"
+      }
+    ]
   }
 ]

@@ -24,7 +24,7 @@ class ChannelRepository(
     private val network: NetworkModule
 ) {
     private val syncTtlMs = 12L * 60L * 60L * 1000L // 12 hours
-    private val starterVersion = 10
+    private val starterVersion = 11
 
     suspend fun ensureStarterSeeded() = withContext(Dispatchers.IO) {
         if (prefs.starterSeededVersion >= starterVersion && db.hasChannelsForCountry("IR_SAT")) {
@@ -35,7 +35,7 @@ class ChannelRepository(
         val mem = db.getServerMemoryMap()
         val hist = db.getWatchHistoryMap()
         val preferIr = prefs.preferIranHalfPrice
-        val refreshCountries = setOf("IR", "IR_SAT", "TR", "SPORTS")
+        val refreshCountries = byCountry.keys
 
         byCountry.forEach { (country, entries) ->
             if (!db.hasChannelsForCountry(country) || country in refreshCountries) {

@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('tveasy', {
   updateSettings: (patch) => ipcRenderer.invoke('settings:update', patch),
 
   listChannels: (params) => ipcRenderer.invoke('channels:list', params),
+  setEnabledCountries: (codes) => ipcRenderer.invoke('countries:setEnabled', codes),
   syncCountry: (code) => ipcRenderer.invoke('channels:sync', code),
   syncKidsChannels: () => ipcRenderer.invoke('channels:syncKids'),
   addCustomChannel: (payload) => ipcRenderer.invoke('channels:addCustom', payload),
@@ -38,6 +39,7 @@ contextBridge.exposeInMainWorld('tveasy', {
 
   fetchMoviesCatalog: (params) => ipcRenderer.invoke('movies:catalog', params),
   fetchMoviesShowcase: (opts) => ipcRenderer.invoke('movies:showcase', opts),
+  fetchCartoonsShowcase: (opts) => ipcRenderer.invoke('cartoons:showcase', opts),
   searchMoviesCombined: (payload) => ipcRenderer.invoke('movies:search', payload),
   fetchMovieLandMovieStream: (uid) => ipcRenderer.invoke('movieland:movieStream', uid),
   fetchMovieLandSeriesSeasons: (slug) => ipcRenderer.invoke('movieland:seriesSeasons', slug),

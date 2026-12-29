@@ -81,50 +81,79 @@
         </div>
       </section>
 
-      <!-- SETTINGS VIEW -->
+      <!-- SETTINGS VIEW (Stremio-Style Sidebar + Single-Column List) -->
       <section id="tab-settings" class="tab-view">
-        <div class="panel full-panel settings-panel">
-          <h2 class="col-title" data-i18n="nav_settings">تنظیمات</h2>
-          <div class="setting-row">
-            <span data-i18n="lang_label">زبان</span>
-            <div class="btn-group">
-              <button id="btnLangFa" class="btn-secondary sm focusable">فارسی</button>
-              <button id="btnLangEn" class="btn-secondary sm focusable">English</button>
+        <div class="tizen-settings-shell">
+          <aside class="panel tizen-settings-sidebar">
+            <button class="st-nav focusable active" data-sec="tzSecGeneral" data-i18n="set_general">عمومی</button>
+            <button class="st-nav focusable" data-sec="tzSecPlayback" data-i18n="set_playback">پخش</button>
+            <button class="st-nav focusable" data-sec="tzSecAbout" data-i18n="set_about">درباره</button>
+          </aside>
+          <div class="panel tizen-settings-body">
+            <div id="tzSecGeneral" class="tz-st-section">
+              <h2 class="col-title" data-i18n="set_general">عمومی</h2>
+              <div class="setting-row">
+                <span data-i18n="lang_label">زبان</span>
+                <div class="btn-group">
+                  <button id="btnLangFa" class="btn-secondary sm pill focusable">فارسی</button>
+                  <button id="btnLangEn" class="btn-secondary sm pill focusable">English</button>
+                </div>
+              </div>
+              <div class="setting-row">
+                <span data-i18n="theme_label">تم</span>
+                <div class="btn-group">
+                  <button id="btnThemeDark" class="btn-secondary sm pill focusable" data-i18n="theme_dark">تیره</button>
+                  <button id="btnThemeLight" class="btn-secondary sm pill focusable" data-i18n="theme_light">روشن</button>
+                </div>
+              </div>
+              <div class="setting-row">
+                <span data-i18n="font_label">اندازه فونت</span>
+                <div class="btn-group">
+                  <button class="btn-secondary sm pill focusable font-preset" data-scale="0.75">75%</button>
+                  <button class="btn-secondary sm pill focusable font-preset" data-scale="1">100%</button>
+                  <button class="btn-secondary sm pill focusable font-preset" data-scale="1.25">125%</button>
+                  <button class="btn-secondary sm pill focusable font-preset" data-scale="1.5">150%</button>
+                  <button class="btn-secondary sm pill focusable font-preset" data-scale="1.75">175%</button>
+                </div>
+              </div>
+              <div class="setting-row">
+                <span data-i18n="font_custom_label">مقیاس فونت دلخواه</span>
+                <div class="btn-group">
+                  <button id="btnFontMinus" class="btn-secondary sm pill focusable">−5%</button>
+                  <span id="fontReadout" class="count-pill">100%</span>
+                  <button id="btnFontPlus" class="btn-secondary sm pill focusable">+5%</button>
+                </div>
+              </div>
+            </div>
+            <div id="tzSecPlayback" class="tz-st-section hidden">
+              <h2 class="col-title" data-i18n="set_playback">پخش</h2>
+              <div class="setting-row">
+                <span data-i18n="half_price_label">اولویت با سرورهای نیم‌بها (ایران)</span>
+                <button id="btnToggleIranHp" class="btn-secondary sm pill focusable">OFF</button>
+              </div>
+            </div>
+            <div id="tzSecAbout" class="tz-st-section hidden">
+              <h2 class="col-title" data-i18n="set_about">درباره</h2>
+              <p class="muted about-line">TvEasy v0.9 • Samsung Smart TV (Tizen 3.0–8.0+) • github.com/arshiatxd/TVZ---TvEasy</p>
             </div>
           </div>
-          <div class="setting-row">
-            <span data-i18n="theme_label">تم</span>
-            <div class="btn-group">
-              <button id="btnThemeDark" class="btn-secondary sm focusable" data-i18n="theme_dark">تیره</button>
-              <button id="btnThemeLight" class="btn-secondary sm focusable" data-i18n="theme_light">روشن</button>
-            </div>
-          </div>
-          <div class="setting-row">
-            <span data-i18n="font_label">اندازه فونت</span>
-            <div class="btn-group">
-              <button class="btn-secondary sm focusable font-preset" data-scale="0.75">75%</button>
-              <button class="btn-secondary sm focusable font-preset" data-scale="1">100%</button>
-              <button class="btn-secondary sm focusable font-preset" data-scale="1.25">125%</button>
-              <button class="btn-secondary sm focusable font-preset" data-scale="1.5">150%</button>
-              <button class="btn-secondary sm focusable font-preset" data-scale="1.75">175%</button>
-            </div>
-          </div>
-          <div class="setting-row">
-            <span data-i18n="font_custom_label">مقیاس فونت دلخواه</span>
-            <div class="btn-group">
-              <button id="btnFontMinus" class="btn-secondary sm focusable">−5%</button>
-              <span id="fontReadout" class="count-pill">100%</span>
-              <button id="btnFontPlus" class="btn-secondary sm focusable">+5%</button>
-            </div>
-          </div>
-          <div class="setting-row">
-            <span data-i18n="half_price_label">اولویت با سرورهای نیم‌بها (ایران)</span>
-            <button id="btnToggleIranHp" class="btn-secondary sm focusable">OFF</button>
-          </div>
-          <p class="muted about-line">TvEasy v0.9 • Samsung Smart TV (Tizen 3.0–8.0+) • github.com/arshiatxd/TVZ---TvEasy</p>
         </div>
       </section>
     </main>
+
+    <!-- ADD COUNTRY GRID MODAL (Single / Multi-Select) -->
+    <div id="countryModal" class="tz-modal hidden">
+      <div class="tz-modal-card panel">
+        <div class="col-head">
+          <h2 class="col-title" data-i18n="add_country">افزودن کشور</h2>
+          <div class="btn-group">
+            <button id="btnCountryCancel" class="btn-secondary sm pill focusable" data-i18n="close">بستن</button>
+            <button id="btnCountryApply" class="btn-primary sm pill focusable" data-i18n="apply">اعمال</button>
+          </div>
+        </div>
+        <div id="countryModalGrid" class="tz-country-grid"></div>
+      </div>
+    </div>
 
     <!-- FULLSCREEN PLAYER OVERLAY (avplay + hls.js fallback) -->
     <div id="playerOverlay" class="player-overlay hidden">

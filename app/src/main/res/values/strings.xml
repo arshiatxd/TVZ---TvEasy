@@ -88,6 +88,20 @@
     <string name="country_pl">Poland</string>
     <string name="country_gr">Greece</string>
     <string name="country_pt">Portugal</string>
+    <string name="country_eg">Egypt</string>
+    <string name="country_pk">Pakistan</string>
+    <string name="country_mx">Mexico</string>
+    <string name="country_cn">China</string>
+    <string name="country_no">Norway</string>
+    <string name="country_fi">Finland</string>
+    <string name="country_at">Austria</string>
+    <string name="country_be">Belgium</string>
+    <string name="country_dk">Denmark</string>
+    <string name="country_ie">Ireland</string>
+    <string name="country_nz">New Zealand</string>
+    <string name="country_za">South Africa</string>
+    <string name="country_ua">Ukraine</string>
+    <string name="country_ro">Romania</string>
 
     <!-- Sports & PPV -->
     <string name="ppv_title">Live Sports</string>
@@ -391,4 +405,18 @@
     <string name="sports_no_live_title">No live matches right now</string>
     <string name="sports_show_all_matches">Show All Matches</string>
     <string name="watch_match">Watch Match</string>
+    <string name="add_country">Add Country</string>
+    <string name="apply">Apply</string>
+    <string name="sort_popular">Popular</string>
+    <string name="sort_newest">Newest</string>
+    <string name="sort_rating">Top Rated</string>
+    <string name="show_all">Show All</string>
+    <string name="anime_action">Action</string>
+    <string name="anime_adventure">Adventure</string>
+    <string name="anime_comedy">Comedy</string>
+    <string name="anime_fantasy">Fantasy</string>
+    <string name="anime_popular">Most Popular Anime</string>
+    <string name="anime_top_rated">Top Rated Anime</string>
+    <string name="settings_general">General</string>
+    <string name="settings_about">About</string>
 </resources>

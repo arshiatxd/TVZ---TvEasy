@@ -297,6 +297,87 @@ html, body {
 }
 .btn-group { display: flex; align-items: center; gap: 10px; }
 .about-line { margin-top: auto; font-size: 0.72em; }
+.pill { border-radius: 999px; }
+
+.tizen-settings-shell { display: flex; gap: 22px; height: 100%; }
+.tizen-settings-sidebar { width: 320px; display: flex; flex-direction: column; gap: 10px; }
+.st-nav {
+  width: 100%;
+  text-align: start;
+  padding: 16px 22px;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.88em;
+  font-weight: 700;
+  cursor: pointer;
+}
+.st-nav.active { background: var(--panel-alt); color: var(--text); border-color: var(--border); }
+.tizen-settings-body { flex: 1; overflow-y: auto; }
+.tz-st-section { display: flex; flex-direction: column; gap: 14px; max-width: 1020px; }
+.setting-row {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  padding: 20px 8px;
+}
+
+.list-item.add-country {
+  margin-top: 8px;
+  border: 2px dashed var(--accent);
+  color: var(--accent);
+  justify-content: center;
+  font-weight: 800;
+}
+.tz-modal {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 1920px;
+  height: 1080px;
+  background: rgba(5, 8, 15, 0.82);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9000;
+}
+.tz-modal-card {
+  width: 1440px;
+  max-height: 860px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.tz-country-grid {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-content: flex-start;
+}
+.tz-country-tile {
+  width: 262px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  border: 2px solid var(--border);
+  background: var(--panel-alt);
+  color: var(--text);
+  font-size: 0.78em;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+}
+.tz-country-tile.selected {
+  border-color: var(--accent);
+  background: rgba(59, 130, 246, 0.25);
+}
+.sched-crests { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.sched-crest { width: 38px; height: 38px; border-radius: 50%; background: #ffffff; padding: 4px; object-fit: contain; }
 
 .player-overlay {
   position: fixed;

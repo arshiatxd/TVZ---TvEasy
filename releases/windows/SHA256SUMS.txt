@@ -1,4 +1,4 @@
-4dff28b15921767c2bc46b27986afb0cece7827d30408a4d0c72cb5465ab0cc2  TvEasy-Windows-v0.9-Setup.exe
-8c63b90603aa49c2d9938a7cc5c09dbc574b39719840fbe7f6ec785a9b3b091a  TvEasy-Windows-v0.9-Portable.exe
-93684fba8a79d9311cbeea9496ee732f228d416351df63e91969cff3c09a8082  TvEasy-Windows-v0.9-Portable.zip
-8bf948fbd872b4f0ef2840b42b802092af76f2993a8954e5e38c896e826d117b  TvEasy-Windows-v0.9-Store.appx
+8df2a6b442d441f5cb7d1eed52cf0de8742c3df8d0833bb4d3d4d7f9532d2d2c  TvEasy-Windows-v0.9-Setup.exe
+8c8c88fbafbe55a79f5721b2fbea442184dc75fdf14f72a7d8218c10175b2861  TvEasy-Windows-v0.9-Portable.exe
+2a296626eb2560239153dd8a2f57c1e881f83b82dcc2d7b2a1f093d506b5e433  TvEasy-Windows-v0.9-Portable.zip
+e32298cb1d99365d0c23fdee65e9a9e49fa5d6d9d4b1ec1a53f5912e70a0f66d  TvEasy-Windows-v0.9-Store.appx

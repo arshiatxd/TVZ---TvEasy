@@ -257,16 +257,16 @@
               <input type="text" class="field" id="cartoonSearchInput" data-i18n-placeholder="search_cartoons" placeholder="جستجوی کارتون یا انیمه…" />
               <button type="button" class="search-clear hidden" data-clear="cartoonSearchInput" aria-label="Clear">✕</button>
             </div>
-            <select id="cartoonAnimSortSelect" class="field select hidden" aria-label="Sort">
+            <select id="cartoonAnimSortSelect" class="field select" aria-label="Sort">
               <option value="popular" data-i18n="sort_popular">محبوب‌ترین</option>
               <option value="newest" data-i18n="sort_newest">جدیدترین</option>
               <option value="rating" data-i18n="sort_rating">بالاترین امتیاز</option>
             </select>
             <button class="btn" id="btnRefreshCartoons" type="button" data-i18n="refresh">بروزرسانی</button>
           </div>
-          <div class="filter-strip-row hidden" id="cartoonFilterRow">
+          <div class="filter-strip-row" id="cartoonFilterRow">
             <div class="chip-row panel-strip" id="cartoonFilterChips"></div>
-            <div class="segmented origin-toggle hidden" id="cartoonOriginToggle">
+            <div class="segmented origin-toggle" id="cartoonOriginToggle">
               <button class="seg-btn active" data-cartoon-origin="all" type="button" data-i18n="origin_all">همه</button>
               <button class="seg-btn" data-cartoon-origin="iranian" type="button" data-i18n="origin_iranian">ایرانی</button>
               <button class="seg-btn" data-cartoon-origin="foreign" type="button" data-i18n="origin_foreign">خارجی</button>
@@ -357,101 +357,122 @@
         </section>
 
         <!-- ===== TAB: SETTINGS (Matte Theme, Custom Toggle, Font Size, Download Folder) ===== -->
+        <!-- ===== TAB: SETTINGS (Stremio-Style Sidebar + Single-Column List with Pill Controls) ===== -->
         <section class="tab-view" id="tab-settings">
-          <div class="settings-grid">
-            <div class="settings-card panel">
-              <h3 data-i18n="set_appearance">ظاهر و زبان</h3>
-              <label class="setting-row">
-                <span data-i18n="set_language">زبان برنامه</span>
-                <select id="settingLanguage" class="field select">
-                  <option value="fa">فارسی</option>
-                  <option value="en">English</option>
-                </select>
-              </label>
-              <label class="setting-row">
-                <span data-i18n="set_theme">تم برنامه</span>
-                <select id="settingTheme" class="field select">
-                  <option value="dark">تیره / Dark</option>
-                  <option value="light">روشن / Light</option>
-                </select>
-              </label>
-              <div class="setting-row column">
-                <div class="font-size-head">
-                  <span data-i18n="set_font_size">اندازه فونت</span>
-                  <strong id="fontScaleReadout">100%</strong>
-                </div>
-                <select id="settingFontSize" class="field select">
-                  <option value="0.75">75% (کوچک / Small)</option>
-                  <option value="1">100% (معمولی / Normal)</option>
-                  <option value="1.25">125% (بزرگ / Large)</option>
-                  <option value="1.5">150% (خیلی بزرگ / XL)</option>
-                  <option value="1.75">175% (تلویزیون / TV Jumbo)</option>
-                </select>
-                <input type="range" id="settingFontSlider" class="font-slider" min="60" max="200" step="5" value="100" />
-              </div>
-            </div>
+          <div class="settings-shell">
+            <aside class="settings-sidebar">
+              <button type="button" class="st-nav-item active" data-st-sec="secGeneral" data-i18n="set_general">عمومی</button>
+              <button type="button" class="st-nav-item" data-st-sec="secPlayback" data-i18n="set_playback">پخش و دانلود</button>
+              <button type="button" class="st-nav-item" data-st-sec="secSources" data-i18n="set_sources_nav">منابع و لیست‌ها</button>
+              <button type="button" class="st-nav-item" data-st-sec="secAbout" data-i18n="set_about">درباره و آپدیت</button>
+            </aside>
 
-            <div class="settings-card panel">
-              <h3 data-i18n="set_playback">پخش و دانلود</h3>
-              <div class="setting-row">
-                <span data-i18n="set_auto_failover">سوییچ خودکار سرور خراب</span>
-                <label class="toggle">
-                  <input type="checkbox" id="settingAutoFailover" />
-                  <span class="toggle-track"></span>
-                </label>
-              </div>
-              <div class="setting-row" id="rowIranHalfPrice" data-non-store="true">
-                <span data-i18n="set_iran_half_price">اولویت سرورهای نیم‌بها (داخل ایران)</span>
-                <label class="toggle">
-                  <input type="checkbox" id="settingPreferIranHalfPrice" />
-                  <span class="toggle-track"></span>
-                </label>
-              </div>
-              <label class="setting-row">
-                <span data-i18n="set_timeout">تایم‌اوت سرور (ثانیه)</span>
-                <input type="number" id="settingTimeout" min="5" max="40" class="field small" />
-              </label>
-              <div class="setting-row column" id="rowDownloadFolder" data-non-store="true">
-                <span data-i18n="set_dl_folder">پوشه دانلودها</span>
-                <div class="inline-form">
-                  <input type="text" id="settingDownloadFolder" class="field" dir="ltr" readonly />
-                  <button class="btn" id="btnSettingsChooseFolder" type="button" data-i18n="change_folder">تغییر پوشه</button>
-                </div>
-              </div>
-            </div>
+            <div class="settings-list-col" id="settingsScrollArea">
+              <div class="settings-inner">
+                <section class="st-section" id="secGeneral">
+                  <h3 class="st-section-title" data-i18n="set_general">عمومی</h3>
+                  <div class="st-row">
+                    <span class="st-label" data-i18n="set_language">زبان برنامه</span>
+                    <select id="settingLanguage" class="st-select">
+                      <option value="fa">فارسی</option>
+                      <option value="en">English</option>
+                    </select>
+                  </div>
+                  <div class="st-row">
+                    <span class="st-label" data-i18n="set_theme">تم برنامه</span>
+                    <select id="settingTheme" class="st-select">
+                      <option value="dark">تیره / Dark</option>
+                      <option value="light">روشن / Light</option>
+                    </select>
+                  </div>
+                  <div class="st-row">
+                    <span class="st-label" data-i18n="set_font_size">اندازه فونت</span>
+                    <select id="settingFontSize" class="st-select">
+                      <option value="0.75">75% (کوچک / Small)</option>
+                      <option value="1">100% (معمولی / Normal)</option>
+                      <option value="1.25">125% (بزرگ / Large)</option>
+                      <option value="1.5">150% (خیلی بزرگ / XL)</option>
+                      <option value="1.75">175% (تلویزیون / TV Jumbo)</option>
+                    </select>
+                  </div>
+                  <div class="st-row st-row-stack">
+                    <div class="font-size-head">
+                      <span class="st-label" data-i18n="set_font_custom">مقیاس دقیق فونت</span>
+                      <strong id="fontScaleReadout">100%</strong>
+                    </div>
+                    <input type="range" id="settingFontSlider" class="font-slider" min="60" max="200" step="5" value="100" />
+                  </div>
+                </section>
 
-            <div class="settings-card panel" id="cardPortals" data-non-store="true">
-              <h3 data-i18n="set_portals">آدرس منابع</h3>
-              <label class="setting-row column">
-                <span data-i18n="movies_source_url">آدرس منبع فیلم</span>
-                <input type="text" id="settingSweetfoxUrl" class="field" dir="ltr" />
-              </label>
-              <label class="setting-row column">
-                <span data-i18n="sports_source_url">آدرس منبع ورزش</span>
-                <input type="text" id="settingPpvUrl" class="field" dir="ltr" />
-              </label>
-              <button class="btn primary" id="btnSaveUrls" type="button" data-i18n="save">ذخیره</button>
-            </div>
+                <section class="st-section" id="secPlayback">
+                  <h3 class="st-section-title" data-i18n="set_playback">پخش و دانلود</h3>
+                  <div class="st-row">
+                    <span class="st-label" data-i18n="set_auto_failover">سوییچ خودکار سرور خراب</span>
+                    <label class="toggle">
+                      <input type="checkbox" id="settingAutoFailover" />
+                      <span class="toggle-track"></span>
+                    </label>
+                  </div>
+                  <div class="st-row" id="rowIranHalfPrice" data-non-store="true">
+                    <span class="st-label" data-i18n="set_iran_half_price">اولویت سرورهای نیم‌بها (داخل ایران)</span>
+                    <label class="toggle">
+                      <input type="checkbox" id="settingPreferIranHalfPrice" />
+                      <span class="toggle-track"></span>
+                    </label>
+                  </div>
+                  <div class="st-row">
+                    <span class="st-label" data-i18n="set_timeout">تایم‌اوت سرور (ثانیه)</span>
+                    <input type="number" id="settingTimeout" min="5" max="40" class="st-input st-num" />
+                  </div>
+                  <div class="st-row st-row-stack" id="rowDownloadFolder" data-non-store="true">
+                    <span class="st-label" data-i18n="set_dl_folder">پوشه دانلودها</span>
+                    <div class="st-inline">
+                      <input type="text" id="settingDownloadFolder" class="st-input" dir="ltr" readonly />
+                      <button class="st-btn" id="btnSettingsChooseFolder" type="button" data-i18n="change_folder">تغییر پوشه</button>
+                    </div>
+                  </div>
+                </section>
 
-            <div class="settings-card panel">
-              <h3 data-i18n="set_playlists">لیست‌های M3U شخصی</h3>
-              <div class="inline-form">
-                <input type="text" id="playlistNameInput" class="field" data-i18n-placeholder="playlist_name" placeholder="نام لیست" />
-                <input type="text" id="playlistUrlInput" class="field" dir="ltr" placeholder="https://.../list.m3u" />
-                <button class="btn primary" id="btnAddPlaylist" type="button">+</button>
-              </div>
-              <div id="customPlaylistsBox" class="mini-list"></div>
-            </div>
+                <section class="st-section" id="secSources">
+                  <h3 class="st-section-title" data-i18n="set_sources_nav">منابع و لیست‌ها</h3>
+                  <div id="cardPortals" data-non-store="true" class="st-sub-group">
+                    <div class="st-row st-row-stack">
+                      <span class="st-label" data-i18n="movies_source_url">آدرس منبع فیلم</span>
+                      <input type="text" id="settingSweetfoxUrl" class="st-input" dir="ltr" />
+                    </div>
+                    <div class="st-row st-row-stack">
+                      <span class="st-label" data-i18n="sports_source_url">آدرس منبع ورزش</span>
+                      <div class="st-inline">
+                        <input type="text" id="settingPpvUrl" class="st-input" dir="ltr" />
+                        <button class="st-btn primary" id="btnSaveUrls" type="button" data-i18n="save">ذخیره</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="st-row st-row-stack">
+                    <span class="st-label" data-i18n="set_playlists">لیست‌های M3U شخصی</span>
+                    <div class="st-inline">
+                      <input type="text" id="playlistNameInput" class="st-input" data-i18n-placeholder="playlist_name" placeholder="نام لیست" />
+                      <input type="text" id="playlistUrlInput" class="st-input" dir="ltr" placeholder="https://.../list.m3u" />
+                      <button class="st-btn primary" id="btnAddPlaylist" type="button">+</button>
+                    </div>
+                    <div id="customPlaylistsBox" class="mini-list"></div>
+                  </div>
+                </section>
 
-            <div class="settings-card panel span-2 credit-card">
-              <div>
-                <h3 id="creditTitle">TvEasy v0.9</h3>
-                <p class="muted" id="updateStatusText" data-i18n="credit_sub">پروژه متن‌باز برای تماشای بدون تبلیغ تلویزیون، ورزش و فیلم</p>
-                <p class="dmca-note hidden" id="storeDmcaNote" data-i18n="store_dmca_disclaimer"></p>
-              </div>
-              <div class="btn-group">
-                <button class="btn" id="btnCheckUpdate" data-non-store="true" type="button" data-i18n="check_update">بررسی آپدیت</button>
-                <button class="btn primary" id="btnOpenGithub" data-non-store="true" type="button">GitHub ↗</button>
+                <section class="st-section" id="secAbout">
+                  <h3 class="st-section-title" data-i18n="set_about">درباره و آپدیت</h3>
+                  <div class="st-row">
+                    <div>
+                      <strong id="creditTitle">TvEasy v0.9</strong>
+                      <p class="muted" id="updateStatusText" data-i18n="credit_sub">پروژه متن‌باز برای تماشای بدون تبلیغ تلویزیون، ورزش و فیلم</p>
+                    </div>
+                    <div class="btn-group">
+                      <button class="st-btn" id="btnCheckUpdate" data-non-store="true" type="button" data-i18n="check_update">بررسی آپدیت</button>
+                      <button class="st-btn primary" id="btnOpenGithub" data-non-store="true" type="button">GitHub ↗</button>
+                    </div>
+                  </div>
+                  <p class="dmca-note hidden" id="storeDmcaNote" data-i18n="store_dmca_disclaimer"></p>
+                </section>
               </div>
             </div>
           </div>
