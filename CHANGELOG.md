@@ -9,6 +9,15 @@
 <div dir="rtl">
 
 ### فارسی (Patch Notes)
+- **بازطراحی سینمایی بخش ورزش (Desktop & Android):**
+  - افزودن **بنر اسلایدشو مسابقات ورزشی (Sports Hero Banner Carousel)** با لوگوی رسمی تیم‌ها، نشان لیگ، ساعت شروع/برچسب `• زنده`، نتیجه و دکمه‌های قابل کلیک شبکه‌های پخش‌کننده.
+  - افزودن **قفسه‌های افقی ورزشی** در دسکتاپ (`مسابقات ویژه فوتبال`، `رویدادهای زنده ورزشی`، `آپارات اسپرت و آنتن نیم‌بها` با تصویر پیش‌نمایش و فیلتر دقیق‌تر، `کانال‌های زنده ورزشی` و `بسکتبال NBA و UFC`) به‌همراه وضعیت خالی هوشمند در حالت `زنده` با دکمه‌های سریع نمایش همه مسابقات یا رفتن به کانال‌های ورزشی.
+- **طراحی ترکیبی یکپارچه Filimo × TvEasy و قفسه‌های طولانی شبیه Netflix:**
+  - گسترش ویترین فیلم و سریال به **۹ تا ۱۰ قفسه افقی** (`ادامه تماشا`، `ترندهای روز`، `فیلم‌های برگزیده`، `سریال‌های برگزیده`، `سینما و سریال ایرانی`، `دوبله فارسی`، `اکشن و هیجان‌انگیز`، `کمدی و خانوادگی`، `علمی‌تخیلی و درام`، `برترین امتیازها`) و بخش کارتون/انیمه به **۵ قفسه** با فلش‌های اسکرول **`‹` / `›`** روی هاور و کارت جایگزین شیک برای پوسترهای ناموجود.
+  - نوار ابزار نیمه‌شفاف و یکپارچه با تب‌ها و چیپ‌های کپسولی (با حفظ کامل ساختار نوارهای جستجو) و بهینه‌سازی کنتراست تم روشن و تیره.
+- **بازطراحی گوشی اندروید (الهام‌گرفته از Netflix App Redesign):**
+  - تبدیل منوی پایین گوشی به **نوار کپسولی شناور و گرد با پس‌زمینه نیمه‌شفاف شیشه‌ای** (با رعایت کامل حاشیه دکمه‌های ناوبری سیستم و بدون تغییر در ریل کناری تلویزیون) و فاصله امن `96dp` در انتهای تمام لیست‌ها.
+  - افزودن **بنر سینمایی بلند + قفسه‌های افقی پوستر** در بخش فیلم، کارتون و انیمه و **کارت ویژه مسابقه با لوگوی تیم‌ها** در بخش ورزش گوشی.
 - **طراحی سینمایی جدید برای فیلم، سریال، کارتون و انیمه (الهام‌گرفته از Stremio):**
   - افزودن **بنر اسلایدشو (Hero Banner Carousel)** با دکمه پخش، دانلود، نقطه‌های ناوبری، مکث و جابجایی خودکار، همراه با **قفسه‌های افقی پوستر** (`ادامه تماشا`، `فیلم‌های برگزیده`، `سریال‌های برگزیده`، `سینمای ایران` و `دوبله فارسی`) در دسکتاپ و هدر سینمایی در اندروید.
   - اصلاح تداخل کنترل‌های اسلایدر در حالت فارسی (RTL) و انتقال کامل دکمه‌های ناوبری بنر به سمت مقابل دکمه پخش.
@@ -45,6 +54,15 @@
 <div dir="ltr">
 
 ### English (Patch Notes)
+- **Cinematic Sports Redesign (Windows Desktop & Android):**
+  - Added a **Sports Hero Banner Carousel** featuring team crests inside crisp high-contrast emblem badges, league pill, kickoff / `• LIVE` badge, live score, and clickable broadcaster CTAs.
+  - Added **5 horizontal Sports shelves** on Desktop (`Featured Football Matches`, `Live Sports Events`, `Aparat Sport & Anten` with tighter sport keyword filtering & studio thumbnails, `Live Sports TV Channels`, and `NBA & UFC / Combat`) plus a helpful empty `LIVE` state with 1-click **Show All Matches** and **Sports TV Channels** actions.
+- **Seamless Filimo × TvEasy UI & Longer Netflix-Style Shelves:**
+  - Expanded Movies & Series Showcase to **9–10 horizontal shelves** (`Continue Watching`, `Trending Now`, `Featured Movies`, `Featured Series`, `Iranian Cinema & Series`, `Persian Dubbed`, `Action & Thriller`, `Comedy & Family`, `Sci-Fi & Drama`, `Top Rated`) and Cartoons/Anime to **5 shelves** with hover **`‹` / `›`** carousel scroll arrows and styled fallback cards for missing posters.
+  - Updated toolbars, segmented tabs, and filter pills to a seamless translucent Filimo × TvEasy hybrid style (**keeping all search bars untouched**) verified across Dark/Light × EN/FA (`0` errors).
+- **Android Phone Redesign (Netflix App Redesign Inspired):**
+  - Replaced the docked phone bottom bar with a **floating, rounded, frosted translucent pill navigation bar** (respecting system bar insets, leaving Android TV's left rail untouched) with `96dp` bottom scroll clearance across all tabs.
+  - Added a **tall cinematic Hero banner + horizontal poster shelves** for Movies, Cartoons & Anime on Phone, plus a **featured matchup Hero card with team crests** and upgraded match cards on Sports.
 - **Cinematic Hero Carousel & Poster Shelves (Movies, Series, Cartoons & Anime):**
   - Added a **Stremio-style Hero Banner Carousel** (Watch, Download, dots, Prev/Next, Pause, auto-advance) and **horizontal poster shelves** (`Continue Watching`, `Featured Movies`, `Featured Series`, `Iranian Cinema`, `Persian Dubbed`) on Windows Desktop, plus a featured Hero banner on Android.
   - Fixed RTL hero carousel controls overlapping the Watch button by explicitly anchoring `.hero-controls` to the opposite inline edge.

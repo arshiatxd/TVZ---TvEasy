@@ -162,19 +162,101 @@
         android:layout_marginTop="4dp"
         android:layout_weight="1">
 
+        <!-- Phone Netflix-Style Showcase for Anime & Animations -->
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/cartoonsShowcaseScroll"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingBottom="96dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <FrameLayout
+                    android:id="@+id/cartoonsShowcaseHero"
+                    android:layout_width="match_parent"
+                    android:layout_height="214dp"
+                    android:layout_marginBottom="14dp"
+                    android:background="@drawable/bg_panel">
+
+                    <ImageView
+                        android:id="@+id/cartoonsShowcaseHeroImg"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@null"
+                        android:scaleType="centerCrop" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@drawable/bg_netflix_hero_scrim" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="bottom"
+                        android:orientation="vertical"
+                        android:padding="15dp">
+
+                        <TextView
+                            android:id="@+id/cartoonsShowcaseHeroTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="2"
+                            android:textColor="@color/white"
+                            android:textSize="20sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/cartoonsShowcaseHeroMeta"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:textColor="#CBD5E1"
+                            android:textSize="11.5sp" />
+
+                        <androidx.appcompat.widget.AppCompatButton
+                            android:id="@+id/btnCartoonsHeroWatch"
+                            android:layout_width="wrap_content"
+                            android:layout_height="34dp"
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_gold_pill_btn"
+                            android:paddingStart="18dp"
+                            android:paddingEnd="18dp"
+                            android:text="@string/movie_action_watch"
+                            android:textAllCaps="false"
+                            android:textColor="#0F172A"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </FrameLayout>
+
+                <LinearLayout
+                    android:id="@+id/cartoonsShelvesContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/cartoonsLiveList"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
-            android:paddingBottom="12dp" />
+            android:paddingBottom="96dp" />
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/cartoonsChannelList"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
-            android:paddingBottom="12dp"
+            android:paddingBottom="96dp"
             android:visibility="gone" />
 
         <androidx.recyclerview.widget.RecyclerView
@@ -182,7 +264,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
-            android:paddingBottom="12dp"
+            android:paddingBottom="96dp"
             android:visibility="gone" />
 
         <TextView

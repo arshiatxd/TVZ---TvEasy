@@ -35,6 +35,7 @@ import com.tveasy.app.data.SweetFoxItem
 import com.tveasy.app.data.SweetFoxSeason
 import com.tveasy.app.databinding.FragmentCartoonsBinding
 import com.tveasy.app.databinding.ItemPpvEventBinding
+import com.tveasy.app.databinding.ItemShelfPosterBinding
 import com.tveasy.app.databinding.ItemSweetfoxBinding
 import com.tveasy.app.model.Channel
 import com.tveasy.app.ui.player.AudioRouteFixer
@@ -193,12 +194,19 @@ class CartoonsFragment : Fragment() {
         binding.tabCartoonsAnimations.isSelected = tab == SUB_ANIMATIONS
         binding.cartoonsLiveList.visibility = if (tab == SUB_LIVE) View.VISIBLE else View.GONE
         binding.cartoonsChannelList.visibility = if (tab == SUB_CHANNELS) View.VISIBLE else View.GONE
-        binding.cartoonsAnimGrid.visibility = if (tab == SUB_ANIMATIONS || tab == SUB_ANIME) View.VISIBLE else View.GONE
         binding.cartoonsAnimChips.visibility = if (tab == SUB_ANIMATIONS) View.VISIBLE else View.GONE
+        val usePhoneShowcase = !DeviceUtils.isTv(requireContext()) && currentQuery.isBlank() &&
+            (tab == SUB_ANIME || tab == SUB_ANIMATIONS)
+        binding.cartoonsShowcaseScroll.visibility = if (usePhoneShowcase) View.VISIBLE else View.GONE
+        binding.cartoonsAnimGrid.visibility = if (!usePhoneShowcase && (tab == SUB_ANIMATIONS || tab == SUB_ANIME)) View.VISIBLE else View.GONE
         if (tab == SUB_ANIME) {
-            if (animeItems.isEmpty()) loadAnime() else animAdapter.submit(animeItems)
+            if (animeItems.isEmpty()) loadAnime() else {
+                animAdapter.submit(animeItems)
+                if (usePhoneShowcase) renderCartoonShowcase()
+            }
         } else if (tab == SUB_ANIMATIONS) {
             applyAnimFilter()
+            if (usePhoneShowcase) renderCartoonShowcase()
         } else if (tab == SUB_CHANNELS && currentChannels.size <= 4) {
             syncCartoonChannels()
         }
@@ -221,7 +229,13 @@ class CartoonsFragment : Fragment() {
             if (_binding == null) return@launch
             binding.cartoonsProgress.visibility = View.INVISIBLE
             animeItems = list
-            if (activeSubTab == SUB_ANIME) animAdapter.submit(animeItems)
+            if (activeSubTab == SUB_ANIME) {
+                animAdapter.submit(animeItems)
+                val showSc = !DeviceUtils.isTv(requireContext()) && currentQuery.isBlank() && animeItems.isNotEmpty()
+                binding.cartoonsShowcaseScroll.visibility = if (showSc) View.VISIBLE else View.GONE
+                binding.cartoonsAnimGrid.visibility = if (showSc) View.GONE else View.VISIBLE
+                if (showSc) renderCartoonShowcase()
+            }
             updateEmptyState()
         }
     }
@@ -351,7 +365,85 @@ class CartoonsFragment : Fragment() {
             subOk && originOk
         }
         animAdapter.submit(filtered)
+        if (activeSubTab == SUB_ANIMATIONS) {
+            val showSc = !DeviceUtils.isTv(requireContext()) && currentQuery.isBlank() && filtered.isNotEmpty()
+            binding.cartoonsShowcaseScroll.visibility = if (showSc) View.VISIBLE else View.GONE
+            binding.cartoonsAnimGrid.visibility = if (showSc) View.GONE else View.VISIBLE
+            if (showSc) renderCartoonShowcase()
+        }
         updateEmptyState()
+    }
+
+    private fun renderCartoonShowcase() {
+        val b = _binding ?: return
+        val heroPool = if (activeSubTab == SUB_ANIME) animeItems else animItems
+        val hero = heroPool.firstOrNull() ?: return
+        b.cartoonsShowcaseHeroTitle.text = MovieLandApiClient.pickLocalizedTitle(hero, app.prefs.language)
+        b.cartoonsShowcaseHeroMeta.text = listOf(hero.type, hero.year, if (hero.rating.isNotBlank()) "★ ${hero.rating}" else "")
+            .filter { it.isNotBlank() }.joinToString(" • ")
+        if (hero.posterUrl.isNotBlank()) b.cartoonsShowcaseHeroImg.load(hero.posterUrl) { size(900, 420) }
+        else b.cartoonsShowcaseHeroImg.setImageDrawable(null)
+        b.btnCartoonsHeroWatch.setOnClickListener { onAnimationSelected(hero) }
+
+        val container = b.cartoonsShelvesContainer
+        container.removeAllViews()
+        if (activeSubTab == SUB_ANIME) {
+            val half = (animeItems.size + 1) / 2
+            addCartoonShelf(container, getString(R.string.kitsu_trending), animeItems.take(half))
+            addCartoonShelf(container, getString(R.string.kitsu_airing), animeItems.drop(half))
+            addCartoonShelf(container, getString(R.string.featured_animations), animItems)
+        } else {
+            addCartoonShelf(container, getString(R.string.featured_animations), animItems)
+            addCartoonShelf(container, getString(R.string.persian_dubbed), animItems.filter { it.dubbed || it.bilingual })
+            addCartoonShelf(container, getString(R.string.kitsu_trending), animeItems)
+        }
+    }
+
+    private fun addCartoonShelf(parent: LinearLayout, title: String, list: List<SweetFoxItem>) {
+        if (list.isEmpty()) return
+        val ctx = requireContext()
+        val d = resources.displayMetrics.density
+        parent.addView(TextView(ctx).apply {
+            text = title
+            textSize = 15f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(ContextCompat.getColor(ctx, R.color.text_primary))
+            setPadding(0, (4 * d).toInt(), 0, (6 * d).toInt())
+        })
+        parent.addView(RecyclerView(ctx).apply {
+            layoutManager = LinearLayoutManager(ctx, LinearLayoutManager.HORIZONTAL, false)
+            isNestedScrollingEnabled = false
+            itemAnimator = null
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = (14 * d).toInt() }
+            adapter = CartoonShelfAdapter(list.take(18), { app.prefs.language }) { onAnimationSelected(it) }
+        })
+    }
+
+    private class CartoonShelfAdapter(
+        private val items: List<SweetFoxItem>,
+        private val languageProvider: () -> String,
+        private val onClick: (SweetFoxItem) -> Unit
+    ) : RecyclerView.Adapter<CartoonShelfAdapter.VH>() {
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
+            VH(ItemShelfPosterBinding.inflate(LayoutInflater.from(parent.context), parent, false))
+        override fun getItemCount() = items.size
+        override fun onBindViewHolder(holder: VH, position: Int) {
+            val item = items[position]
+            holder.binding.shelfTitle.text = MovieLandApiClient.pickLocalizedTitle(item, languageProvider())
+            holder.binding.shelfMeta.text = listOf(item.type, item.year).filter { it.isNotBlank() }.joinToString(" • ")
+            if (item.rating.isNotBlank()) {
+                holder.binding.shelfRating.visibility = View.VISIBLE
+                holder.binding.shelfRating.text = "★ ${item.rating}"
+            } else holder.binding.shelfRating.visibility = View.GONE
+            holder.binding.shelfBadge.visibility = View.GONE
+            if (item.posterUrl.isNotBlank()) holder.binding.shelfPosterImg.load(item.posterUrl) { size(232, 340) }
+            else holder.binding.shelfPosterImg.setImageDrawable(null)
+            holder.binding.root.setOnClickListener { onClick(item) }
+        }
+        class VH(val binding: ItemShelfPosterBinding) : RecyclerView.ViewHolder(binding.root)
     }
 
     private fun updateEmptyState() {

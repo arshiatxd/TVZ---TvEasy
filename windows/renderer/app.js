@@ -128,13 +128,31 @@ const I18N = {
     third_country_note: '* کانال‌های این کشور از پیش بارگذاری نشده‌اند. برای دریافت جدیدترین لینک‌ها روی دکمه «بروزرسانی» بزنید.',
     see_all: 'مشاهده همه',
     continue_watching: 'ادامه تماشا',
+    trending_now: 'ترندهای روز',
     featured_movies: 'فیلم‌های برگزیده',
     featured_series: 'سریال‌های برگزیده',
     iranian_cinema: 'سینما و سریال ایرانی',
     persian_dubbed: 'دوبله فارسی',
+    action_thriller: 'اکشن و هیجان‌انگیز',
+    comedy_family: 'کمدی و خانوادگی',
+    scifi_drama: 'علمی‌تخیلی و درام',
+    top_rated: 'برترین امتیازها',
     kitsu_trending: 'انیمه‌های ترند — Kitsu',
     kitsu_airing: 'در حال پخش — Kitsu',
+    kitsu_popular: 'محبوب‌ترین انیمه‌ها — Kitsu',
     featured_animations: 'انیمیشن‌های برگزیده',
+    cartoons_tv_channels: 'کانال‌های کارتون و کودک',
+    cartoons_live_247: 'پخش زنده ۲۴/۷ کارتون',
+    sports_featured_football: 'مسابقات ویژه فوتبال',
+    sports_live_ppv: 'رویدادهای زنده ورزشی',
+    sports_aparat_anten: 'آپارات اسپرت و آنتن (نیم‌بها)',
+    sports_tv_channels: 'کانال‌های زنده ورزشی',
+    sports_nba_ufc: 'بسکتبال NBA و مبارزات UFC',
+    sports_no_live_title: 'هم‌اکنون مسابقه زنده‌ای در حال پخش نیست',
+    sports_no_live_desc: 'می‌توانید برنامه بازی‌های پیش‌رو را ببینید یا کانال‌های زنده ورزشی را پخش کنید.',
+    sports_show_all_matches: 'نمایش همه مسابقات',
+    sports_watch_tv: 'کانال‌های ورزشی زنده',
+    watch_match: 'تماشای مسابقه',
     github_m3u_hint: 'لینک مستقیم .m3u یا لینک ریپو/پوشه GitHub را وارد کنید',
     import_all: 'افزودن همه',
     aparat_geoblock_note: '* آپارات اسپرت از خارج ایران ممکن است محدودیت IP (خطای VPN) داشته باشد. کاربران خارج کشور می‌توانند از کانال‌های جایگزین زیر استفاده کنند:',
@@ -274,13 +292,31 @@ const I18N = {
     third_country_note: '* Channels for this country are not preloaded. Click "Refresh" to fetch the latest playlist.',
     see_all: 'See All',
     continue_watching: 'Continue Watching',
+    trending_now: 'Trending Now',
     featured_movies: 'Featured - Movie',
     featured_series: 'Featured - Series',
     iranian_cinema: 'Iranian Cinema & Series',
     persian_dubbed: 'Persian Dubbed',
+    action_thriller: 'Action & Thriller',
+    comedy_family: 'Comedy & Family',
+    scifi_drama: 'Sci-Fi & Drama',
+    top_rated: 'Top Rated',
     kitsu_trending: 'Kitsu Trending - Anime',
     kitsu_airing: 'Kitsu Top Airing - Anime',
+    kitsu_popular: 'Kitsu Most Popular - Anime',
     featured_animations: 'Featured - Animations',
+    cartoons_tv_channels: 'Live Cartoon TV Channels',
+    cartoons_live_247: 'Live 24/7 Cartoons',
+    sports_featured_football: 'Featured Football Matches',
+    sports_live_ppv: 'Live Sports Events',
+    sports_aparat_anten: 'Aparat Sport & Anten (Iran Half-Price)',
+    sports_tv_channels: 'Live Sports TV Channels',
+    sports_nba_ufc: 'NBA & UFC / Combat',
+    sports_no_live_title: 'No live matches right now',
+    sports_no_live_desc: 'Browse upcoming scheduled matches or jump straight into live Sports TV channels.',
+    sports_show_all_matches: 'Show All Matches',
+    sports_watch_tv: 'Sports TV Channels',
+    watch_match: 'Watch Match',
     github_m3u_hint: 'Paste a direct .m3u URL or any GitHub repo/folder/blob link',
     import_all: 'Import All',
     aparat_geoblock_note: '* Aparat Sport may restrict non-Iran IPs (VPN Error). Outside Iran, use the live fallback sports channels below:',
@@ -371,10 +407,12 @@ const state = {
   cartoonAnims: [],
   animeTrending: [],
   animeAiring: [],
+  animePopular: [],
   customChannels: [],
   customSourceFilter: 'CUSTOM',
   customCategoryFilter: 'ALL',
   movies: [],
+  moviesShowcase: null,
   moviesMediaFilter: 'all',
   moviesOriginFilter: 'all',
   moviesGenreId: null,
@@ -388,6 +426,7 @@ const state = {
   cartoonsShowFullGrid: false,
   heroIndexMovies: 0,
   heroIndexCartoons: 0,
+  heroIndexSports: 0,
   heroPaused: false,
   heroTimer: null,
   portalServers: [],
@@ -526,22 +565,25 @@ function switchTab(tab) {
     document.body.classList.remove('floating-pip');
   }
   if (tab === 'sports') {
-    if (state.sportSubTab === 'schedule' && !state.sportsSchedule.length) loadSportsSchedule();
-    else if (state.sportSubTab === 'events' && !state.ppvEvents.length) loadPpvEvents();
-    else if (state.sportSubTab === 'iranlive' && !state.iranLiveSports) loadIranLiveSports();
-    else if (state.sportSubTab === 'channels') loadSportsChannels();
-    else renderSports();
+    if (!state.sportsSchedule.length) loadSportsSchedule();
+    if (!state.ppvEvents.length) loadPpvEvents();
+    if (!state.iranLiveSports) loadIranLiveSports();
+    if (!state.sportsChannels.length) loadSportsChannels();
+    renderSports();
   }
   if (tab === 'cartoons') {
     renderCartoonFilterChips();
-    if (state.cartoonSubTab === 'anime' && !state.animeTrending.length) loadKitsuAnimeHome();
-    else if (state.cartoonSubTab === 'live' && !state.ppvEvents.length) loadPpvEvents().then(() => renderCartoons());
-    else if (state.cartoonSubTab === 'channels') loadCartoonChannels();
-    else if (state.cartoonSubTab === 'animations' && !state.cartoonAnims.length) loadCartoonAnims();
+    if (!state.animeTrending.length) loadKitsuAnimeHome();
+    if (!state.cartoonAnims.length) loadCartoonAnims();
+    if (!state.cartoonChannels.length) loadCartoonChannels();
+    if (state.cartoonSubTab === 'live' && !state.ppvEvents.length) loadPpvEvents().then(() => renderCartoons());
     else renderCartoons();
   }
   if (tab === 'custom') loadCustomChannels();
-  if (tab === 'movies' && !state.movies.length) loadMoviesPage(true);
+  if (tab === 'movies') {
+    if (!state.movies.length) loadMoviesPage(true);
+    if (!state.moviesShowcase && typeof window.loadMoviesShowcase === 'function') window.loadMoviesShowcase();
+  }
   if (tab === 'downloads') renderDownloads();
 }
 

@@ -382,4 +382,13 @@
     <string name="featured_label">Featured</string>
     <string name="kitsu_trending">Kitsu Trending Anime</string>
     <string name="kitsu_airing">Kitsu Top Airing Anime</string>
+    <string name="trending_now">Trending Now</string>
+    <string name="featured_movies">Featured Movies</string>
+    <string name="featured_series">Featured Series</string>
+    <string name="iranian_cinema">Iranian Cinema &amp; Series</string>
+    <string name="persian_dubbed">Persian Dubbed</string>
+    <string name="featured_animations">Featured Animations</string>
+    <string name="sports_no_live_title">No live matches right now</string>
+    <string name="sports_show_all_matches">Show All Matches</string>
+    <string name="watch_match">Watch Match</string>
 </resources>

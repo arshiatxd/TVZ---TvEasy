@@ -250,7 +250,7 @@ async function fetchIranLiveSports({ force = false } = {}) {
   ]);
 
   const rawItems = Array.isArray(aparatJson?.data) ? aparatJson.data : [];
-  const sportKeywords = /فوتبال|ورزش|لیگ|مسابقه|کشتی|والیبال|بسکتبال|دربی|تکواندو|کارتینگ|sport|football|soccer|ufc|nba|live/i;
+  const sportKeywords = /فوتبال|ورزش|لیگ|مسابقه|کشتی|والیبال|بسکتبال|دربی|تکواندو|کارتینگ|sport|football|soccer|ufc|nba|tennis|boxing/i;
   const parsed = rawItems
     .map((item) => {
       const a = item?.attributes || {};

@@ -114,39 +114,42 @@
             app:tint="@color/focus_icon_tint" />
     </LinearLayout>
 
-    <!-- Main Content Column -->
-    <LinearLayout
+    <!-- Main Content Frame (lets content scroll behind floating translucent pill bottom nav on Phone) -->
+    <FrameLayout
+        android:id="@+id/mainContentFrame"
         android:layout_width="0dp"
         android:layout_height="match_parent"
-        android:layout_weight="1"
-        android:orientation="vertical">
+        android:layout_weight="1">
 
         <FrameLayout
             android:id="@+id/fragmentContainer"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1" />
+            android:layout_height="match_parent" />
 
-        <!-- Phone Bottom Navigation Bar (6 compact tabs) -->
+        <!-- Netflix-Style Floating Translucent Pill Bottom Navigation Bar (Phone only) -->
         <LinearLayout
             android:id="@+id/phoneBottomNav"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@color/bg_surface"
+            android:layout_height="62dp"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="12dp"
+            android:layout_marginBottom="12dp"
+            android:background="@drawable/bg_floating_bottom_nav"
+            android:elevation="12dp"
             android:gravity="center"
-            android:minHeight="60dp"
             android:orientation="horizontal"
-            android:paddingStart="2dp"
+            android:paddingStart="6dp"
             android:paddingTop="5dp"
-            android:paddingEnd="2dp"
+            android:paddingEnd="6dp"
             android:paddingBottom="5dp">
 
             <LinearLayout
                 android:id="@+id/bottomTv"
                 android:layout_width="0dp"
-                android:layout_height="50dp"
+                android:layout_height="48dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_focusable_nav"
+                android:background="@drawable/bg_floating_nav_item"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
@@ -167,15 +170,15 @@
                     android:maxLines="1"
                     android:text="@string/nav_tv"
                     android:textColor="@color/text_primary"
-                    android:textSize="9.5sp" />
+                    android:textSize="9sp" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/bottomSports"
                 android:layout_width="0dp"
-                android:layout_height="50dp"
+                android:layout_height="48dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_focusable_nav"
+                android:background="@drawable/bg_floating_nav_item"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
@@ -196,15 +199,15 @@
                     android:maxLines="1"
                     android:text="@string/nav_sports"
                     android:textColor="@color/text_primary"
-                    android:textSize="9.5sp" />
+                    android:textSize="9sp" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/bottomCartoons"
                 android:layout_width="0dp"
-                android:layout_height="50dp"
+                android:layout_height="48dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_focusable_nav"
+                android:background="@drawable/bg_floating_nav_item"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
@@ -225,15 +228,15 @@
                     android:maxLines="1"
                     android:text="@string/nav_cartoons"
                     android:textColor="@color/text_primary"
-                    android:textSize="9.5sp" />
+                    android:textSize="9sp" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/bottomMovies"
                 android:layout_width="0dp"
-                android:layout_height="50dp"
+                android:layout_height="48dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_focusable_nav"
+                android:background="@drawable/bg_floating_nav_item"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
@@ -254,15 +257,15 @@
                     android:maxLines="1"
                     android:text="@string/nav_movies"
                     android:textColor="@color/text_primary"
-                    android:textSize="9.5sp" />
+                    android:textSize="9sp" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/bottomCustom"
                 android:layout_width="0dp"
-                android:layout_height="50dp"
+                android:layout_height="48dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_focusable_nav"
+                android:background="@drawable/bg_floating_nav_item"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
@@ -283,15 +286,15 @@
                     android:maxLines="1"
                     android:text="@string/nav_custom"
                     android:textColor="@color/text_primary"
-                    android:textSize="9.5sp" />
+                    android:textSize="9sp" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/bottomSettings"
                 android:layout_width="0dp"
-                android:layout_height="50dp"
+                android:layout_height="48dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_focusable_nav"
+                android:background="@drawable/bg_floating_nav_item"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
@@ -312,8 +315,8 @@
                     android:maxLines="1"
                     android:text="@string/nav_settings"
                     android:textColor="@color/text_primary"
-                    android:textSize="9.5sp" />
+                    android:textSize="9sp" />
             </LinearLayout>
         </LinearLayout>
-    </LinearLayout>
+    </FrameLayout>
 </LinearLayout>

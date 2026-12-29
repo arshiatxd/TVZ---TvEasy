@@ -36,6 +36,7 @@ import com.tveasy.app.data.SweetFoxItem
 import com.tveasy.app.data.SweetFoxSeason
 import com.tveasy.app.databinding.FragmentMoviesBinding
 import com.tveasy.app.databinding.ItemPortalBookmarkBinding
+import com.tveasy.app.databinding.ItemShelfPosterBinding
 import com.tveasy.app.databinding.ItemSweetfoxBinding
 import com.tveasy.app.model.WebPortalBookmark
 import com.tveasy.app.ui.player.AudioRouteFixer
@@ -814,6 +815,8 @@ class MoviesFragment : Fragment() {
             }
             hasMorePages = sfList.isNotEmpty() || mlList.isNotEmpty()
             sweetFoxAdapter.submit(displayedItems.toList())
+            binding.moviesShowcaseScroll.visibility = View.GONE
+            binding.moviesGridWrap.visibility = View.VISIBLE
             binding.moviesHeroCard.visibility = View.GONE
             binding.moviesEmptyText.visibility = if (displayedItems.isEmpty()) View.VISIBLE else View.GONE
             if (displayedItems.isEmpty() && reset && openWebOnEmpty) {
@@ -889,12 +892,121 @@ class MoviesFragment : Fragment() {
             hasMorePages = sfList.isNotEmpty() || mlList.isNotEmpty()
             if (currentQuery.isBlank()) {
                 sweetFoxAdapter.submit(displayedItems.toList())
-                updateHeroCard(displayedItems.firstOrNull())
+                val usePhoneShowcase = !DeviceUtils.isTv(requireContext()) &&
+                    activeMediaFilter == "all" &&
+                    activeOriginFilter == "all" &&
+                    activeGenreId == null &&
+                    displayedItems.isNotEmpty()
+                if (usePhoneShowcase) {
+                    binding.moviesShowcaseScroll.visibility = View.VISIBLE
+                    binding.moviesGridWrap.visibility = View.GONE
+                    renderPhoneShowcase(displayedItems.toList())
+                } else {
+                    binding.moviesShowcaseScroll.visibility = View.GONE
+                    binding.moviesGridWrap.visibility = View.VISIBLE
+                    updateHeroCard(displayedItems.firstOrNull())
+                }
                 binding.moviesEmptyText.visibility = if (displayedItems.isEmpty()) View.VISIBLE else View.GONE
             } else {
+                binding.moviesShowcaseScroll.visibility = View.GONE
+                binding.moviesGridWrap.visibility = View.VISIBLE
                 binding.moviesHeroCard.visibility = View.GONE
             }
         }
+    }
+
+    private fun renderPhoneShowcase(items: List<SweetFoxItem>) {
+        val b = _binding ?: return
+        val hero = items.firstOrNull() ?: return
+        b.moviesShowcaseHeroTitle.text = MovieLandApiClient.pickLocalizedTitle(hero, app.prefs.language)
+        b.moviesShowcaseHeroMeta.text = listOf(hero.type, hero.year, if (hero.rating.isNotBlank()) "★ ${hero.rating}" else "")
+            .filter { it.isNotBlank() }
+            .joinToString(" • ")
+        if (hero.posterUrl.isNotBlank()) {
+            b.moviesShowcaseHeroImg.load(hero.posterUrl) { size(900, 480) }
+        } else {
+            b.moviesShowcaseHeroImg.setImageDrawable(null)
+        }
+        b.btnShowcaseHeroWatch.setOnClickListener { onItemSelected(hero, autoDownload = false) }
+        b.btnShowcaseHeroDownload.setOnClickListener { onItemSelected(hero, autoDownload = true) }
+
+        val container = b.moviesShelvesContainer
+        container.removeAllViews()
+        val moviesOnly = items.filter { it.mediaType.equals("movie", true) }
+        val seriesOnly = items.filter { it.mediaType.equals("tv", true) }
+        val irOnly = items.filter { it.isIranian }
+        val dubOnly = items.filter { it.dubbed || it.bilingual }
+        val topRated = items.sortedByDescending { it.rating.toDoubleOrNull() ?: 0.0 }
+
+        addPhoneShelf(container, getString(R.string.trending_now), items)
+        addPhoneShelf(container, getString(R.string.featured_movies), moviesOnly)
+        addPhoneShelf(container, getString(R.string.featured_series), seriesOnly)
+        addPhoneShelf(container, getString(R.string.iranian_cinema), irOnly)
+        addPhoneShelf(container, getString(R.string.persian_dubbed), dubOnly)
+        addPhoneShelf(container, getString(R.string.featured_label), topRated)
+    }
+
+    private fun addPhoneShelf(parent: LinearLayout, title: String, list: List<SweetFoxItem>) {
+        if (list.isEmpty()) return
+        val ctx = requireContext()
+        val d = resources.displayMetrics.density
+        val header = TextView(ctx).apply {
+            text = title
+            textSize = 15f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(ContextCompat.getColor(ctx, R.color.text_primary))
+            setPadding(0, (4 * d).toInt(), 0, (6 * d).toInt())
+        }
+        parent.addView(header)
+        val rv = RecyclerView(ctx).apply {
+            layoutManager = LinearLayoutManager(ctx, LinearLayoutManager.HORIZONTAL, false)
+            isNestedScrollingEnabled = false
+            itemAnimator = null
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = (14 * d).toInt() }
+            adapter = ShelfPosterAdapter(
+                items = list.take(18),
+                languageProvider = { app.prefs.language },
+                onClick = { onItemSelected(it, autoDownload = false) }
+            )
+        }
+        parent.addView(rv)
+    }
+
+    private class ShelfPosterAdapter(
+        private val items: List<SweetFoxItem>,
+        private val languageProvider: () -> String,
+        private val onClick: (SweetFoxItem) -> Unit
+    ) : RecyclerView.Adapter<ShelfPosterAdapter.VH>() {
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
+            VH(ItemShelfPosterBinding.inflate(LayoutInflater.from(parent.context), parent, false))
+        override fun getItemCount() = items.size
+        override fun onBindViewHolder(holder: VH, position: Int) {
+            val item = items[position]
+            val ctx = holder.binding.root.context
+            holder.binding.shelfTitle.text = MovieLandApiClient.pickLocalizedTitle(item, languageProvider())
+            holder.binding.shelfMeta.text = listOf(item.type, item.year).filter { it.isNotBlank() }.joinToString(" • ")
+            val badgeText = when {
+                item.bilingual -> ctx.getString(R.string.badge_dual)
+                item.dubbed -> ctx.getString(R.string.badge_dub)
+                item.isIranian -> ctx.getString(R.string.badge_ir)
+                else -> ""
+            }
+            holder.binding.shelfBadge.visibility = if (badgeText.isNotBlank()) View.VISIBLE else View.GONE
+            holder.binding.shelfBadge.text = badgeText
+            if (item.rating.isNotBlank()) {
+                holder.binding.shelfRating.visibility = View.VISIBLE
+                holder.binding.shelfRating.text = "★ ${item.rating}"
+            } else {
+                holder.binding.shelfRating.visibility = View.GONE
+            }
+            if (item.posterUrl.isNotBlank()) holder.binding.shelfPosterImg.load(item.posterUrl) { size(232, 340) }
+            else holder.binding.shelfPosterImg.setImageDrawable(null)
+            holder.binding.root.setOnClickListener { onClick(item) }
+        }
+        class VH(val binding: ItemShelfPosterBinding) : RecyclerView.ViewHolder(binding.root)
     }
 
     private fun updateHeroCard(item: SweetFoxItem?) {

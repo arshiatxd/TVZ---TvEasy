@@ -130,8 +130,30 @@
     });
   }
 
-  function buildPosterShelf(title, items, { isContinue = false, onSeeAll = null, onClickItem = null } = {}) {
-    if (!items || !items.length) return null;
+  function attachShelfArrows(wrap, row) {
+    const prev = document.createElement('button');
+    prev.type = 'button';
+    prev.className = 'shelf-nav-btn prev';
+    prev.setAttribute('aria-label', 'Previous');
+    prev.textContent = '‹';
+    const next = document.createElement('button');
+    next.type = 'button';
+    next.className = 'shelf-nav-btn next';
+    next.setAttribute('aria-label', 'Next');
+    next.textContent = '›';
+    const scrollByDir = (sign) => {
+      const rtl = document.documentElement.dir === 'rtl';
+      const delta = rtl ? -sign * 540 : sign * 540;
+      row.scrollBy({ left: delta, behavior: 'smooth' });
+    };
+    prev.onclick = (e) => { e.stopPropagation(); scrollByDir(-1); };
+    next.onclick = (e) => { e.stopPropagation(); scrollByDir(1); };
+    wrap.appendChild(prev);
+    wrap.appendChild(next);
+  }
+
+  function buildCustomShelf(title, nodes, { onSeeAll = null } = {}) {
+    if (!nodes || !nodes.length) return null;
     const sec = document.createElement('section');
     sec.className = 'shelf-section';
     const head = document.createElement('div');
@@ -151,16 +173,29 @@
     wrap.className = 'shelf-row-wrap';
     const row = document.createElement('div');
     row.className = 'shelf-row';
-    for (const item of items.slice(0, 18)) {
+    for (const node of nodes) row.appendChild(node);
+    wrap.appendChild(row);
+    attachShelfArrows(wrap, row);
+    sec.appendChild(wrap);
+    return sec;
+  }
+
+  function buildPosterShelf(title, items, { isContinue = false, onSeeAll = null, onClickItem = null } = {}) {
+    if (!items || !items.length) return null;
+    const nodes = items.slice(0, 22).map((item) => {
       const card = document.createElement('button');
       card.type = 'button';
       card.className = 'shelf-card';
       const displayTitle = localizedMovieTitle(item);
-      const sub = [item.year, item.rating ? `★ ${item.rating}` : ''].filter(Boolean).join(' • ');
+      const sub = [item.year, item.type || ''].filter(Boolean).join(' • ');
       card.innerHTML = `
         <div class="shelf-poster">
-          ${item.posterUrl ? `<img src="${escapeHtml(item.posterUrl)}" alt="${escapeHtml(displayTitle)}" loading="lazy" onerror="this.style.opacity='0.2'" />` : ''}
-          ${isContinue ? `<div class="cw-play-badge">▶</div><div class="cw-progress"><i style="width:${Number(item._progress) || 35}%"></i></div>` : ''}
+          <div class="shelf-poster-fallback">${escapeHtml(displayTitle)}</div>
+          ${item.posterUrl ? `<img src="${escapeHtml(item.posterUrl)}" alt="" loading="lazy" onerror="this.remove()" />` : ''}
+          ${item.rating ? `<span class="shelf-rating-pill">★ ${escapeHtml(item.rating)}</span>` : ''}
+          ${isContinue
+            ? `<div class="cw-play-badge">▶</div><div class="cw-progress"><i style="width:${Number(item._progress) || 35}%"></i></div>`
+            : `<div class="shelf-hover-play">▶</div>`}
         </div>
         <div class="shelf-card-title">${escapeHtml(displayTitle)}</div>
         ${sub ? `<div class="shelf-card-sub">${escapeHtml(sub)}</div>` : ''}
@@ -169,11 +204,29 @@
         recordContinueWatching(item);
         if (onClickItem) onClickItem(item);
       };
-      row.appendChild(card);
+      return card;
+    });
+    return buildCustomShelf(title, nodes, { onSeeAll });
+  }
+
+  function crestHtml(logoUrl, teamName, cls = 'sports-crest-sm') {
+    const initials = String(teamName || '?').replace(/[^A-Za-z0-9\u0600-\u06FF]/g, '').slice(0, 3).toUpperCase() || '?';
+    return `<span class="${cls}">${logoUrl ? `<img src="${escapeHtml(logoUrl)}" alt="" onerror="const p=this.parentNode;this.remove();if(p)p.textContent='${escapeHtml(initials)}';" />` : escapeHtml(initials)}</span>`;
+  }
+
+  async function loadMoviesShowcase(force = false) {
+    if (state.storeEdition || !window.tveasy.fetchMoviesShowcase) return;
+    if (!force && state.moviesShowcase) {
+      renderMoviesShowcase();
+      return;
     }
-    wrap.appendChild(row);
-    sec.appendChild(wrap);
-    return sec;
+    try {
+      const data = await window.tveasy.fetchMoviesShowcase({ force });
+      if (data && typeof data === 'object') {
+        state.moviesShowcase = data;
+        renderMoviesShowcase();
+      }
+    } catch (_) {}
   }
 
   function renderMoviesShowcase() {
@@ -189,28 +242,50 @@
     grid.classList.toggle('hidden', !showGrid);
     if (showGrid) return;
 
+    const sc = state.moviesShowcase || {};
     const all = state.movies || [];
-    const moviesOnly = all.filter((x) => x.mediaType === 'movie');
-    const seriesOnly = all.filter((x) => x.mediaType === 'tv');
-    const irOnly = all.filter((x) => x.isIranian);
-    const dubOnly = all.filter((x) => x.dubbed || x.bilingual);
+    const trending = (sc.trending && sc.trending.length) ? sc.trending : all;
+    const moviesOnly = (sc.movies && sc.movies.length) ? sc.movies : all.filter((x) => x.mediaType === 'movie');
+    const seriesOnly = (sc.series && sc.series.length) ? sc.series : all.filter((x) => x.mediaType === 'tv');
+    const irOnly = (sc.iranian && sc.iranian.length) ? sc.iranian : all.filter((x) => x.isIranian);
+    const dubOnly = (sc.dubbed && sc.dubbed.length) ? sc.dubbed : all.filter((x) => x.dubbed || x.bilingual);
+    const scifiDrama = [];
+    const sdSeen = new Set();
+    for (const item of [...(sc.scifi || []), ...(sc.drama || [])]) {
+      const k = String(item.tmdbId || item.mlUid || item.titleEn || item.title || '').toLowerCase();
+      if (!k || sdSeen.has(k)) continue;
+      sdSeen.add(k);
+      scifiDrama.push(item);
+    }
     const cw = loadContinueWatching().filter((x) => !x.isAnime);
 
     buildHeroBanner(
       hero,
-      all.slice(0, 6),
+      ((sc.hero && sc.hero.length) ? sc.hero : trending).slice(0, 6),
       'heroIndexMovies',
       (item) => handleMovieClick(item, false),
       (item) => handleMovieClick(item, true)
     );
     shelves.innerHTML = '';
 
+    const openGenre = (gid) => {
+      state.moviesGenreId = gid;
+      state.moviesShowFullGrid = true;
+      renderMovieGenreChips();
+      loadMoviesPage(true);
+    };
+
     const defs = [
       { title: t('continue_watching'), list: cw, isContinue: true, onSeeAll: null },
+      { title: t('trending_now'), list: trending, onSeeAll: () => { state.moviesShowFullGrid = true; renderMoviesShowcase(); renderMovies(); } },
       { title: t('featured_movies'), list: moviesOnly, onSeeAll: () => { state.moviesShowFullGrid = true; state.moviesMediaFilter = 'movie'; renderMoviesShowcase(); renderMovies(); } },
       { title: t('featured_series'), list: seriesOnly, onSeeAll: () => { state.moviesShowFullGrid = true; state.moviesMediaFilter = 'tv'; renderMoviesShowcase(); renderMovies(); } },
       { title: t('iranian_cinema'), list: irOnly, onSeeAll: () => { state.moviesShowFullGrid = true; state.moviesOriginFilter = 'iranian'; renderMoviesShowcase(); renderMovies(); } },
-      { title: t('persian_dubbed'), list: dubOnly, onSeeAll: () => { state.moviesShowFullGrid = true; state.moviesMediaFilter = 'dubbed'; renderMoviesShowcase(); renderMovies(); } }
+      { title: t('persian_dubbed'), list: dubOnly, onSeeAll: () => { state.moviesShowFullGrid = true; state.moviesMediaFilter = 'dubbed'; renderMoviesShowcase(); renderMovies(); } },
+      { title: t('action_thriller'), list: sc.action || [], onSeeAll: () => openGenre(28) },
+      { title: t('comedy_family'), list: sc.comedy || [], onSeeAll: () => openGenre(35) },
+      { title: t('scifi_drama'), list: scifiDrama, onSeeAll: () => openGenre(878) },
+      { title: t('top_rated'), list: sc.topRated || [], onSeeAll: () => { state.moviesSort = 'rating'; state.moviesShowFullGrid = true; if ($('movieSortSelect')) $('movieSortSelect').value = 'rating'; renderMoviesShowcase(); renderMovies(); } }
     ];
     for (const d of defs) {
       const el = buildPosterShelf(d.title, d.list, {
@@ -225,7 +300,7 @@
   async function loadKitsuAnimeHome(force = false) {
     if (state.storeEdition || !window.tveasy.fetchKitsuAnime) return;
     const q = $('cartoonSearchInput').value.trim();
-    if (!force && !q && state.animeTrending && state.animeTrending.length) {
+    if (!force && !q && state.animeTrending && state.animeTrending.length && state.animePopular && state.animePopular.length) {
       renderCartoonsEnhanced();
       return;
     }
@@ -234,17 +309,21 @@
         const found = await window.tveasy.fetchKitsuAnime({ mode: 'search', query: q, force });
         state.animeTrending = found;
         state.animeAiring = [];
+        state.animePopular = [];
       } else {
-        const [tr, air] = await Promise.all([
+        const [tr, air, pop] = await Promise.all([
           window.tveasy.fetchKitsuAnime({ mode: 'trending', force }),
-          window.tveasy.fetchKitsuAnime({ mode: 'airing', force })
+          window.tveasy.fetchKitsuAnime({ mode: 'airing', force }),
+          window.tveasy.fetchKitsuAnime({ mode: 'popular', force })
         ]);
         state.animeTrending = tr || [];
         state.animeAiring = air || [];
+        state.animePopular = pop || [];
       }
     } catch (_) {
       state.animeTrending = [];
       state.animeAiring = [];
+      state.animePopular = [];
     }
     renderCartoonsEnhanced();
   }
@@ -269,35 +348,70 @@
       const heroPool = state.cartoonSubTab === 'anime' ? state.animeTrending : state.cartoonAnims;
       buildHeroBanner(
         hero,
-        heroPool.slice(0, 6),
+        (heroPool || []).slice(0, 6),
         'heroIndexCartoons',
         (item) => handleMovieClick(item, false),
         null
       );
 
+      const channelNodes = (state.cartoonChannels || []).slice(0, 18).map((ch) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'sports-channel-card';
+        btn.innerHTML = `
+          <span class="flag-circle">${flagMarkup(ch.countryCode)}</span>
+          <div style="flex:1;min-width:0">
+            <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px">${escapeHtml(ch.name)}</strong>
+            <span class="muted">${ch.servers.length} ${escapeHtml(t('server_suffix'))}</span>
+          </div>
+        `;
+        btn.onclick = () => { switchTab('tv'); playChannel(ch, ch.lastWorkingServerIndex || 0); };
+        return btn;
+      });
+
+      const addShelf = (el) => { if (el) shelves.appendChild(el); };
+
       if (state.cartoonSubTab === 'anime') {
-        const s1 = buildPosterShelf(t('kitsu_trending'), state.animeTrending, {
+        addShelf(buildPosterShelf(t('kitsu_trending'), state.animeTrending, {
           onSeeAll: () => { state.cartoonsShowFullGrid = true; renderCartoonsEnhanced(); },
           onClickItem: (it) => handleMovieClick(it, false)
-        });
-        const s2 = buildPosterShelf(t('kitsu_airing'), state.animeAiring, {
+        }));
+        addShelf(buildPosterShelf(t('kitsu_airing'), state.animeAiring, {
           onSeeAll: () => { state.cartoonsShowFullGrid = true; renderCartoonsEnhanced(); },
           onClickItem: (it) => handleMovieClick(it, false)
-        });
-        if (s1) shelves.appendChild(s1);
-        if (s2) shelves.appendChild(s2);
+        }));
+        addShelf(buildPosterShelf(t('kitsu_popular'), state.animePopular, {
+          onSeeAll: () => { state.cartoonsShowFullGrid = true; renderCartoonsEnhanced(); },
+          onClickItem: (it) => handleMovieClick(it, false)
+        }));
+        addShelf(buildPosterShelf(t('featured_animations'), state.cartoonAnims || [], {
+          onSeeAll: () => { document.querySelector('.seg-btn[data-cartoon-sub="animations"]')?.click(); },
+          onClickItem: (it) => handleMovieClick(it, false)
+        }));
+        addShelf(buildCustomShelf(t('cartoons_tv_channels'), channelNodes, {
+          onSeeAll: () => { document.querySelector('.seg-btn[data-cartoon-sub="channels"]')?.click(); }
+        }));
       } else {
         const list = state.cartoonAnims || [];
-        const s1 = buildPosterShelf(t('featured_animations'), list, {
+        addShelf(buildPosterShelf(t('featured_animations'), list, {
           onSeeAll: () => { state.cartoonsShowFullGrid = true; renderCartoonsEnhanced(); },
           onClickItem: (it) => handleMovieClick(it, false)
-        });
-        const s2 = buildPosterShelf(t('persian_dubbed'), list.filter((x) => x.dubbed || x.bilingual), {
+        }));
+        addShelf(buildPosterShelf(t('persian_dubbed'), list.filter((x) => x.dubbed || x.bilingual), {
           onSeeAll: null,
           onClickItem: (it) => handleMovieClick(it, false)
-        });
-        if (s1) shelves.appendChild(s1);
-        if (s2) shelves.appendChild(s2);
+        }));
+        addShelf(buildPosterShelf(t('iranian_cinema'), list.filter((x) => x.isIranian), {
+          onSeeAll: null,
+          onClickItem: (it) => handleMovieClick(it, false)
+        }));
+        addShelf(buildPosterShelf(t('kitsu_trending'), state.animeTrending || [], {
+          onSeeAll: () => { document.querySelector('.seg-btn[data-cartoon-sub="anime"]')?.click(); },
+          onClickItem: (it) => handleMovieClick(it, false)
+        }));
+        addShelf(buildCustomShelf(t('cartoons_tv_channels'), channelNodes, {
+          onSeeAll: () => { document.querySelector('.seg-btn[data-cartoon-sub="channels"]')?.click(); }
+        }));
       }
       return;
     }
@@ -307,12 +421,16 @@
       grid.classList.add('hidden');
       animGrid.classList.remove('hidden');
       animGrid.innerHTML = '';
-      const combined = [...(state.animeTrending || []), ...(state.animeAiring || [])];
+      const combined = [...(state.animeTrending || []), ...(state.animeAiring || []), ...(state.animePopular || [])];
       if (!combined.length) {
         animGrid.innerHTML = `<p class="muted" style="padding:14px">${escapeHtml(t('empty_channels'))}</p>`;
         return;
       }
+      const seen = new Set();
       for (const item of combined) {
+        const k = String(item.kitsuId || item.title);
+        if (seen.has(k)) continue;
+        seen.add(k);
         const card = document.createElement('div');
         card.className = 'poster-card';
         const displayTitle = localizedMovieTitle(item);
@@ -334,13 +452,202 @@
     origRenderCartoons();
   }
 
+  function buildSportsHeroBanner(container, matches) {
+    if (!container) return;
+    const pool = (matches || []).slice(0, 6);
+    if (!pool.length) {
+      container.classList.add('hidden');
+      container.innerHTML = '';
+      return;
+    }
+    container.classList.remove('hidden');
+    const idx = ((Number(state.heroIndexSports) || 0) % pool.length + pool.length) % pool.length;
+    state.heroIndexSports = idx;
+    const m = pool[idx];
+    const isFa = state.settings.language !== 'en';
+    const home = m.homeTeam || (String(m.title || '').split(' vs ')[0] || m.title || '');
+    const away = m.awayTeam || (String(m.title || '').split(' vs ')[1] || '');
+    const statusBadge = m.status === 'LIVE'
+      ? `<span class="live-pill"><i></i>${escapeHtml(t('live_badge'))}</span>`
+      : `<span class="sports-kickoff-pill">${escapeHtml(m.status === 'FT' ? t('ft_badge') : formatKickoffLocal(m.dateIso) || t('upcoming_badge'))}</span>`;
+    const primaryBc = (m.broadcasters || [])[0] || { label: 'IRIB Varzesh', query: 'varzesh' };
+
+    container.innerHTML = `
+      <div class="sports-hero-inner">
+        <div class="sports-hero-top">
+          <span class="sports-league-pill">${escapeHtml(isFa ? (m.leagueFa || m.league) : m.league)}</span>
+          ${statusBadge}
+        </div>
+        <div class="sports-hero-matchup">
+          <div class="sports-hero-team">
+            ${crestHtml(m.homeLogo, home, 'sports-crest-lg')}
+            <span class="sports-hero-team-name">${escapeHtml(home)}</span>
+          </div>
+          <span class="sports-hero-vs">${escapeHtml(m.score || 'VS')}</span>
+          ${away ? `
+          <div class="sports-hero-team">
+            ${crestHtml(m.awayLogo, away, 'sports-crest-lg')}
+            <span class="sports-hero-team-name">${escapeHtml(away)}</span>
+          </div>` : ''}
+        </div>
+        <div class="sports-hero-actions">
+          <button type="button" class="hero-watch-btn" data-sh-watch="1">▶ ${escapeHtml(t('watch_match'))}</button>
+          <span class="bc-pill-holder" style="display:inline-flex;gap:6px;flex-wrap:wrap"></span>
+        </div>
+      </div>
+      <div class="hero-controls" dir="ltr">
+        <button type="button" class="hero-icon-btn" data-hero-prev="1" aria-label="Previous">‹</button>
+        <div class="hero-dots">
+          ${pool.map((_, i) => `<button type="button" class="hero-dot${i === idx ? ' active' : ''}" data-hero-dot="${i}" aria-label="Slide ${i + 1}"></button>`).join('')}
+        </div>
+        <button type="button" class="hero-icon-btn" data-hero-next="1" aria-label="Next">›</button>
+        <button type="button" class="hero-icon-btn" data-hero-pause="1" aria-label="Pause">${state.heroPaused ? '▶' : '❚❚'}</button>
+      </div>
+    `;
+    container.querySelector('[data-sh-watch]')?.addEventListener('click', () => playBroadcasterByQuery(primaryBc.query));
+    const bcHolder = container.querySelector('.bc-pill-holder');
+    for (const bc of (m.broadcasters || []).slice(0, 4)) {
+      const pill = document.createElement('button');
+      pill.type = 'button';
+      pill.className = 'bc-pill';
+      pill.textContent = `📺 ${bc.label}`;
+      pill.onclick = () => playBroadcasterByQuery(bc.query);
+      bcHolder.appendChild(pill);
+    }
+    container.querySelector('[data-hero-prev]')?.addEventListener('click', () => {
+      state.heroIndexSports = (idx - 1 + pool.length) % pool.length;
+      buildSportsHeroBanner(container, matches);
+    });
+    container.querySelector('[data-hero-next]')?.addEventListener('click', () => {
+      state.heroIndexSports = (idx + 1) % pool.length;
+      buildSportsHeroBanner(container, matches);
+    });
+    container.querySelector('[data-hero-pause]')?.addEventListener('click', () => {
+      state.heroPaused = !state.heroPaused;
+      buildSportsHeroBanner(container, matches);
+    });
+    container.querySelectorAll('[data-hero-dot]').forEach((d) => {
+      d.addEventListener('click', () => {
+        state.heroIndexSports = Number(d.dataset.heroDot) || 0;
+        buildSportsHeroBanner(container, matches);
+      });
+    });
+  }
+
+  function buildMatchCard(m, gridMode = false) {
+    const isFa = state.settings.language !== 'en';
+    const card = document.createElement('div');
+    card.className = `sports-match-card${gridMode ? ' grid-mode' : ''}`;
+    const home = m.homeTeam || (String(m.title || '').split(' vs ')[0] || m.title || '');
+    const away = m.awayTeam || (String(m.title || '').split(' vs ')[1] || '');
+    const badgeHtml = m.status === 'LIVE'
+      ? `<span class="live-pill"><i></i>${escapeHtml(t('live_badge'))}</span>`
+      : `<span class="mini-tag">${escapeHtml(m.status === 'FT' ? t('ft_badge') : formatKickoffLocal(m.dateIso) || t('upcoming_badge'))}</span>`;
+    card.innerHTML = `
+      <div class="schedule-head">
+        <span>${escapeHtml(isFa ? (m.leagueFa || m.league) : m.league)}</span>
+        ${badgeHtml}
+      </div>
+      <div class="match-team-row">
+        <div class="match-team-side">
+          ${crestHtml(m.homeLogo, home)}
+          <span class="match-team-name">${escapeHtml(home)}</span>
+        </div>
+        <span class="schedule-score">${escapeHtml(m.score || 'VS')}</span>
+        ${away ? `
+        <div class="match-team-side" style="justify-content:flex-end">
+          <span class="match-team-name" style="text-align:end">${escapeHtml(away)}</span>
+          ${crestHtml(m.awayLogo, away)}
+        </div>` : ''}
+      </div>
+      <div class="broadcaster-row"></div>
+    `;
+    const bRow = card.querySelector('.broadcaster-row');
+    for (const bc of (m.broadcasters || []).slice(0, 5)) {
+      const pill = document.createElement('button');
+      pill.type = 'button';
+      pill.className = 'bc-pill';
+      pill.textContent = `📺 ${bc.label}`;
+      pill.onclick = () => playBroadcasterByQuery(bc.query);
+      bRow.appendChild(pill);
+    }
+    return card;
+  }
+
+  function buildAparatCard(item, gridMode = false, isPortal = false) {
+    const isFa = state.settings.language !== 'en';
+    const card = document.createElement('div');
+    card.className = `sports-aparat-card${gridMode ? ' grid-mode' : ''}`;
+    if (isPortal) {
+      card.innerHTML = `
+        <div class="aparat-thumb-wrap">
+          <div class="aparat-thumb-label">
+            <img src="../assets/ic_flag_ir.png" class="inline-ir-flag" style="width:24px;height:24px" alt="IR" />
+            <span>${escapeHtml(item.name)}</span>
+          </div>
+          <span class="live-pill event-live-overlay"><i></i>${escapeHtml(t('iran_hp_badge'))}</span>
+        </div>
+        <p class="muted" style="font-size:11.5px;line-height:1.45;flex:1">${escapeHtml(isFa ? item.descFa : item.descEn)}</p>
+        <button type="button" class="btn primary">${escapeHtml(t('open_with_commentator'))}</button>
+      `;
+      card.querySelector('button').onclick = (e) => {
+        e.stopPropagation();
+        openPortal({ title: item.name, servers: [{ label: item.name, url: item.url }] });
+      };
+      card.onclick = () => openPortal({ title: item.name, servers: [{ label: item.name, url: item.url }] });
+      return card;
+    }
+    card.innerHTML = `
+      <div class="aparat-thumb-wrap">
+        <div class="aparat-thumb-label"><span>${escapeHtml(item.profileName || 'Aparat Sport')}</span></div>
+        <span class="live-pill event-live-overlay"><i></i>${escapeHtml(t('live_badge'))}</span>
+        ${item.thumbUrl ? `<img src="${escapeHtml(item.thumbUrl)}" alt="" onerror="this.remove()" />` : ''}
+      </div>
+      <strong style="font-size:12.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${escapeHtml(item.title)}</strong>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+        <span class="muted">${escapeHtml(item.profileName)}</span>
+        <span class="mini-tag">${escapeHtml(String(item.viewers || 0))}</span>
+      </div>
+    `;
+    card.onclick = () => openPortal({ title: item.title, servers: [{ label: 'Aparat Live', url: item.url }] });
+    return card;
+  }
+
+  function buildSportsEmptyState(grid) {
+    const empty = document.createElement('div');
+    empty.className = 'sports-empty-card';
+    empty.innerHTML = `
+      <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 2c1.38 0 2.67.35 3.8.97L14.5 7.2h-5L8.2 4.97C9.33 4.35 10.62 4 12 4zm0 16c-1.56 0-3.02-.45-4.25-1.22l1.86-1.62h4.78l1.86 1.62C15.02 19.55 13.56 20 12 20zm3.1-4.5H8.9l-1.9-3.84L10.1 8.5h3.8l3.1 3.16-1.9 3.84z" fill="currentColor"/></svg>
+      <h4>${escapeHtml(t('sports_no_live_title'))}</h4>
+      <p>${escapeHtml(t('sports_no_live_desc'))}</p>
+      <div class="sports-empty-actions">
+        <button type="button" class="btn primary" data-se-all="1">${escapeHtml(t('sports_show_all_matches'))}</button>
+        <button type="button" class="btn" data-se-tv="1">${escapeHtml(t('sports_watch_tv'))}</button>
+      </div>
+    `;
+    empty.querySelector('[data-se-all]').onclick = () => {
+      state.sportLiveOnly = false;
+      state.sportSubTab = 'schedule';
+      document.querySelectorAll('.seg-btn[data-sport-sub]').forEach((x) => x.classList.toggle('active', x.dataset.sportSub === 'schedule'));
+      renderSportFilterChips();
+      renderSportsEnhanced();
+    };
+    empty.querySelector('[data-se-tv]').onclick = () => {
+      state.sportLiveOnly = false;
+      state.sportSubTab = 'channels';
+      document.querySelectorAll('.seg-btn[data-sport-sub]').forEach((x) => x.classList.toggle('active', x.dataset.sportSub === 'channels'));
+      renderSportFilterChips();
+      loadSportsChannels();
+    };
+    grid.appendChild(empty);
+  }
+
   async function loadSportsSchedule(force = false) {
     if (state.storeEdition || !window.tveasy.fetchSportsSchedule) return;
     if (!force && state.sportsSchedule && state.sportsSchedule.length) {
       renderSportsEnhanced();
       return;
     }
-    $('sportsGrid').innerHTML = `<p class="muted" style="padding:14px">Loading…</p>`;
     try {
       state.sportsSchedule = await window.tveasy.fetchSportsSchedule({ force });
     } catch (_) {
@@ -355,7 +662,6 @@
       renderSportsEnhanced();
       return;
     }
-    $('sportsGrid').innerHTML = `<p class="muted" style="padding:14px">Loading…</p>`;
     try {
       state.iranLiveSports = await window.tveasy.fetchIranLiveSports({ force });
     } catch (_) {
@@ -365,9 +671,116 @@
   }
 
   function renderSportsEnhanced() {
+    const homeWrap = $('sportsHomeWrap');
+    const hero = $('sportsHero');
+    const shelves = $('sportsShelves');
     const grid = $('sportsGrid');
     if (!grid) return;
     const q = $('sportsSearchInput').value.trim().toLowerCase();
+
+    const isShowcase = Boolean(
+      homeWrap && hero && shelves &&
+      state.sportSubTab === 'schedule' &&
+      !q &&
+      state.activeSportFilter === 'ALL' &&
+      !state.sportLiveOnly
+    );
+
+    if (isShowcase) {
+      homeWrap.classList.remove('hidden');
+      grid.classList.add('hidden');
+      shelves.innerHTML = '';
+
+      const matches = state.sportsSchedule || [];
+      buildSportsHeroBanner(hero, matches);
+
+      const addShelf = (el) => { if (el) shelves.appendChild(el); };
+
+      const footballMatches = matches.filter((m) => m.sport === 'FOOTBALL');
+      addShelf(buildCustomShelf(
+        t('sports_featured_football'),
+        footballMatches.slice(0, 14).map((m) => buildMatchCard(m)),
+        { onSeeAll: () => { state.activeSportFilter = 'FOOTBALL'; renderSportFilterChips(); renderSportsEnhanced(); } }
+      ));
+
+      const ppvSports = (state.ppvEvents || []).filter((e) => !e.bucket || e.bucket === 'SPORTS');
+      const ppvNodes = ppvSports.slice(0, 14).map((ev) => {
+        const card = document.createElement('div');
+        card.className = 'sports-ppv-card';
+        const liveBadge = ev.isLive ? `<span class="live-pill event-live-overlay"><i></i>${escapeHtml(t('live_badge'))}</span>` : '';
+        const poster = ev.posterUrl
+          ? `<div class="event-poster-wrap">${posterFallbackHtml(ev.name, 'sports')}${liveBadge}<img class="event-poster" src="${escapeHtml(ev.posterUrl)}" alt="" onload="this.style.opacity='1'" onerror="this.remove()" /></div>`
+          : `<div class="event-poster-wrap">${posterFallbackHtml(ev.name, 'sports')}${liveBadge}</div>`;
+        card.innerHTML = `
+          ${poster}
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+            <span class="mini-tag">${escapeHtml(ev.category)}</span>
+            ${ev.viewers && ev.viewers !== '0' ? `<span class="muted">${escapeHtml(ev.viewers)}</span>` : ''}
+          </div>
+          <strong style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(ev.name)}</strong>
+        `;
+        card.onclick = () => {
+          const base = ev.iframeUrl;
+          openPortal({
+            title: ev.name,
+            servers: [
+              { label: ev.sourceTag || 'Server 1 (JW)', url: base },
+              { label: 'Server 1 (Clappr)', url: `${base.split('#')[0]}#player=clappr` },
+              ...(ev.substreams || []).map((s) => ({ label: s.label, url: s.iframeUrl }))
+            ]
+          });
+        };
+        return card;
+      });
+      addShelf(buildCustomShelf(
+        t('sports_live_ppv'),
+        ppvNodes,
+        { onSeeAll: () => { document.querySelector('.seg-btn[data-sport-sub="events"]')?.click(); } }
+      ));
+
+      const iranData = state.iranLiveSports || { items: [], portals: [] };
+      const aparatNodes = [
+        ...(iranData.portals || []).map((p) => buildAparatCard(p, false, true)),
+        ...(iranData.items || []).slice(0, 10).map((it) => buildAparatCard(it, false, false))
+      ];
+      addShelf(buildCustomShelf(
+        t('sports_aparat_anten'),
+        aparatNodes,
+        { onSeeAll: () => { document.querySelector('.seg-btn[data-sport-sub="iranlive"]')?.click(); } }
+      ));
+
+      const chNodes = (state.sportsChannels || []).slice(0, 16).map((ch) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'sports-channel-card';
+        card.innerHTML = `
+          <span class="flag-circle">${flagMarkup(ch.countryCode)}</span>
+          <div style="flex:1;min-width:0">
+            <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px">${escapeHtml(ch.name)}</strong>
+            <span class="muted">${ch.servers.length} ${escapeHtml(t('server_suffix'))}</span>
+          </div>
+          <span class="live-pill"><i></i></span>
+        `;
+        card.onclick = () => { switchTab('tv'); playChannel(ch, ch.lastWorkingServerIndex || 0); };
+        return card;
+      });
+      addShelf(buildCustomShelf(
+        t('sports_tv_channels'),
+        chNodes,
+        { onSeeAll: () => { document.querySelector('.seg-btn[data-sport-sub="channels"]')?.click(); } }
+      ));
+
+      const otherMatches = matches.filter((m) => m.sport !== 'FOOTBALL');
+      addShelf(buildCustomShelf(
+        t('sports_nba_ufc'),
+        otherMatches.slice(0, 14).map((m) => buildMatchCard(m)),
+        { onSeeAll: () => { state.activeSportFilter = 'BASKETBALL'; renderSportFilterChips(); renderSportsEnhanced(); } }
+      ));
+      return;
+    }
+
+    if (homeWrap) homeWrap.classList.add('hidden');
+    grid.classList.remove('hidden');
 
     if (state.sportSubTab === 'schedule') {
       grid.innerHTML = '';
@@ -378,46 +791,16 @@
         return true;
       });
       if (!filtered.length) {
-        grid.innerHTML = `<p class="muted" style="padding:14px">${escapeHtml(t('empty_channels'))}</p>`;
+        buildSportsEmptyState(grid);
         return;
       }
-      const isFa = state.settings.language !== 'en';
-      for (const m of filtered) {
-        const card = document.createElement('div');
-        card.className = 'schedule-card panel';
-        const badgeHtml = m.status === 'LIVE'
-          ? `<span class="live-pill"><i></i>${escapeHtml(t('live_badge'))}</span>`
-          : `<span class="mini-tag">${escapeHtml(m.status === 'FT' ? t('ft_badge') : formatKickoffLocal(m.dateIso) || t('upcoming_badge'))}</span>`;
-        card.innerHTML = `
-          <div class="schedule-head">
-            <span>${escapeHtml(isFa ? (m.leagueFa || m.league) : m.league)}</span>
-            ${badgeHtml}
-          </div>
-          <div class="schedule-teams">
-            <span>${escapeHtml(m.title)}</span>
-            ${m.score ? `<span class="schedule-score">${escapeHtml(m.score)}</span>` : ''}
-          </div>
-          <div class="broadcaster-row"></div>
-        `;
-        const bRow = card.querySelector('.broadcaster-row');
-        for (const bc of m.broadcasters || []) {
-          const pill = document.createElement('button');
-          pill.type = 'button';
-          pill.className = 'bc-pill';
-          pill.textContent = `📺 ${bc.label}`;
-          pill.onclick = () => playBroadcasterByQuery(bc.query);
-          bRow.appendChild(pill);
-        }
-        grid.appendChild(card);
-      }
+      for (const m of filtered) grid.appendChild(buildMatchCard(m, true));
       return;
     }
 
     if (state.sportSubTab === 'iranlive') {
       grid.innerHTML = '';
       const data = state.iranLiveSports || { items: [], portals: [], aparatGeoBlocked: false };
-      const isFa = state.settings.language !== 'en';
-
       if (data.aparatGeoBlocked) {
         const banner = document.createElement('div');
         banner.className = 'iran-portal-banner';
@@ -433,41 +816,18 @@
         banner.querySelectorAll('[data-fb]').forEach((b) => { b.onclick = () => playBroadcasterByQuery(b.dataset.fb); });
         grid.appendChild(banner);
       }
-
-      for (const p of data.portals || []) {
-        const card = document.createElement('div');
-        card.className = 'event-card panel';
-        card.innerHTML = `
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-            <strong>${escapeHtml(p.name)}</strong>
-            <span class="mini-tag"><img src="../assets/ic_flag_ir.png" class="inline-ir-flag" alt="IR" /> ${escapeHtml(t('iran_hp_badge'))}</span>
-          </div>
-          <p class="muted" style="font-size:12px">${escapeHtml(isFa ? p.descFa : p.descEn)}</p>
-          <button type="button" class="btn primary">${escapeHtml(t('open_with_commentator'))}</button>
-        `;
-        card.querySelector('button').onclick = () => openPortal({ title: p.name, servers: [{ label: p.name, url: p.url }] });
-        grid.appendChild(card);
-      }
-
+      for (const p of data.portals || []) grid.appendChild(buildAparatCard(p, true, true));
       for (const item of data.items || []) {
         if (q && !`${item.title} ${item.profileName}`.toLowerCase().includes(q)) continue;
-        const card = document.createElement('div');
-        card.className = 'event-card panel';
-        card.innerHTML = `
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-            <span class="live-pill"><i></i>${escapeHtml(t('live_badge'))}</span>
-            <span class="muted">${escapeHtml(String(item.viewers || 0))}</span>
-          </div>
-          <strong style="font-size:12.5px">${escapeHtml(item.title)}</strong>
-          <div class="muted">${escapeHtml(item.profileName)}</div>
-        `;
-        card.onclick = () => openPortal({ title: item.title, servers: [{ label: 'Aparat Live', url: item.url }] });
-        grid.appendChild(card);
+        grid.appendChild(buildAparatCard(item, true, false));
       }
       return;
     }
 
     origRenderSports();
+    if (!grid.children.length && state.sportLiveOnly) {
+      buildSportsEmptyState(grid);
+    }
   }
 
   function renderCustomHome() {
@@ -714,6 +1074,7 @@
   window.loadSportsSchedule = loadSportsSchedule;
   window.loadIranLiveSports = loadIranLiveSports;
   window.loadKitsuAnimeHome = loadKitsuAnimeHome;
+  window.loadMoviesShowcase = loadMoviesShowcase;
 
   window.TVEASY_V09_INIT = function () {
     if (window.__TVEASY_V09_RAN) return;
@@ -836,6 +1197,9 @@
       } else if (state.activeTab === 'cartoons' && !state.cartoonsShowFullGrid && !$('cartoonSearchInput').value.trim()) {
         state.heroIndexCartoons = (Number(state.heroIndexCartoons) || 0) + 1;
         renderCartoonsEnhanced();
+      } else if (state.activeTab === 'sports' && state.sportSubTab === 'schedule' && !state.sportLiveOnly && state.activeSportFilter === 'ALL' && !$('sportsSearchInput').value.trim()) {
+        state.heroIndexSports = (Number(state.heroIndexSports) || 0) + 1;
+        renderSportsEnhanced();
       }
     }, 7000);
   };

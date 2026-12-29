@@ -382,4 +382,13 @@
     <string name="featured_label">برگزیده</string>
     <string name="kitsu_trending">انیمه‌های ترند — Kitsu</string>
     <string name="kitsu_airing">در حال پخش — Kitsu</string>
+    <string name="trending_now">ترندهای روز</string>
+    <string name="featured_movies">فیلم‌های برگزیده</string>
+    <string name="featured_series">سریال‌های برگزیده</string>
+    <string name="iranian_cinema">سینما و سریال ایرانی</string>
+    <string name="persian_dubbed">دوبله فارسی</string>
+    <string name="featured_animations">انیمیشن‌های برگزیده</string>
+    <string name="sports_no_live_title">هم‌اکنون مسابقه زنده‌ای در حال پخش نیست</string>
+    <string name="sports_show_all_matches">نمایش همه مسابقات</string>
+    <string name="watch_match">تماشای مسابقه</string>
 </resources>

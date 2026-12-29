@@ -20,6 +20,10 @@ data class ScheduledMatch(
     val league: String,
     val sport: String,
     val title: String,
+    val homeTeam: String = "",
+    val awayTeam: String = "",
+    val homeLogo: String = "",
+    val awayLogo: String = "",
     val score: String,
     val dateIso: String,
     val status: String, // LIVE, UPCOMING, FT
@@ -123,6 +127,8 @@ object SportsScheduleClient {
                     .takeIf { !it.isNullOrBlank() } ?: home?.optJSONObject("team")?.optString("displayName").orEmpty()
                 val awayName = away?.optJSONObject("team")?.optString("shortDisplayName")
                     .takeIf { !it.isNullOrBlank() } ?: away?.optJSONObject("team")?.optString("displayName").orEmpty()
+                val homeLogo = home?.optJSONObject("team")?.optString("logo").orEmpty()
+                val awayLogo = away?.optJSONObject("team")?.optString("logo").orEmpty()
                 val title = if (homeName.isNotBlank() && awayName.isNotBlank()) "$homeName vs $awayName"
                 else ev.optString("name", "Match")
 
@@ -154,6 +160,10 @@ object SportsScheduleClient {
                         league = leagueName,
                         sport = sport,
                         title = title,
+                        homeTeam = homeName,
+                        awayTeam = awayName,
+                        homeLogo = homeLogo,
+                        awayLogo = awayLogo,
                         score = score,
                         dateIso = ev.optString("date"),
                         status = status,

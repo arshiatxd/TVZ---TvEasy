@@ -37,6 +37,7 @@ contextBridge.exposeInMainWorld('tveasy', {
   buildSweetFoxServers: (payload) => ipcRenderer.invoke('sweetfox:servers', payload),
 
   fetchMoviesCatalog: (params) => ipcRenderer.invoke('movies:catalog', params),
+  fetchMoviesShowcase: (opts) => ipcRenderer.invoke('movies:showcase', opts),
   searchMoviesCombined: (payload) => ipcRenderer.invoke('movies:search', payload),
   fetchMovieLandMovieStream: (uid) => ipcRenderer.invoke('movieland:movieStream', uid),
   fetchMovieLandSeriesSeasons: (slug) => ipcRenderer.invoke('movieland:seriesSeasons', slug),

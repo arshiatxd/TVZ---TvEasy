@@ -60,21 +60,16 @@ class MainActivity : BaseActivity() {
         binding.tvNavRail.visibility = if (isTv) View.VISIBLE else View.GONE
         binding.phoneBottomNav.visibility = if (isTv) View.GONE else View.VISIBLE
 
-        val bottomNavBaseTop = binding.phoneBottomNav.paddingTop
-        val bottomNavBaseBottom = binding.phoneBottomNav.paddingBottom
-        val bottomNavBaseStart = binding.phoneBottomNav.paddingStart
-        val bottomNavBaseEnd = binding.phoneBottomNav.paddingEnd
+        val baseBottomMargin = (binding.phoneBottomNav.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.bottomMargin ?: 0
         ViewCompat.setOnApplyWindowInsetsListener(binding.rootContainer) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             if (!isTv) {
                 binding.rootContainer.setPadding(bars.left, 0, bars.right, 0)
                 binding.fragmentContainer.setPadding(0, bars.top, 0, 0)
-                binding.phoneBottomNav.setPaddingRelative(
-                    bottomNavBaseStart,
-                    bottomNavBaseTop,
-                    bottomNavBaseEnd,
-                    bottomNavBaseBottom + bars.bottom
-                )
+                (binding.phoneBottomNav.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.let { lp ->
+                    lp.bottomMargin = baseBottomMargin + bars.bottom
+                    binding.phoneBottomNav.layoutParams = lp
+                }
             } else {
                 binding.rootContainer.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             }
