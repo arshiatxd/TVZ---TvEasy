@@ -6,6 +6,12 @@ import kotlinx.coroutines.withContext
 import okhttp3.Request
 import org.json.JSONObject
 
+enum class PpvStreamBucket {
+    SPORTS,
+    CARTOONS,
+    OTHER
+}
+
 data class PpvSubStream(
     val label: String,
     val iframeUrl: String
@@ -23,7 +29,8 @@ data class PpvEvent(
     val iframeUrl: String,
     val substreams: List<PpvSubStream>,
     val startsAt: Long = 0L,
-    val endsAt: Long = 0L
+    val endsAt: Long = 0L,
+    val bucket: PpvStreamBucket = PpvStreamBucket.SPORTS
 ) {
     fun isLiveNow(nowEpochSec: Long = System.currentTimeMillis() / 1000L): Boolean {
         if (alwaysLive) return true
@@ -72,7 +79,37 @@ class PpvApiClient(
         Result.failure(lastError ?: IllegalStateException("No PPV.ST events available"))
     }
 
+    suspend fun fetchSportsEvents(): Result<List<PpvEvent>> =
+        fetchLiveEvents().map { list -> list.filter { it.bucket == PpvStreamBucket.SPORTS } }
+
+    suspend fun fetchCartoonEvents(): Result<List<PpvEvent>> =
+        fetchLiveEvents().map { list -> list.filter { it.bucket == PpvStreamBucket.CARTOONS } }
+
     companion object {
+        private val CARTOON_REGEX = Regex(
+            """\b(south\s*park|family\s*guy|simpsons|spongebob|cartoon|anime|rick\s*(?:and|&)\s*morty|futurama|american\s*dad|looney\s*tunes|tom\s*(?:and|&)\s*jerry|boomerang|nickelodeon|disney|kids|scooby|pokemon|ben\s*10|adventure\s*time|bluey|peppa|cocomelon|king\s*of\s*the\s*hill|bob'?s\s*burgers|animation|beavis)\b""",
+            RegexOption.IGNORE_CASE
+        )
+        private val SPORT_CATEGORY_REGEX = Regex(
+            """\b(football|soccer|basketball|american\s*football|australian\s*football|tennis|ice\s*hockey|hockey|wrestling|cricket|darts|rugby|motorsport|boxing|ufc|mma|fighting|combat|baseball|golf|volleyball|handball|cycling|snooker|athletics|olympics|f1|formula|motogp|racing|sports?)\b""",
+            RegexOption.IGNORE_CASE
+        )
+        private val SPORT_KEYWORD_REGEX = Regex(
+            """\b(rally|f1|formula|moto|nfl|nba|nhl|mlb|espn|bein|sky\s*sport|fox\s*sport|fox\s*footy|fox\s*cricket|fox\s*league|willow|tennis|golf|ufc|mma|wwe|aew|tna|boxing|racing|sports?|spor|soccer|football|varzesh|eurosport|dazn|red\s*bull)\b""",
+            RegexOption.IGNORE_CASE
+        )
+
+        fun classifyStream(category: String, name: String, tag: String = ""): PpvStreamBucket {
+            val allText = "$category $name $tag"
+            if (CARTOON_REGEX.containsMatchIn(allText)) return PpvStreamBucket.CARTOONS
+            if (SPORT_CATEGORY_REGEX.containsMatchIn(category)) return PpvStreamBucket.SPORTS
+            val catLower = category.trim().lowercase()
+            if (catLower.contains("24/7") || catLower.isBlank() || catLower == "streams" || catLower == "general") {
+                if (SPORT_KEYWORD_REGEX.containsMatchIn("$name $tag")) return PpvStreamBucket.SPORTS
+            }
+            return PpvStreamBucket.OTHER
+        }
+
         private val CATEGORY_ORDER = listOf(
             "Football",
             "24/7 Streams",
@@ -114,12 +151,15 @@ class PpvApiClient(
                         }
                     }
 
+                    val evName = item.optString("name", "Live Event").trim()
+                    val evCategory = item.optString("category_name", catName).ifBlank { catName }
+                    val evTag = item.optString("tag", "").trim()
                     results.add(
                         PpvEvent(
                             id = item.optString("id", "${catName}_$j"),
-                            name = item.optString("name", "Live Event").trim(),
-                            category = item.optString("category_name", catName).ifBlank { catName },
-                            tag = item.optString("tag", "").trim(),
+                            name = evName,
+                            category = evCategory,
+                            tag = evTag,
                             sourceTag = item.optString("source_tag", "").trim(),
                             posterUrl = item.optString("poster", "").trim(),
                             viewers = item.optString("viewers", "").trim(),
@@ -127,7 +167,8 @@ class PpvApiClient(
                             iframeUrl = iframe,
                             substreams = subs,
                             startsAt = item.optLong("starts_at", 0L),
-                            endsAt = item.optLong("ends_at", 0L)
+                            endsAt = item.optLong("ends_at", 0L),
+                            bucket = classifyStream(evCategory, evName, evTag)
                         )
                     )
                 }

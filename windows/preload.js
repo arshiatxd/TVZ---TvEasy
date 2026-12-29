@@ -9,6 +9,9 @@ contextBridge.exposeInMainWorld('tveasy', {
 
   listChannels: (params) => ipcRenderer.invoke('channels:list', params),
   syncCountry: (code) => ipcRenderer.invoke('channels:sync', code),
+  syncKidsChannels: () => ipcRenderer.invoke('channels:syncKids'),
+  addCustomChannel: (payload) => ipcRenderer.invoke('channels:addCustom', payload),
+  deleteCustomChannel: (id) => ipcRenderer.invoke('channels:deleteCustom', id),
   toggleFavorite: (id) => ipcRenderer.invoke('channels:toggleFavorite', id),
   recordWatch: (id) => ipcRenderer.invoke('channels:recordWatch', id),
   saveWorkingServer: (channelId, serverIndex) => ipcRenderer.invoke('channels:saveWorkingServer', { channelId, serverIndex }),

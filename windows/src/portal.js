@@ -122,6 +122,22 @@ function buildSweetFoxServers(mediaType, tmdbId, season = 1, episode = 1) {
   ];
 }
 
+const CARTOON_STREAM_RE = /\b(south\s*park|family\s*guy|simpsons|spongebob|cartoon|anime|rick\s*(?:and|&)\s*morty|futurama|american\s*dad|looney\s*tunes|tom\s*(?:and|&)\s*jerry|boomerang|nickelodeon|disney|kids|scooby|pokemon|ben\s*10|adventure\s*time|bluey|peppa|cocomelon|king\s*of\s*the\s*hill|bob'?s\s*burgers|animation|beavis)\b/i;
+const SPORT_CATEGORY_RE = /\b(football|soccer|basketball|american\s*football|australian\s*football|tennis|ice\s*hockey|hockey|wrestling|cricket|darts|rugby|motorsport|boxing|ufc|mma|fighting|combat|baseball|golf|volleyball|handball|cycling|snooker|athletics|olympics|f1|formula|motogp|racing|sports?)\b/i;
+const SPORT_KEYWORD_RE = /\b(rally|f1|formula|moto|nfl|nba|nhl|mlb|espn|bein|sky\s*sport|fox\s*sport|fox\s*footy|fox\s*cricket|fox\s*league|willow|tennis|golf|ufc|mma|wwe|aew|tna|boxing|racing|sports?|spor|soccer|football|varzesh|eurosport|dazn|red\s*bull)\b/i;
+
+function classifyPpvStream(category, name, tag = '') {
+  const all = `${category || ''} ${name || ''} ${tag || ''}`;
+  if (CARTOON_STREAM_RE.test(all)) return 'CARTOONS';
+  const cat = String(category || '').trim();
+  if (SPORT_CATEGORY_RE.test(cat)) return 'SPORTS';
+  const catLower = cat.toLowerCase();
+  if (catLower.includes('24/7') || !catLower || catLower === 'streams' || catLower === 'general') {
+    if (SPORT_KEYWORD_RE.test(`${name || ''} ${tag || ''}`)) return 'SPORTS';
+  }
+  return 'OTHER';
+}
+
 const PPV_CATEGORY_ORDER = [
   'Football', '24/7 Streams', 'Basketball', 'American Football', 'Tennis', 'Ice Hockey', 'Wrestling', 'Cricket'
 ];
@@ -168,6 +184,7 @@ function parsePpvStreamsJson(root, nowSec = Math.floor(Date.now() / 1000)) {
         substreams
       };
       ev.isLive = isPpvEventLive(ev, nowSec);
+      ev.bucket = classifyPpvStream(ev.category, ev.name, ev.tag);
       results.push(ev);
     }
   }
@@ -329,10 +346,12 @@ function matchesSportCategory(text, sportKey) {
     case 'TENNIS':
       return hay.includes('tennis') || hay.includes('atp') || hay.includes('wta');
     case 'MOTORSPORT':
-      return hay.includes('f1') || hay.includes('formula') || hay.includes('moto') || hay.includes('nascar') || hay.includes('racing');
+      return hay.includes('f1') || hay.includes('formula') || hay.includes('moto') || hay.includes('nascar') || hay.includes('racing') || hay.includes('rally');
     case 'OTHER':
       return hay.includes('hockey') || hay.includes('nhl') || hay.includes('cricket') ||
-        hay.includes('american football') || hay.includes('nfl') || hay.includes('rugby') || hay.includes('baseball');
+        hay.includes('american football') || hay.includes('nfl') || hay.includes('rugby') ||
+        hay.includes('baseball') || hay.includes('darts') || hay.includes('footy') ||
+        hay.includes('australian football') || hay.includes('golf') || hay.includes('volleyball');
     default:
       return true;
   }
@@ -343,6 +362,7 @@ module.exports = {
   StreamSniffer,
   buildSweetFoxServers,
   isPpvEventLive,
+  classifyPpvStream,
   parsePpvStreamsJson,
   parseTmdbResultsJson,
   parseTvSeasonsJson,

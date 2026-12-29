@@ -23,6 +23,12 @@
 - **اولویت‌بندی و نمایش سرورهای نیم‌بها (پرچم ایران `*`) در تمام بخش‌ها:**
   - افزودن گزینه **«اولویت با سرورهای نیم‌بها (ایران)»** در تنظیمات (اندروید، ویندوز و وب‌سایت) برای قرار دادن سرورهای داخلی در ابتدای لیست.
   - نمایش **پرچم ایران** روی تمام سرورهای نیم‌بها همراه با **یادداشت `*`** در تلویزیون زنده، ورزش و انتخاب سرور فیلم و سریال (که اعلام می‌کند سرورهای دارای پرچم ایران از داخل کشور نیم‌بها محسوب می‌شوند).
+- **بخش جدید کارتون (`کارتون`)، آیکون توپ فوتبال و پاک‌سازی تب ورزش:**
+  - تغییر آیکون تب ورزش به **توپ فوتبال** در اندروید، ویندوز و وب‌سایت.
+  - حذف لایوهای نامرتبط (`CNN`، `Fox News`، `24/7 COWS`، `Kill Tony` و غیره) از بخش ورزش و **انتقال کارتون‌های ۲۴/۷ (`South Park`، `Family Guy`، `The Simpsons`، `SpongeBob`)** به تب جدید **کارتون**.
+  - تب جدید **کارتون** شامل ۳ زیربخش: **زنده ۲۴/۷**، **کانال‌های کارتون** (`IRIB Pooya`، `IRIB Omid`، `Persiana Junior`، `TRT Cocuk` + همگام‌سازی `kids`/`animation` حدود ۴۹۸ کانال در ویندوز) و **انیمیشن‌ها** (فیلم/سریال‌های انیمیشن از `MovieLand` + `SweetFox` با فیلتر دوبله فارسی و ایرانی).
+- **تب مجزای جدید `+` برای کانال‌های شخصی (`Custom`):**
+  - افزودن تب مجزا با آیکون **`+`** در اندروید تیوی، گوشی اندروید، ویندوز و وب‌سایت برای **افزودن، جستجو، پخش و حذف کانال‌های شخصی (چندسروره) و لیست‌های M3U**.
 
 </div>
 
@@ -43,6 +49,12 @@
 - **Iran Half-Price Traffic Option & Marking Across All Sections:**
   - Added **Prioritize Iran half-price servers** toggle in Settings (Android, Windows, and Web) to automatically rank domestic servers first.
   - Marked all half-price servers with the **Iran flag** plus a **`*` footnote** explaining they count as half-price domestic traffic inside Iran across Live TV, Sports, and Movies.
+- **New Cartoons Tab, Soccer Ball Sports Icon & Cleaned-Up Sports Feed:**
+  - Updated the Sports navigation icon to a crisp **soccer ball** across Android, Windows, and Web.
+  - Filtered out unrelated streams (`CNN`, `Fox News`, `24/7 COWS`, `Kill Tony`, etc.) from Sports and **moved 24/7 cartoon streams (`South Park`, `Family Guy`, `The Simpsons`, `SpongeBob`)** into the new **Cartoons** tab.
+  - New **Cartoons** tab offers 3 sub-views: **Live 24/7**, **Cartoon TV** (`IRIB Pooya`, `IRIB Omid`, `Persiana Junior`, `TRT Cocuk` + `iptv-org` kids/animation sync), and **Animations** (`MovieLand` + `SweetFox` genre `16` with Dubbed/Iranian filters).
+- **New Dedicated `+` Custom Channels Tab:**
+  - Added a dedicated **`+`** tab across Android TV, Android Phone, Windows, and Web to **add, search, play, and delete custom multi-server channels and M3U playlists**.
 
 </div>
 

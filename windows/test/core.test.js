@@ -20,6 +20,7 @@ const {
   StreamSniffer,
   buildSweetFoxServers,
   isPpvEventLive,
+  classifyPpvStream,
   parsePpvStreamsJson,
   parseTmdbResultsJson,
   selectWindowsReleaseAsset,
@@ -90,6 +91,19 @@ test('AdBlockEngine, StreamSniffer, SweetFox embeds and Windows updater asset se
   assert.equal(ppv[1].isLive, true);
   assert.equal(ppv[2].name, 'Upcoming Match');
   assert.equal(ppv[2].isLive, false);
+
+  assert.equal(classifyPpvStream('24/7 Streams', '24/7 South Park'), 'CARTOONS');
+  assert.equal(classifyPpvStream('24/7 Streams', '24/7 SpongeBob Squarepants'), 'CARTOONS');
+  assert.equal(classifyPpvStream('24/7 Streams', '24/7 The Simpsons'), 'CARTOONS');
+  assert.equal(classifyPpvStream('24/7 Streams', '24/7 Family Guy'), 'CARTOONS');
+  assert.equal(classifyPpvStream('24/7 Streams', 'CNN'), 'OTHER');
+  assert.equal(classifyPpvStream('24/7 Streams', 'Fox News'), 'OTHER');
+  assert.equal(classifyPpvStream('24/7 Streams', '24/7 COWS'), 'OTHER');
+  assert.equal(classifyPpvStream('Miscellaneous', 'Kill Tony LIVE New Years Eve 2026'), 'OTHER');
+  assert.equal(classifyPpvStream('Football', 'Fulham vs. Arsenal'), 'SPORTS');
+  assert.equal(classifyPpvStream('24/7 Streams', 'Rally TV'), 'SPORTS');
+  assert.equal(classifyPpvStream('Wrestling', 'WWE Smackdown'), 'SPORTS');
+  assert.equal(classifyPpvStream('Basketball', 'NBA Finals'), 'SPORTS');
 
   const tmdb = parseTmdbResultsJson({
     results: [{ id: 550, media_type: 'movie', title: 'Fight Club', release_date: '1999-10-15', vote_average: 8.4, poster_path: '/abc.jpg' }]

@@ -335,4 +335,23 @@
     <string name="audio_english_orig">English (Original)</string>
     <string name="subtitle_label">Subtitle</string>
     <string name="subtitle_off">Off</string>
+
+    <!-- v0.7: Cartoons & Custom Channels Tabs -->
+    <string name="nav_cartoons">Cartoons</string>
+    <string name="nav_custom">Custom</string>
+    <string name="cartoons_tab_live">Live 24/7</string>
+    <string name="cartoons_tab_channels">Cartoon TV</string>
+    <string name="cartoons_tab_animations">Animations</string>
+    <string name="search_cartoons_hint">Search cartoons, kids channels or animations…</string>
+    <string name="cartoons_empty">No cartoon streams found — try Refresh or another tab.</string>
+    <string name="custom_title">Custom Channels</string>
+    <string name="custom_add_channel">+ Add Channel</string>
+    <string name="custom_add_m3u">+ Add M3U</string>
+    <string name="custom_search_hint">Search your channels…</string>
+    <string name="custom_empty">No custom channels yet. Tap \"+ Add Channel\" or \"+ Add M3U\" to add your own streams.</string>
+    <string name="custom_delete_confirm">Delete \"%1$s\"?</string>
+    <string name="custom_channel_deleted">Channel deleted</string>
+    <string name="custom_category_label">Category</string>
+    <string name="custom_actions_title">Channel Options</string>
+    <string name="custom_play">Play</string>
 </resources>

@@ -17,6 +17,7 @@ const {
   ALL_COUNTRIES,
   parseM3u,
   isNationalIranChannel,
+  isIranHalfPriceUrl,
   aggregateChannels
 } = require('./src/catalog');
 const {
@@ -109,6 +110,7 @@ function defaultStore() {
     watchHistory: {},
     serverMemory: {},
     customPlaylists: [],
+    customChannels: [],
     bookmarks: []
   };
 }
@@ -206,6 +208,9 @@ function getAllCachedChannels() {
       map.set(ch.id, ch);
     }
   }
+  for (const ch of store.customChannels || []) {
+    map.set(ch.id, ch);
+  }
   return Array.from(map.values());
 }
 
@@ -225,7 +230,10 @@ function getChannelsForCountry(code, category = 'ALL', query = '') {
       .slice(0, 60);
   } else if (upper === 'SPORTS_ALL') {
     list = getAllCachedChannels().filter((c) => c.category === 'SPORTS' || c.countryCode === 'SPORTS');
+  } else if (upper === 'KIDS_ALL') {
+    list = getAllCachedChannels().filter((c) => c.category === 'KIDS' || c.countryCode === 'KIDS');
   } else if (upper === 'CUSTOM') {
+    list = [...(store.customChannels || [])];
     for (const pl of store.customPlaylists || []) {
       list.push(...(store.channelsByCountry[`PL_${pl.id}`] || []));
     }
@@ -234,7 +242,7 @@ function getChannelsForCountry(code, category = 'ALL', query = '') {
   }
 
   list = hydrateChannels(list);
-  if (cat !== 'ALL' && !['FAV', 'RECENT', 'SPORTS_ALL'].includes(upper)) {
+  if (cat !== 'ALL' && !['FAV', 'RECENT', 'SPORTS_ALL', 'KIDS_ALL'].includes(upper)) {
     list = list.filter((c) => c.category === cat);
   }
   if (q) {
@@ -571,6 +579,70 @@ function registerIpc() {
   ipcMain.handle('channels:sync', async (_e, code) => {
     const count = await syncCountry(code);
     return { count, channels: getChannelsForCountry(code) };
+  });
+  ipcMain.handle('channels:syncKids', async () => {
+    const urls = [
+      'https://iptv-org.github.io/iptv/categories/kids.m3u',
+      'https://iptv-org.github.io/iptv/categories/animation.m3u'
+    ];
+    const collected = [];
+    for (const url of urls) {
+      try {
+        const text = await fetchText(url, {}, 18000);
+        const parsed = parseM3u(text, 'iptv-org').map((e) => ({ ...e, groupTitle: 'Kids' }));
+        collected.push(...parsed.slice(0, MAX_ENTRIES_PER_SOURCE));
+      } catch (_) {}
+    }
+    if (collected.length) {
+      store.channelsByCountry.KIDS = aggregateChannels(
+        collected,
+        'KIDS',
+        new Set(store.favorites || []),
+        store.serverMemory,
+        store.watchHistory,
+        Boolean(store.settings.preferIranHalfPrice)
+      );
+      store.lastSyncedAt.KIDS = Date.now();
+      saveStore();
+    }
+    const list = getChannelsForCountry('KIDS_ALL');
+    return { count: list.length, channels: list };
+  });
+  ipcMain.handle('channels:addCustom', (_e, { name, urls, logoUrl = '', category = 'GENERAL' }) => {
+    const cleanName = String(name || '').trim();
+    const rawList = Array.isArray(urls) ? urls : String(urls || '').split(/\r?\n/);
+    const cleanUrls = rawList.map((u) => String(u || '').trim()).filter((u) => /^https?:\/\//i.test(u));
+    if (!cleanName || !cleanUrls.length) throw new Error('Invalid channel name or URL');
+    const id = `CUSTOM:${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const servers = cleanUrls.map((u, idx) => ({
+      url: u,
+      label: `Custom ${idx + 1}`,
+      qualityHint: '',
+      sourceName: 'Custom',
+      geoBlockedHint: false,
+      isIranHalfPrice: isIranHalfPriceUrl(u, 'Custom')
+    }));
+    const ch = {
+      id,
+      name: cleanName,
+      normalizedKey: cleanName.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ''),
+      logoUrl: String(logoUrl || '').trim(),
+      countryCode: 'CUSTOM',
+      category: String(category || 'GENERAL').toUpperCase(),
+      servers,
+      isCustom: true
+    };
+    store.customChannels = [ch, ...(store.customChannels || [])];
+    saveStore();
+    return getChannelsForCountry('CUSTOM');
+  });
+  ipcMain.handle('channels:deleteCustom', (_e, channelId) => {
+    store.customChannels = (store.customChannels || []).filter((c) => c.id !== channelId);
+    store.favorites = (store.favorites || []).filter((fid) => fid !== channelId);
+    delete store.watchHistory[channelId];
+    delete store.serverMemory[channelId];
+    saveStore();
+    return getChannelsForCountry('CUSTOM');
   });
 
   ipcMain.handle('channels:toggleFavorite', (_e, channelId) => {

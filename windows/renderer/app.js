@@ -4,7 +4,9 @@ const I18N = {
   fa: {
     nav_tv: 'تلویزیون زنده',
     nav_sports: 'ورزش',
+    nav_cartoons: 'کارتون',
     nav_movies: 'فیلم و سریال',
+    nav_custom: 'شخصی',
     nav_downloads: 'دانلودها',
     nav_settings: 'تنظیمات',
     search_channels: 'جستجوی کانال…',
@@ -87,12 +89,26 @@ const I18N = {
     audio_orig: 'زبان اصلی',
     audio_persian: 'دوبله فارسی',
     sub_off: 'خاموش',
-    not_on_iran_srv: 'روی سرور ایران پیدا نشد — باز کردن روی سرور خارج…'
+    not_on_iran_srv: 'روی سرور ایران پیدا نشد — باز کردن روی سرور خارج…',
+    cartoons_live: 'زنده ۲۴/۷',
+    cartoons_channels: 'کانال‌های کارتون',
+    cartoons_animations: 'انیمیشن‌ها',
+    search_cartoons: 'جستجوی کارتون یا انیمیشن…',
+    custom_title: 'کانال‌های شخصی',
+    custom_add_channel: '+ افزودن کانال',
+    custom_add_m3u: '+ افزودن M3U',
+    custom_empty: 'هنوز کانال شخصی اضافه نکرده‌اید. روی «+ افزودن کانال» یا «+ افزودن M3U» بزنید.',
+    channel_name: 'نام کانال',
+    channel_urls: 'آدرس استریم (هر خط یک سرور)',
+    logo_optional: 'آدرس لوگو (اختیاری)',
+    category_label: 'دسته‌بندی'
   },
   en: {
     nav_tv: 'Live TV',
     nav_sports: 'Sports',
+    nav_cartoons: 'Cartoons',
     nav_movies: 'Movies & Series',
+    nav_custom: 'Custom',
     nav_downloads: 'Downloads',
     nav_settings: 'Settings',
     search_channels: 'Search channels…',
@@ -175,7 +191,19 @@ const I18N = {
     audio_orig: 'Original Audio',
     audio_persian: 'Persian Dub',
     sub_off: 'Off',
-    not_on_iran_srv: 'Not found on Iran server — opening Foreign server…'
+    not_on_iran_srv: 'Not found on Iran server — opening Foreign server…',
+    cartoons_live: 'Live 24/7',
+    cartoons_channels: 'Cartoon TV',
+    cartoons_animations: 'Animations',
+    search_cartoons: 'Search cartoons or animations…',
+    custom_title: 'Custom Channels',
+    custom_add_channel: '+ Add Channel',
+    custom_add_m3u: '+ Add M3U',
+    custom_empty: 'No custom channels yet. Click "+ Add Channel" or "+ Add M3U".',
+    channel_name: 'Channel name',
+    channel_urls: 'Stream URLs (one per line for multi-server)',
+    logo_optional: 'Logo URL (optional)',
+    category_label: 'Category'
   }
 };
 
@@ -240,6 +268,12 @@ const state = {
   sportLiveOnly: false,
   ppvEvents: [],
   sportsChannels: [],
+  cartoonSubTab: 'live',
+  cartoonLiveOnly: false,
+  cartoonAnimFilter: 'all',
+  cartoonChannels: [],
+  cartoonAnims: [],
+  customChannels: [],
   movies: [],
   moviesMediaFilter: 'all',
   moviesGenreId: null,
@@ -278,8 +312,8 @@ function matchesSport(text, key) {
   if (key === 'UFC') return /ufc|mma|fight|box|combat/.test(hay);
   if (key === 'WRESTLING') return /wrestl|wwe|aew/.test(hay);
   if (key === 'TENNIS') return /tennis|atp|wta/.test(hay);
-  if (key === 'MOTORSPORT') return /f1|formula|moto|nascar|racing/.test(hay);
-  if (key === 'OTHER') return /hockey|nhl|cricket|american football|nfl|rugby|baseball/.test(hay);
+  if (key === 'MOTORSPORT') return /f1|formula|moto|nascar|racing|rally/.test(hay);
+  if (key === 'OTHER') return /hockey|nhl|cricket|american football|nfl|rugby|baseball|darts|footy|australian football|golf|volleyball/.test(hay);
   return true;
 }
 
@@ -334,6 +368,14 @@ function switchTab(tab) {
     if (state.sportSubTab === 'events' && !state.ppvEvents.length) loadPpvEvents();
     if (state.sportSubTab === 'channels') loadSportsChannels();
   }
+  if (tab === 'cartoons') {
+    renderCartoonFilterChips();
+    if (state.cartoonSubTab === 'live' && !state.ppvEvents.length) loadPpvEvents().then(() => renderCartoons());
+    else if (state.cartoonSubTab === 'channels') loadCartoonChannels();
+    else if (state.cartoonSubTab === 'animations' && !state.cartoonAnims.length) loadCartoonAnims();
+    else renderCartoons();
+  }
+  if (tab === 'custom') loadCustomChannels();
   if (tab === 'movies' && !state.movies.length) loadMoviesPage(true);
   if (tab === 'downloads') renderDownloads();
 }
@@ -671,8 +713,9 @@ function renderSportFilterChips() {
   const box = $('sportFilterChips');
   box.innerHTML = '';
 
+  const sportsOnly = state.ppvEvents.filter((e) => !e.bucket || e.bucket === 'SPORTS');
   const liveCount = state.sportSubTab === 'events'
-    ? state.ppvEvents.filter((e) => e.isLive).length
+    ? sportsOnly.filter((e) => e.isLive).length
     : state.sportsChannels.length;
   const liveBtn = document.createElement('button');
   liveBtn.type = 'button';
@@ -724,6 +767,7 @@ function renderSports() {
 
   if (state.sportSubTab === 'events') {
     const filtered = state.ppvEvents.filter((e) => {
+      if (e.bucket && e.bucket !== 'SPORTS') return false;
       const okLive = !state.sportLiveOnly || Boolean(e.isLive);
       const okSport = matchesSport(`${e.category} ${e.name} ${e.tag}`, state.activeSportFilter);
       const okQ = !q || `${e.name} ${e.category}`.toLowerCase().includes(q);
@@ -786,6 +830,284 @@ function renderSports() {
     card.onclick = () => playChannel(ch, ch.lastWorkingServerIndex || 0);
     grid.appendChild(card);
   }
+}
+
+/* ===== Cartoons Tab (Moved PPV 24/7 Cartoons + Kids TV + Animations) ===== */
+function renderCartoonFilterChips() {
+  const box = $('cartoonFilterChips');
+  if (!box) return;
+  box.innerHTML = '';
+  if (state.cartoonSubTab === 'live') {
+    const list = state.ppvEvents.filter((e) => e.bucket === 'CARTOONS');
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `chip live-chip-btn${state.cartoonLiveOnly ? ' active' : ''}`;
+    b.innerHTML = `<i></i><span>${escapeHtml(t('live_badge'))} (${list.filter((e) => e.isLive).length})</span>`;
+    b.onclick = () => { state.cartoonLiveOnly = !state.cartoonLiveOnly; renderCartoonFilterChips(); renderCartoons(); };
+    box.appendChild(b);
+    box.classList.remove('hidden');
+  } else if (state.cartoonSubTab === 'animations') {
+    for (const [key, lbl] of [['all', t('media_all')], ['dubbed', t('media_dubbed')], ['iranian', t('media_iranian')]]) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `chip${state.cartoonAnimFilter === key ? ' active' : ''}`;
+      b.textContent = lbl;
+      b.onclick = () => { state.cartoonAnimFilter = key; renderCartoonFilterChips(); renderCartoons(); };
+      box.appendChild(b);
+    }
+    box.classList.remove('hidden');
+  } else {
+    box.classList.add('hidden');
+  }
+}
+
+async function loadCartoonChannels(sync = false) {
+  const q = $('cartoonSearchInput').value.trim();
+  if (sync) {
+    try {
+      await window.tveasy.syncKidsChannels();
+    } catch (_) {}
+  }
+  state.cartoonChannels = await window.tveasy.listChannels({ countryCode: 'KIDS_ALL', category: 'ALL', query: q });
+  renderCartoons();
+}
+
+async function loadCartoonAnims() {
+  const q = $('cartoonSearchInput').value.trim();
+  $('cartoonAnimsGrid').innerHTML = `<p class="muted" style="padding:14px">Loading…</p>`;
+  try {
+    state.cartoonAnims = q
+      ? await window.tveasy.searchMoviesCombined({ query: q, page: 1 })
+      : await window.tveasy.fetchMoviesCatalog({ mediaFilter: 'all', genreId: 16, page: 1 });
+  } catch (_) {
+    state.cartoonAnims = [];
+  }
+  renderCartoons();
+}
+
+function renderCartoons() {
+  const grid = $('cartoonsGrid');
+  const animGrid = $('cartoonAnimsGrid');
+  if (!grid || !animGrid) return;
+  const q = $('cartoonSearchInput').value.trim().toLowerCase();
+
+  if (state.cartoonSubTab === 'animations') {
+    grid.classList.add('hidden');
+    animGrid.classList.remove('hidden');
+    animGrid.innerHTML = '';
+    const filtered = state.cartoonAnims.filter((item) => {
+      if (state.cartoonAnimFilter === 'dubbed' && !item.dubbed && !item.bilingual) return false;
+      if (state.cartoonAnimFilter === 'iranian' && !item.isIranian) return false;
+      return true;
+    });
+    if (!filtered.length) {
+      animGrid.innerHTML = `<p class="muted" style="padding:14px">${escapeHtml(t('empty_channels'))}</p>`;
+      return;
+    }
+    for (const item of filtered) {
+      const card = document.createElement('div');
+      card.className = 'poster-card';
+      const displayTitle = localizedMovieTitle(item);
+      const dubBadge = item.bilingual
+        ? `<span class="poster-dub-badge">${escapeHtml(t('dual_badge'))}</span>`
+        : (item.dubbed ? `<span class="poster-dub-badge">${escapeHtml(t('dub_badge'))}</span>` : '');
+      card.innerHTML = `
+        <img class="poster-img" src="${escapeHtml(item.posterUrl || '')}" alt="${escapeHtml(displayTitle)}" onerror="this.style.opacity='0.2'" />
+        <span class="poster-badge">${item.mediaType === 'tv' ? 'SERIES' : 'MOVIE'}</span>
+        ${dubBadge}
+        <div class="poster-overlay">
+          <div class="poster-title">${escapeHtml(displayTitle)}</div>
+          <div class="poster-meta">${escapeHtml([item.year, item.rating ? `★ ${item.rating}` : ''].filter(Boolean).join(' • '))}</div>
+          <div class="poster-actions">
+            <button type="button" class="btn primary btn-watch">${escapeHtml(t('watch'))}</button>
+          </div>
+        </div>
+      `;
+      card.onclick = () => handleMovieClick(item, false);
+      animGrid.appendChild(card);
+    }
+    return;
+  }
+
+  animGrid.classList.add('hidden');
+  grid.classList.remove('hidden');
+  grid.innerHTML = '';
+
+  if (state.cartoonSubTab === 'live') {
+    const filtered = state.ppvEvents.filter((e) => {
+      if (e.bucket !== 'CARTOONS') return false;
+      if (state.cartoonLiveOnly && !e.isLive) return false;
+      if (q && !`${e.name} ${e.category}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+    if (!filtered.length) {
+      grid.innerHTML = `<p class="muted" style="padding:14px">${escapeHtml(t('empty_channels'))}</p>`;
+      return;
+    }
+    for (const ev of filtered) {
+      const card = document.createElement('div');
+      card.className = 'event-card panel';
+      const liveBadge = ev.isLive ? `<span class="live-pill event-live-overlay"><i></i>${escapeHtml(t('live_badge'))}</span>` : '';
+      const poster = ev.posterUrl ? `<div class="event-poster-wrap">${liveBadge}<img class="event-poster" src="${escapeHtml(ev.posterUrl)}" alt="" onerror="this.style.display='none'" /></div>` : '';
+      card.innerHTML = `
+        ${poster}
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+          <span class="mini-tag">${escapeHtml(t('nav_cartoons'))}</span>
+          ${ev.viewers && ev.viewers !== '0' ? `<span class="muted">${escapeHtml(ev.viewers)}</span>` : ''}
+        </div>
+        <strong style="font-size:12.5px">${escapeHtml(ev.name)}</strong>
+      `;
+      card.onclick = () => {
+        const base = ev.iframeUrl;
+        openPortal({
+          title: ev.name,
+          servers: [
+            { label: ev.sourceTag || 'Server 1 (JW)', url: base },
+            { label: 'Server 1 (Clappr)', url: `${base.split('#')[0]}#player=clappr` },
+            ...(ev.substreams || []).map((s) => ({ label: s.label, url: s.iframeUrl }))
+          ]
+        });
+      };
+      grid.appendChild(card);
+    }
+    return;
+  }
+
+  const chFiltered = state.cartoonChannels.filter((c) => !q || c.name.toLowerCase().includes(q));
+  if (!chFiltered.length) {
+    grid.innerHTML = `<p class="muted" style="padding:14px">${escapeHtml(t('empty_channels'))}</p>`;
+    return;
+  }
+  for (const ch of chFiltered) {
+    const card = document.createElement('div');
+    card.className = 'event-card panel';
+    card.innerHTML = `
+      <div style="display:flex;align-items:center;gap:9px">
+        <span class="flag-circle">${flagMarkup(ch.countryCode)}</span>
+        <div style="flex:1;min-width:0">
+          <strong>${escapeHtml(ch.name)}</strong>
+          <div class="muted">${ch.servers.length} servers</div>
+        </div>
+        <span class="live-pill"><i></i>${escapeHtml(t('live_badge'))}</span>
+      </div>
+    `;
+    card.onclick = () => playChannel(ch, ch.lastWorkingServerIndex || 0);
+    grid.appendChild(card);
+  }
+}
+
+/* ===== Custom Channels Tab (+) ===== */
+async function loadCustomChannels() {
+  const query = $('customSearchInput').value.trim();
+  state.customChannels = await window.tveasy.listChannels({ countryCode: 'CUSTOM', category: 'ALL', query });
+  renderCustomTab();
+}
+
+function renderCustomTab() {
+  const strip = $('customTabPlaylists');
+  strip.innerHTML = '';
+  strip.classList.toggle('hidden', !(state.customPlaylists && state.customPlaylists.length));
+  for (const pl of state.customPlaylists || []) {
+    const el = document.createElement('div');
+    el.className = 'bookmark-chip panel';
+    el.innerHTML = `<span>${escapeHtml(pl.name)} (${pl.channelCount})</span><button type="button" title="Delete">✕</button>`;
+    el.querySelector('button').onclick = async () => {
+      state.customPlaylists = await window.tveasy.deletePlaylist(pl.id);
+      renderCustomPlaylists();
+      loadCustomChannels();
+    };
+    strip.appendChild(el);
+  }
+
+  const grid = $('customChannelsGrid');
+  grid.innerHTML = '';
+  if (!state.customChannels.length) {
+    grid.innerHTML = `<p class="muted" style="padding:18px;grid-column:1/-1">${escapeHtml(t('custom_empty'))}</p>`;
+    return;
+  }
+  for (const ch of state.customChannels) {
+    const card = document.createElement('div');
+    card.className = 'event-card panel';
+    card.innerHTML = `
+      <div style="display:flex;align-items:center;gap:9px">
+        <span class="flag-circle">${flagMarkup('CUSTOM')}</span>
+        <div style="flex:1;min-width:0">
+          <strong>${escapeHtml(ch.name)}</strong>
+          <div class="muted">${escapeHtml(ch.category || 'GENERAL')} • ${ch.servers.length} srv</div>
+        </div>
+        ${ch.isCustom ? `<button type="button" class="icon-btn danger btn-del-custom" title="${escapeHtml(t('delete'))}">✕</button>` : ''}
+      </div>
+    `;
+    card.onclick = (e) => {
+      if (e.target.closest('.btn-del-custom')) return;
+      switchTab('tv');
+      playChannel(ch, ch.lastWorkingServerIndex || 0);
+    };
+    card.querySelector('.btn-del-custom')?.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      state.customChannels = await window.tveasy.deleteCustomChannel(ch.id);
+      renderCustomTab();
+      toast(t('delete'));
+    });
+    grid.appendChild(card);
+  }
+}
+
+function openAddCustomChannelModal() {
+  openModal(t('custom_add_channel'), (body) => {
+    body.innerHTML = `
+      <input id="ccName" class="field" placeholder="${escapeHtml(t('channel_name'))}" />
+      <textarea id="ccUrls" class="field" dir="ltr" rows="3" placeholder="${escapeHtml(t('channel_urls'))}"></textarea>
+      <input id="ccLogo" class="field" dir="ltr" placeholder="${escapeHtml(t('logo_optional'))}" />
+      <select id="ccCat" class="field">
+        <option value="GENERAL">General</option>
+        <option value="MOVIES">Movies &amp; Series</option>
+        <option value="SPORTS">Sports</option>
+        <option value="KIDS">Kids / Cartoons</option>
+        <option value="NEWS">News</option>
+        <option value="MUSIC">Music</option>
+        <option value="ENTERTAINMENT">Entertainment</option>
+        <option value="DOCUMENTARY">Documentary</option>
+      </select>
+      <button id="ccSave" type="button" class="btn primary">${escapeHtml(t('save'))}</button>
+    `;
+    body.querySelector('#ccSave').onclick = async () => {
+      const name = body.querySelector('#ccName').value.trim();
+      const urls = body.querySelector('#ccUrls').value.trim();
+      const logoUrl = body.querySelector('#ccLogo').value.trim();
+      const category = body.querySelector('#ccCat').value;
+      if (!name || !urls) return;
+      try {
+        state.customChannels = await window.tveasy.addCustomChannel({ name, urls, logoUrl, category });
+        closeModal();
+        renderCustomTab();
+        toast(t('saved'));
+      } catch (e) { toast(e.message); }
+    };
+  });
+}
+
+function openAddCustomM3uModal() {
+  openModal(t('custom_add_m3u'), (body) => {
+    body.innerHTML = `
+      <input id="cmName" class="field" placeholder="${escapeHtml(t('playlist_name'))}" />
+      <input id="cmUrl" class="field" dir="ltr" placeholder="https://.../list.m3u" />
+      <button id="cmSave" type="button" class="btn primary">${escapeHtml(t('save'))}</button>
+    `;
+    body.querySelector('#cmSave').onclick = async () => {
+      const name = body.querySelector('#cmName').value.trim() || 'M3U';
+      const url = body.querySelector('#cmUrl').value.trim();
+      if (!url) return;
+      try {
+        const res = await window.tveasy.addPlaylist(name, url);
+        state.customPlaylists = res.playlists;
+        closeModal();
+        renderCustomPlaylists();
+        loadCustomChannels();
+        toast(`Added (${res.count})`);
+      } catch (e) { toast(e.message); }
+    };
+  });
 }
 
 /* ===== Movies & Series (Hover Titles + Genre/Type Filters + Infinite Scroll) ===== */
@@ -1481,6 +1803,36 @@ function bindEvents() {
   $('sportsSearchInput').oninput = () => (state.sportSubTab === 'events' ? renderSports() : loadSportsChannels());
   $('btnRefreshPpv').onclick = () => (state.sportSubTab === 'events' ? loadPpvEvents() : loadSportsChannels());
   $('btnOpenPpvSite').onclick = () => window.tveasy.openExternal(state.settings.ppvUrl || 'https://ppv.st/');
+
+  // Cartoons
+  document.querySelectorAll('.seg-btn[data-cartoon-sub]').forEach((b) => {
+    b.onclick = () => {
+      state.cartoonSubTab = b.dataset.cartoonSub;
+      document.querySelectorAll('.seg-btn[data-cartoon-sub]').forEach((x) => x.classList.toggle('active', x === b));
+      renderCartoonFilterChips();
+      if (state.cartoonSubTab === 'live' && !state.ppvEvents.length) loadPpvEvents().then(() => renderCartoons());
+      else if (state.cartoonSubTab === 'channels') loadCartoonChannels(state.cartoonChannels.length <= 4);
+      else if (state.cartoonSubTab === 'animations' && !state.cartoonAnims.length) loadCartoonAnims();
+      else renderCartoons();
+    };
+  });
+  $('cartoonSearchInput').oninput = () => {
+    if (state.cartoonSubTab === 'animations') return;
+    renderCartoons();
+  };
+  $('cartoonSearchInput').onkeydown = (e) => {
+    if (e.key === 'Enter' && state.cartoonSubTab === 'animations') loadCartoonAnims();
+  };
+  $('btnRefreshCartoons').onclick = () => {
+    if (state.cartoonSubTab === 'live') loadPpvEvents().then(() => { renderCartoonFilterChips(); renderCartoons(); });
+    else if (state.cartoonSubTab === 'channels') loadCartoonChannels(true);
+    else loadCartoonAnims();
+  };
+
+  // Custom Channels (+)
+  $('btnCustomAddChannel').onclick = openAddCustomChannelModal;
+  $('btnCustomAddM3u').onclick = openAddCustomM3uModal;
+  $('customSearchInput').oninput = () => loadCustomChannels();
 
   // Movies Type Filter + Infinite Scroll
   document.querySelectorAll('.seg-btn[data-media-type]').forEach((b) => {

@@ -46,28 +46,54 @@
 
         <ImageButton
             android:id="@+id/railSports"
-            android:layout_width="46dp"
-            android:layout_height="46dp"
-            android:layout_marginBottom="14dp"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginBottom="10dp"
             android:background="@drawable/bg_circle_button"
             android:contentDescription="@string/nav_sports"
             android:focusable="true"
-            android:nextFocusDown="@+id/railMovies"
+            android:nextFocusDown="@+id/railCartoons"
             android:nextFocusUp="@+id/railTv"
             android:src="@drawable/ic_nav_sports"
             app:tint="@color/focus_icon_tint" />
 
         <ImageButton
+            android:id="@+id/railCartoons"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/bg_circle_button"
+            android:contentDescription="@string/nav_cartoons"
+            android:focusable="true"
+            android:nextFocusDown="@+id/railMovies"
+            android:nextFocusUp="@+id/railSports"
+            android:src="@drawable/ic_nav_cartoons"
+            app:tint="@color/focus_icon_tint" />
+
+        <ImageButton
             android:id="@+id/railMovies"
-            android:layout_width="46dp"
-            android:layout_height="46dp"
-            android:layout_marginBottom="14dp"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginBottom="10dp"
             android:background="@drawable/bg_circle_button"
             android:contentDescription="@string/nav_movies"
             android:focusable="true"
-            android:nextFocusDown="@+id/railSettings"
-            android:nextFocusUp="@+id/railSports"
+            android:nextFocusDown="@+id/railCustom"
+            android:nextFocusUp="@+id/railCartoons"
             android:src="@drawable/ic_nav_movies"
+            app:tint="@color/focus_icon_tint" />
+
+        <ImageButton
+            android:id="@+id/railCustom"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/bg_circle_button"
+            android:contentDescription="@string/nav_custom"
+            android:focusable="true"
+            android:nextFocusDown="@+id/railSettings"
+            android:nextFocusUp="@+id/railMovies"
+            android:src="@drawable/ic_nav_custom"
             app:tint="@color/focus_icon_tint" />
 
         <View
@@ -83,7 +109,7 @@
             android:contentDescription="@string/nav_settings"
             android:focusable="true"
             android:nextFocusDown="@+id/railTv"
-            android:nextFocusUp="@+id/railMovies"
+            android:nextFocusUp="@+id/railCustom"
             android:src="@drawable/ic_nav_settings"
             app:tint="@color/focus_icon_tint" />
     </LinearLayout>
@@ -101,24 +127,24 @@
             android:layout_height="0dp"
             android:layout_weight="1" />
 
-        <!-- Phone Bottom Navigation Bar -->
+        <!-- Phone Bottom Navigation Bar (6 compact tabs) -->
         <LinearLayout
             android:id="@+id/phoneBottomNav"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@color/bg_surface"
             android:gravity="center"
-            android:minHeight="64dp"
+            android:minHeight="60dp"
             android:orientation="horizontal"
-            android:paddingStart="6dp"
-            android:paddingTop="6dp"
-            android:paddingEnd="6dp"
-            android:paddingBottom="6dp">
+            android:paddingStart="2dp"
+            android:paddingTop="5dp"
+            android:paddingEnd="2dp"
+            android:paddingBottom="5dp">
 
             <LinearLayout
                 android:id="@+id/bottomTv"
                 android:layout_width="0dp"
-                android:layout_height="52dp"
+                android:layout_height="50dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_focusable_nav"
                 android:clickable="true"
@@ -127,8 +153,8 @@
                 android:orientation="vertical">
 
                 <ImageView
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
                     android:contentDescription="@string/nav_tv"
                     android:src="@drawable/ic_nav_tv"
                     app:tint="@color/accent_primary" />
@@ -141,13 +167,13 @@
                     android:maxLines="1"
                     android:text="@string/nav_tv"
                     android:textColor="@color/text_primary"
-                    android:textSize="11sp" />
+                    android:textSize="9.5sp" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/bottomSports"
                 android:layout_width="0dp"
-                android:layout_height="52dp"
+                android:layout_height="50dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_focusable_nav"
                 android:clickable="true"
@@ -156,8 +182,8 @@
                 android:orientation="vertical">
 
                 <ImageView
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
                     android:contentDescription="@string/nav_sports"
                     android:src="@drawable/ic_nav_sports"
                     app:tint="@color/accent_sports" />
@@ -170,13 +196,13 @@
                     android:maxLines="1"
                     android:text="@string/nav_sports"
                     android:textColor="@color/text_primary"
-                    android:textSize="11sp" />
+                    android:textSize="9.5sp" />
             </LinearLayout>
 
             <LinearLayout
-                android:id="@+id/bottomMovies"
+                android:id="@+id/bottomCartoons"
                 android:layout_width="0dp"
-                android:layout_height="52dp"
+                android:layout_height="50dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_focusable_nav"
                 android:clickable="true"
@@ -185,8 +211,37 @@
                 android:orientation="vertical">
 
                 <ImageView
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="@string/nav_cartoons"
+                    android:src="@drawable/ic_nav_cartoons"
+                    app:tint="@color/accent_movies" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/nav_cartoons"
+                    android:textColor="@color/text_primary"
+                    android:textSize="9.5sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/bottomMovies"
+                android:layout_width="0dp"
+                android:layout_height="50dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_focusable_nav"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
                     android:contentDescription="@string/nav_movies"
                     android:src="@drawable/ic_nav_movies"
                     app:tint="@color/accent_movies" />
@@ -199,13 +254,13 @@
                     android:maxLines="1"
                     android:text="@string/nav_movies"
                     android:textColor="@color/text_primary"
-                    android:textSize="11sp" />
+                    android:textSize="9.5sp" />
             </LinearLayout>
 
             <LinearLayout
-                android:id="@+id/bottomSettings"
+                android:id="@+id/bottomCustom"
                 android:layout_width="0dp"
-                android:layout_height="52dp"
+                android:layout_height="50dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_focusable_nav"
                 android:clickable="true"
@@ -214,8 +269,37 @@
                 android:orientation="vertical">
 
                 <ImageView
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="@string/nav_custom"
+                    android:src="@drawable/ic_nav_custom"
+                    app:tint="@color/accent_primary" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/nav_custom"
+                    android:textColor="@color/text_primary"
+                    android:textSize="9.5sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/bottomSettings"
+                android:layout_width="0dp"
+                android:layout_height="50dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_focusable_nav"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
                     android:contentDescription="@string/nav_settings"
                     android:src="@drawable/ic_nav_settings"
                     app:tint="@color/text_secondary" />
@@ -228,7 +312,7 @@
                     android:maxLines="1"
                     android:text="@string/nav_settings"
                     android:textColor="@color/text_primary"
-                    android:textSize="11sp" />
+                    android:textSize="9.5sp" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

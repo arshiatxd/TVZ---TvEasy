@@ -299,6 +299,57 @@ class TvEasyDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, null
             )
     }
 
+    fun getKidsChannels(query: String = ""): List<Channel> {
+        val favs = getFavoriteIds()
+        val mem = getServerMemoryMap()
+        val hist = getWatchHistoryMap()
+
+        val sql = StringBuilder(
+            "SELECT id, name, normalized_key, logo_url, country_code, category, is_custom FROM channels WHERE (category = ? OR country_code = ?)"
+        )
+        val args = mutableListOf(ChannelCategory.KIDS.key, "KIDS")
+        val trimmedQuery = query.trim()
+        if (trimmedQuery.isNotBlank()) {
+            sql.append(" AND name LIKE ?")
+            args.add("%$trimmedQuery%")
+        }
+        return readChannelsWithServers(sql.toString(), args.toTypedArray(), favs, mem, hist)
+            .sortedWith(
+                compareByDescending<Channel> { it.isFavorite }
+                    .thenBy { countryKidsRank(it.countryCode) }
+                    .thenBy { ChannelPriorityRanker.rank(it.countryCode, it.normalizedKey, it.name) }
+                    .thenBy { it.name.lowercase() }
+            )
+    }
+
+    private fun countryKidsRank(code: String): Int {
+        return when (code.uppercase()) {
+            "IR" -> 0
+            "IR_SAT" -> 1
+            "TR" -> 2
+            "KIDS" -> 3
+            else -> 4
+        }
+    }
+
+    fun deleteCustomChannel(channelId: String): Boolean {
+        val db = writableDatabase
+        db.beginTransaction()
+        return try {
+            db.delete("channel_servers", "channel_id = ?", arrayOf(channelId))
+            val deleted = db.delete("channels", "id = ? AND is_custom = 1", arrayOf(channelId))
+            if (deleted > 0) {
+                db.delete("favorites", "channel_id = ?", arrayOf(channelId))
+                db.delete("watch_history", "channel_id = ?", arrayOf(channelId))
+                db.delete("server_memory", "channel_id = ?", arrayOf(channelId))
+            }
+            db.setTransactionSuccessful()
+            deleted > 0
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     private fun countrySportsRank(code: String): Int {
         return when (code.uppercase()) {
             "IR_SAT" -> 0

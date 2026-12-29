@@ -22,6 +22,7 @@ import coil.load
 import com.tveasy.app.R
 import com.tveasy.app.TvEasyApp
 import com.tveasy.app.data.PpvEvent
+import com.tveasy.app.data.PpvStreamBucket
 import com.tveasy.app.databinding.FragmentSportsBinding
 import com.tveasy.app.databinding.ItemPpvEventBinding
 import com.tveasy.app.model.Channel
@@ -251,9 +252,11 @@ class SportsFragment : Fragment() {
             "UFC" -> hay.contains("ufc") || hay.contains("mma") || hay.contains("fight") || hay.contains("box") || hay.contains("combat")
             "WRESTLING" -> hay.contains("wrestl") || hay.contains("wwe") || hay.contains("aew")
             "TENNIS" -> hay.contains("tennis") || hay.contains("atp") || hay.contains("wta")
-            "MOTORSPORT" -> hay.contains("f1") || hay.contains("formula") || hay.contains("moto") || hay.contains("nascar") || hay.contains("racing")
+            "MOTORSPORT" -> hay.contains("f1") || hay.contains("formula") || hay.contains("moto") || hay.contains("nascar") || hay.contains("racing") || hay.contains("rally")
             "OTHER" -> hay.contains("hockey") || hay.contains("nhl") || hay.contains("cricket") ||
-                hay.contains("american football") || hay.contains("nfl") || hay.contains("rugby") || hay.contains("baseball")
+                hay.contains("american football") || hay.contains("nfl") || hay.contains("rugby") ||
+                hay.contains("baseball") || hay.contains("darts") || hay.contains("australian football") ||
+                hay.contains("footy") || hay.contains("golf") || hay.contains("volleyball")
             else -> true
         }
     }
@@ -299,7 +302,7 @@ class SportsFragment : Fragment() {
             if (_binding == null) return@launch
             binding.sportsProgress.visibility = View.INVISIBLE
             res.onSuccess { list ->
-                allPpvEvents = list
+                allPpvEvents = list.filter { it.bucket == PpvStreamBucket.SPORTS }
                 renderSportFilterChips()
                 applyPpvFilter()
             }

@@ -13,6 +13,8 @@ import com.tveasy.app.BuildConfig
 import com.tveasy.app.R
 import com.tveasy.app.TvEasyApp
 import com.tveasy.app.databinding.ActivityMainBinding
+import com.tveasy.app.ui.cartoons.CartoonsFragment
+import com.tveasy.app.ui.custom.CustomChannelsFragment
 import com.tveasy.app.ui.movies.MoviesFragment
 import com.tveasy.app.ui.settings.SettingsFragment
 import com.tveasy.app.ui.sports.SportsFragment
@@ -98,12 +100,16 @@ class MainActivity : BaseActivity() {
     private fun bindNavClicks() {
         binding.railTv.setOnClickListener { selectTab(TAB_TV) }
         binding.railSports.setOnClickListener { selectTab(TAB_SPORTS) }
+        binding.railCartoons.setOnClickListener { selectTab(TAB_CARTOONS) }
         binding.railMovies.setOnClickListener { selectTab(TAB_MOVIES) }
+        binding.railCustom.setOnClickListener { selectTab(TAB_CUSTOM) }
         binding.railSettings.setOnClickListener { selectTab(TAB_SETTINGS) }
 
         binding.bottomTv.setOnClickListener { selectTab(TAB_TV) }
         binding.bottomSports.setOnClickListener { selectTab(TAB_SPORTS) }
+        binding.bottomCartoons.setOnClickListener { selectTab(TAB_CARTOONS) }
         binding.bottomMovies.setOnClickListener { selectTab(TAB_MOVIES) }
+        binding.bottomCustom.setOnClickListener { selectTab(TAB_CUSTOM) }
         binding.bottomSettings.setOnClickListener { selectTab(TAB_SETTINGS) }
     }
 
@@ -113,7 +119,9 @@ class MainActivity : BaseActivity() {
 
         val fragment: Fragment = when (tab) {
             TAB_SPORTS -> SportsFragment()
+            TAB_CARTOONS -> CartoonsFragment()
             TAB_MOVIES -> MoviesFragment()
+            TAB_CUSTOM -> CustomChannelsFragment()
             TAB_SETTINGS -> SettingsFragment()
             else -> LiveTvFragment()
         }
@@ -128,12 +136,16 @@ class MainActivity : BaseActivity() {
     private fun updateNavSelection() {
         binding.railTv.isSelected = currentTab == TAB_TV
         binding.railSports.isSelected = currentTab == TAB_SPORTS
+        binding.railCartoons.isSelected = currentTab == TAB_CARTOONS
         binding.railMovies.isSelected = currentTab == TAB_MOVIES
+        binding.railCustom.isSelected = currentTab == TAB_CUSTOM
         binding.railSettings.isSelected = currentTab == TAB_SETTINGS
 
         binding.bottomTv.isSelected = currentTab == TAB_TV
         binding.bottomSports.isSelected = currentTab == TAB_SPORTS
+        binding.bottomCartoons.isSelected = currentTab == TAB_CARTOONS
         binding.bottomMovies.isSelected = currentTab == TAB_MOVIES
+        binding.bottomCustom.isSelected = currentTab == TAB_CUSTOM
         binding.bottomSettings.isSelected = currentTab == TAB_SETTINGS
     }
 
@@ -141,7 +153,9 @@ class MainActivity : BaseActivity() {
         private const val STATE_TAB = "current_tab"
         private const val TAB_TV = 0
         private const val TAB_SPORTS = 1
-        private const val TAB_MOVIES = 2
-        private const val TAB_SETTINGS = 3
+        private const val TAB_CARTOONS = 2
+        private const val TAB_MOVIES = 3
+        private const val TAB_CUSTOM = 4
+        private const val TAB_SETTINGS = 5
     }
 }

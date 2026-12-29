@@ -92,6 +92,58 @@ class ChannelRepository(
         db.getSportsChannels(query)
     }
 
+    suspend fun getKidsChannels(query: String = ""): List<Channel> = withContext(Dispatchers.IO) {
+        db.getKidsChannels(query)
+    }
+
+    suspend fun syncKidsChannels(): Result<Int> = withContext(Dispatchers.IO) {
+        val urls = listOf(
+            "https://iptv-org.github.io/iptv/categories/kids.m3u",
+            "https://iptv-org.github.io/iptv/categories/animation.m3u"
+        )
+        val collected = mutableListOf<RawM3uEntry>()
+        var successCount = 0
+        var lastError: Throwable? = null
+        val client = network.okHttpClient()
+        for (url in urls) {
+            try {
+                val req = Request.Builder().url(url).header("User-Agent", prefs.customUserAgent).build()
+                client.newCall(req).execute().use { resp ->
+                    if (resp.isSuccessful) {
+                        val body = resp.body ?: return@use
+                        BufferedReader(InputStreamReader(body.byteStream(), Charsets.UTF_8), 16 * 1024).use { reader ->
+                            val parsed = M3uParser.parse(reader, sourceName = sourceHostLabel(url))
+                                .map { it.copy(groupTitle = "Kids") }
+                            collected.addAll(parsed.take(MAX_ENTRIES_PER_SOURCE))
+                            successCount++
+                        }
+                    } else {
+                        lastError = IllegalStateException("HTTP ${resp.code}")
+                    }
+                }
+            } catch (t: Throwable) {
+                lastError = t
+            }
+        }
+        if (successCount == 0) {
+            return@withContext Result.failure(lastError ?: IllegalStateException("Failed to fetch kids playlists"))
+        }
+        val aggregated = ChannelAggregator.aggregate(
+            collected,
+            "KIDS",
+            db.getFavoriteIds(),
+            db.getServerMemoryMap(),
+            db.getWatchHistoryMap(),
+            prefs.preferIranHalfPrice
+        )
+        db.replaceCountryChannels("KIDS", aggregated, updateSyncTime = true)
+        Result.success(aggregated.size)
+    }
+
+    suspend fun deleteCustomChannel(channelId: String): Boolean = withContext(Dispatchers.IO) {
+        db.deleteCustomChannel(channelId)
+    }
+
     suspend fun getChannelById(id: String): Channel? = withContext(Dispatchers.IO) {
         db.getChannelById(id)
     }

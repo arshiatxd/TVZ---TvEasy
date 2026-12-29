@@ -335,4 +335,23 @@
     <string name="audio_english_orig">انگلیسی (اصلی)</string>
     <string name="subtitle_label">زیرنویس</string>
     <string name="subtitle_off">خاموش</string>
+
+    <!-- v0.7: تب کارتون و تب کانال‌های شخصی -->
+    <string name="nav_cartoons">کارتون</string>
+    <string name="nav_custom">شخصی</string>
+    <string name="cartoons_tab_live">زنده ۲۴/۷</string>
+    <string name="cartoons_tab_channels">کانال‌های کارتون</string>
+    <string name="cartoons_tab_animations">انیمیشن‌ها</string>
+    <string name="search_cartoons_hint">جستجوی کارتون، شبکه کودک یا انیمیشن…</string>
+    <string name="cartoons_empty">کارتونی پیدا نشد — دکمه بروزرسانی یا تب دیگر را امتحان کنید.</string>
+    <string name="custom_title">کانال‌های شخصی</string>
+    <string name="custom_add_channel">+ افزودن کانال</string>
+    <string name="custom_add_m3u">+ افزودن M3U</string>
+    <string name="custom_search_hint">جستجوی کانال‌های شخصی…</string>
+    <string name="custom_empty">هنوز کانال شخصی اضافه نکرده‌اید. روی «+ افزودن کانال» یا «+ افزودن M3U» بزنید.</string>
+    <string name="custom_delete_confirm">آیا «%1$s» حذف شود؟</string>
+    <string name="custom_channel_deleted">کانال حذف شد</string>
+    <string name="custom_category_label">دسته‌بندی</string>
+    <string name="custom_actions_title">گزینه‌های کانال</string>
+    <string name="custom_play">پخش</string>
 </resources>
