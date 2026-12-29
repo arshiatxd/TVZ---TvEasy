@@ -220,6 +220,7 @@ class MoviesFragment : Fragment() {
                                 Intent(ctx, PlayerActivity::class.java).apply {
                                     putExtra(PlayerActivity.EXTRA_DIRECT_URL, chosen.uriString)
                                     putExtra(PlayerActivity.EXTRA_DIRECT_TITLE, chosen.name)
+                                    putExtra(PlayerActivity.EXTRA_IS_VOD, true)
                                 }
                             )
                         } else {
@@ -525,6 +526,7 @@ class MoviesFragment : Fragment() {
                 putExtra(PlayerActivity.EXTRA_DIRECT_TITLE, displayTitle)
                 putExtra(PlayerActivity.EXTRA_REFERER, referer)
                 putExtra(PlayerActivity.EXTRA_USER_AGENT, app.prefs.customUserAgent)
+                putExtra(PlayerActivity.EXTRA_IS_VOD, true)
             }
         )
     }

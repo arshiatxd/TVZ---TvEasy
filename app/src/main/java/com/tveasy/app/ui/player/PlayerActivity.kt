@@ -26,8 +26,10 @@ import android.widget.ArrayAdapter
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
+import java.util.Locale
 import androidx.annotation.OptIn
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
@@ -92,6 +94,9 @@ class PlayerActivity : BaseActivity() {
     private var currentChannelPos: Int = 0
     private var currentChannel: Channel? = null
     private var isDirectStream: Boolean = false
+    private var isVodMode: Boolean = false
+    private var isSeekingVod: Boolean = false
+    private var playbackSpeed: Float = 1.0f
     private var failover: ServerFailoverController? = null
 
     private var isUserPaused: Boolean = false
@@ -137,6 +142,14 @@ class PlayerActivity : BaseActivity() {
         ctrl.markWorking()
         if (!isDirectStream) {
             lifecycleScope.launch { app.repository.saveWorkingServer(ch.id, ctrl.currentIndex) }
+        }
+    }
+
+    private val vodProgressRunnable = object : Runnable {
+        override fun run() {
+            if (!isVodMode || isFinishing || isDestroyed) return
+            updateVodProgress()
+            handler.postDelayed(this, 500L)
         }
     }
 
@@ -243,33 +256,38 @@ class PlayerActivity : BaseActivity() {
         if (!directUrl.isNullOrBlank()) {
             isDirectStream = true
             directCookieGlobal = targetIntent.getStringExtra(EXTRA_COOKIE)
+            val refererExtra = targetIntent.getStringExtra(EXTRA_REFERER)
+            isVodMode = targetIntent.getBooleanExtra(EXTRA_IS_VOD, false) ||
+                directUrl.contains("movieland.af", ignoreCase = true) ||
+                refererExtra.orEmpty().contains("movieland.af", ignoreCase = true)
+            playbackSpeed = 1.0f
             val title = targetIntent.getStringExtra(EXTRA_DIRECT_TITLE).orEmpty().ifBlank { "Stream" }
             val directChannel = Channel(
                 id = "DIRECT:$directUrl",
                 name = title,
                 normalizedKey = "direct",
-                countryCode = "SPORTS",
+                countryCode = if (isVodMode) "IR" else "SPORTS",
                 servers = listOf(
                     ServerStream(
                         url = directUrl,
-                        label = "Sniffed Stream",
-                        sourceName = "WebPortal",
+                        label = if (isVodMode) getString(R.string.server_iran_movieland) else "Sniffed Stream",
+                        sourceName = if (isVodMode) "VOD" else "WebPortal",
                         userAgent = targetIntent.getStringExtra(EXTRA_USER_AGENT),
-                        referer = targetIntent.getStringExtra(EXTRA_REFERER)
+                        referer = refererExtra
                     )
                 )
             )
             binding.btnHudFav.visibility = View.GONE
-            binding.btnPrevChannel.visibility = View.GONE
-            binding.btnNextChannel.visibility = View.GONE
+            applyVodChrome()
             updateHudFocusChain()
             playChannel(directChannel, directCookie = directCookieGlobal)
         } else {
             isDirectStream = false
+            isVodMode = false
+            playbackSpeed = 1.0f
             directCookieGlobal = null
             binding.btnHudFav.visibility = View.VISIBLE
-            binding.btnPrevChannel.visibility = View.VISIBLE
-            binding.btnNextChannel.visibility = View.VISIBLE
+            applyVodChrome()
             updateHudFocusChain()
             val channelId = targetIntent.getStringExtra(EXTRA_CHANNEL_ID) ?: run {
                 finish()
@@ -278,6 +296,38 @@ class PlayerActivity : BaseActivity() {
             channelListIds = targetIntent.getStringArrayListExtra(EXTRA_CHANNEL_IDS) ?: listOf(channelId)
             currentChannelPos = channelListIds.indexOf(channelId).coerceAtLeast(0)
             loadAndPlayChannelById(channelId)
+        }
+    }
+
+    private fun applyVodChrome() {
+        handler.removeCallbacks(vodProgressRunnable)
+        if (isVodMode) {
+            binding.hudLiveBar.visibility = View.GONE
+            binding.hudLiveIndicator.visibility = View.GONE
+            binding.vodSeekRow.visibility = View.VISIBLE
+            binding.btnStopVod.visibility = View.VISIBLE
+            binding.btnPrevChannel.visibility = View.VISIBLE
+            binding.btnNextChannel.visibility = View.VISIBLE
+            binding.btnPrevChannel.setImageResource(R.drawable.ic_replay_10)
+            binding.btnPrevChannel.contentDescription = getString(R.string.rewind_10)
+            binding.btnNextChannel.setImageResource(R.drawable.ic_forward_10)
+            binding.btnNextChannel.contentDescription = getString(R.string.forward_10)
+            binding.btnHudAudio.visibility = View.VISIBLE
+            binding.vodCurrentTime.text = "00:00"
+            binding.vodTotalTime.text = "00:00"
+            binding.vodSeekBar.progress = 0
+            handler.post(vodProgressRunnable)
+        } else {
+            binding.hudLiveBar.visibility = View.VISIBLE
+            binding.hudLiveIndicator.visibility = View.VISIBLE
+            binding.vodSeekRow.visibility = View.GONE
+            binding.btnStopVod.visibility = View.GONE
+            binding.btnPrevChannel.setImageResource(R.drawable.ic_skip_previous)
+            binding.btnPrevChannel.contentDescription = getString(R.string.prev_channel)
+            binding.btnNextChannel.setImageResource(R.drawable.ic_skip_next)
+            binding.btnNextChannel.contentDescription = getString(R.string.next_channel)
+            binding.btnPrevChannel.visibility = if (isDirectStream) View.GONE else View.VISIBLE
+            binding.btnNextChannel.visibility = if (isDirectStream) View.GONE else View.VISIBLE
         }
     }
 
@@ -467,6 +517,11 @@ class PlayerActivity : BaseActivity() {
                             binding.errorOverlay.visibility = View.GONE
                             handler.removeCallbacks(bufferingTimeoutRunnable)
                             mp.volume = if (isMuted) 0 else 100
+                            if (isVodMode) {
+                                try { mp.rate = playbackSpeed } catch (_: Exception) {}
+                                handler.removeCallbacks(vodProgressRunnable)
+                                handler.post(vodProgressRunnable)
+                            }
                             updatePlayPauseIcon()
                             updateAudioButtonVisibility()
                             if (!isUserPaused) {
@@ -480,8 +535,18 @@ class PlayerActivity : BaseActivity() {
                         VlcMediaPlayer.Event.Vout -> {
                             if (event.voutCount > 0) applyVlcAspect()
                         }
-                        VlcMediaPlayer.Event.EncounteredError,
                         VlcMediaPlayer.Event.EndReached -> {
+                            handler.removeCallbacks(bufferingTimeoutRunnable)
+                            handler.removeCallbacks(markWorkingRunnable)
+                            if (isVodMode) {
+                                isUserPaused = true
+                                updatePlayPauseIcon()
+                                showHud(focusControls = true)
+                            } else if (!isUserPaused) {
+                                triggerFailover(isImmediate = true)
+                            }
+                        }
+                        VlcMediaPlayer.Event.EncounteredError -> {
                             handler.removeCallbacks(bufferingTimeoutRunnable)
                             handler.removeCallbacks(markWorkingRunnable)
                             if (!isUserPaused) triggerFailover(isImmediate = true)
@@ -596,13 +661,25 @@ class PlayerActivity : BaseActivity() {
                         binding.loadingOverlay.visibility = View.GONE
                         binding.errorOverlay.visibility = View.GONE
                         handler.removeCallbacks(bufferingTimeoutRunnable)
+                        if (isVodMode) {
+                            exo.setPlaybackSpeed(playbackSpeed)
+                            handler.removeCallbacks(vodProgressRunnable)
+                            handler.post(vodProgressRunnable)
+                        }
                         if (!isUserPaused) {
                             handler.removeCallbacks(markWorkingRunnable)
                             handler.postDelayed(markWorkingRunnable, 3_000L)
                         }
                     }
                     Player.STATE_ENDED -> {
-                        if (!isUserPaused) triggerFailover(isImmediate = true)
+                        if (isVodMode) {
+                            isUserPaused = true
+                            exo.playWhenReady = false
+                            updatePlayPauseIcon()
+                            showHud(focusControls = true)
+                        } else if (!isUserPaused) {
+                            triggerFailover(isImmediate = true)
+                        }
                     }
                     Player.STATE_IDLE -> Unit
                 }
@@ -630,6 +707,8 @@ class PlayerActivity : BaseActivity() {
     private fun applyQualityCap(selector: DefaultTrackSelector, quality: String, lowRam: Boolean) {
         val builder = selector.buildUponParameters()
         when (quality.uppercase()) {
+            "240P" -> builder.setMaxVideoSize(426, 240).setMaxVideoBitrate(450_000).setExceedVideoConstraintsIfNecessary(true)
+            "360P" -> builder.setMaxVideoSize(640, 360).setMaxVideoBitrate(800_000).setExceedVideoConstraintsIfNecessary(true)
             "480P" -> builder.setMaxVideoSize(854, 480).setMaxVideoBitrate(1_200_000).setExceedVideoConstraintsIfNecessary(true)
             "720P" -> builder.setMaxVideoSize(1280, 720).setMaxVideoBitrate(2_800_000).setExceedVideoConstraintsIfNecessary(true)
             "1080P" -> builder.setMaxVideoSize(1920, 1080).setMaxVideoBitrate(Int.MAX_VALUE).setMaxVideoFrameRate(Int.MAX_VALUE).setExceedVideoConstraintsIfNecessary(true)
@@ -819,7 +898,13 @@ class PlayerActivity : BaseActivity() {
                 true
             }
             mp.setOnCompletionListener {
-                if (!isUserPaused) triggerFailover(isImmediate = true)
+                if (isVodMode) {
+                    isUserPaused = true
+                    updatePlayPauseIcon()
+                    showHud(focusControls = true)
+                } else if (!isUserPaused) {
+                    triggerFailover(isImmediate = true)
+                }
             }
             mp.prepareAsync()
             scheduleBufferingTimeout()
@@ -886,10 +971,41 @@ class PlayerActivity : BaseActivity() {
         binding.playerRoot.setOnClickListener { toggleHud() }
         binding.btnBackHud.setOnClickListener { finish() }
 
-        binding.btnPrevChannel.setOnClickListener { zapChannel(-1); resetHudTimer() }
+        binding.btnPrevChannel.setOnClickListener {
+            if (isVodMode) seekByMs(-10_000L) else zapChannel(-1)
+            resetHudTimer()
+        }
         binding.btnPlayPause.setOnClickListener { togglePlayPause() }
-        binding.btnNextChannel.setOnClickListener { zapChannel(1); resetHudTimer() }
+        binding.btnStopVod.setOnClickListener { stopAndFinishVod() }
+        binding.btnNextChannel.setOnClickListener {
+            if (isVodMode) seekByMs(10_000L) else zapChannel(1)
+            resetHudTimer()
+        }
         binding.btnMute.setOnClickListener { toggleMute(); resetHudTimer() }
+
+        binding.vodSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {
+                isSeekingVod = true
+                handler.removeCallbacks(hideHudRunnable)
+            }
+
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                if (fromUser) {
+                    val dur = getDurationMs()
+                    if (dur > 0L) {
+                        binding.vodCurrentTime.text = formatTimeMs(dur * progress / 1000L)
+                    }
+                }
+            }
+
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {
+                val dur = getDurationMs()
+                val prog = seekBar?.progress ?: 0
+                if (dur > 0L) seekToMs(dur * prog / 1000L)
+                isSeekingVod = false
+                resetHudTimer()
+            }
+        })
 
         binding.btnHudServers.setOnClickListener { showServersDialog() }
         binding.btnHudAudio.setOnClickListener { showAudioAndSubtitleDialog() }
@@ -907,16 +1023,93 @@ class PlayerActivity : BaseActivity() {
 
     private fun updateHudFocusChain() {
         val audioVisible = binding.btnHudAudio.visibility == View.VISIBLE
+        val hasSeek = isVodMode
+        val stopVisible = isVodMode
+        val showSkip = !isDirectStream || isVodMode
+
         binding.btnHudServers.nextFocusRightId = if (audioVisible) R.id.btnHudAudio else R.id.btnHudQuality
         binding.btnHudQuality.nextFocusLeftId = if (audioVisible) R.id.btnHudAudio else R.id.btnHudServers
         binding.btnHudAspect.nextFocusRightId = if (pipSupported) R.id.btnHudPip else R.id.btnHudExternal
         binding.btnHudExternal.nextFocusLeftId = if (pipSupported) R.id.btnHudPip else R.id.btnHudAspect
         binding.btnHudExternal.nextFocusRightId = if (isDirectStream) R.id.btnHudReload else R.id.btnHudFav
         binding.btnHudReload.nextFocusLeftId = if (isDirectStream) R.id.btnHudExternal else R.id.btnHudFav
-        binding.btnHudReload.nextFocusRightId = if (isDirectStream) R.id.btnPlayPause else R.id.btnPrevChannel
-        binding.btnPlayPause.nextFocusLeftId = if (isDirectStream) R.id.btnHudReload else R.id.btnPrevChannel
-        binding.btnPlayPause.nextFocusRightId = if (isDirectStream) R.id.btnMute else R.id.btnNextChannel
-        binding.btnMute.nextFocusLeftId = if (isDirectStream) R.id.btnPlayPause else R.id.btnNextChannel
+        binding.btnHudReload.nextFocusRightId = if (showSkip) R.id.btnPrevChannel else R.id.btnPlayPause
+        binding.btnPlayPause.nextFocusLeftId = if (showSkip) R.id.btnPrevChannel else R.id.btnHudReload
+        binding.btnPlayPause.nextFocusRightId = when {
+            stopVisible -> R.id.btnStopVod
+            showSkip -> R.id.btnNextChannel
+            else -> R.id.btnMute
+        }
+        binding.btnStopVod.nextFocusLeftId = R.id.btnPlayPause
+        binding.btnStopVod.nextFocusRightId = R.id.btnNextChannel
+        binding.btnNextChannel.nextFocusLeftId = if (stopVisible) R.id.btnStopVod else R.id.btnPlayPause
+        binding.btnMute.nextFocusLeftId = if (showSkip) R.id.btnNextChannel else R.id.btnPlayPause
+
+        val upTarget = if (hasSeek) R.id.vodSeekBar else R.id.btnBackHud
+        binding.btnPrevChannel.nextFocusUpId = upTarget
+        binding.btnPlayPause.nextFocusUpId = upTarget
+        binding.btnStopVod.nextFocusUpId = upTarget
+        binding.btnNextChannel.nextFocusUpId = upTarget
+        binding.btnMute.nextFocusUpId = upTarget
+        binding.btnHudServers.nextFocusUpId = upTarget
+        binding.btnHudAudio.nextFocusUpId = upTarget
+        binding.btnHudQuality.nextFocusUpId = upTarget
+    }
+
+    private fun getDurationMs(): Long = when {
+        isVlcEngine() -> try { vlcPlayer?.length ?: 0L } catch (_: Exception) { 0L }
+        activeEngine == PrefsManager.PlayerEngine.SYSTEM_MEDIA_PLAYER -> try { systemPlayer?.duration?.toLong() ?: 0L } catch (_: Exception) { 0L }
+        else -> {
+            val d = player?.duration ?: C.TIME_UNSET
+            if (d == C.TIME_UNSET || d < 0L) 0L else d
+        }
+    }
+
+    private fun getPositionMs(): Long = when {
+        isVlcEngine() -> try { vlcPlayer?.time ?: 0L } catch (_: Exception) { 0L }
+        activeEngine == PrefsManager.PlayerEngine.SYSTEM_MEDIA_PLAYER -> try { systemPlayer?.currentPosition?.toLong() ?: 0L } catch (_: Exception) { 0L }
+        else -> (player?.currentPosition ?: 0L).coerceAtLeast(0L)
+    }
+
+    private fun seekToMs(posMs: Long) {
+        val dur = getDurationMs()
+        val target = if (dur > 0L) posMs.coerceIn(0L, dur) else posMs.coerceAtLeast(0L)
+        when {
+            isVlcEngine() -> try { vlcPlayer?.time = target } catch (_: Exception) {}
+            activeEngine == PrefsManager.PlayerEngine.SYSTEM_MEDIA_PLAYER -> try { systemPlayer?.seekTo(target.toInt()) } catch (_: Exception) {}
+            else -> player?.seekTo(target)
+        }
+        updateVodProgress()
+    }
+
+    private fun seekByMs(deltaMs: Long) {
+        seekToMs(getPositionMs() + deltaMs)
+        if (!isInPictureInPictureMode) showHud(focusControls = false)
+    }
+
+    private fun stopAndFinishVod() {
+        isUserPaused = true
+        handler.removeCallbacks(vodProgressRunnable)
+        releaseAllPlayers()
+        finish()
+    }
+
+    private fun formatTimeMs(ms: Long): String {
+        val totalSec = (ms / 1000L).coerceAtLeast(0L)
+        val h = totalSec / 3600L
+        val m = (totalSec % 3600L) / 60L
+        val s = totalSec % 60L
+        return if (h > 0L) String.format(Locale.US, "%d:%02d:%02d", h, m, s)
+        else String.format(Locale.US, "%02d:%02d", m, s)
+    }
+
+    private fun updateVodProgress() {
+        if (!isVodMode || isSeekingVod) return
+        val dur = getDurationMs()
+        val pos = getPositionMs()
+        binding.vodCurrentTime.text = formatTimeMs(pos)
+        binding.vodTotalTime.text = if (dur > 0L) formatTimeMs(dur) else "--:--"
+        binding.vodSeekBar.progress = if (dur > 0L) ((pos * 1000L) / dur).toInt().coerceIn(0, 1000) else 0
     }
 
     private fun openCurrentInExternalPlayer() {
@@ -1087,7 +1280,7 @@ class PlayerActivity : BaseActivity() {
 
     private fun updateAudioButtonVisibility() {
         val (audioCount, subCount) = countAvailableAudioAndSubTracks()
-        val show = audioCount > 1 || subCount > 0
+        val show = isVodMode || audioCount > 1 || subCount > 0
         binding.btnHudAudio.visibility = if (show) View.VISIBLE else View.GONE
         updateHudFocusChain()
     }
@@ -1171,7 +1364,10 @@ class PlayerActivity : BaseActivity() {
             }
         }
 
-        if (items.isEmpty()) return
+        if (items.isEmpty()) {
+            Toast.makeText(this, R.string.no_extra_tracks, Toast.LENGTH_SHORT).show()
+            return
+        }
         AlertDialog.Builder(this)
             .setTitle(R.string.btn_audio_tracks)
             .setItems(items.toTypedArray()) { dialog, which ->
@@ -1253,14 +1449,23 @@ class PlayerActivity : BaseActivity() {
     }
 
     private fun showQualityAndAudioDialog() {
-        val qualityKeys = arrayOf("AUTO", "480p", "720p", "1080p", "MAX")
+        val qualityKeys = arrayOf("AUTO", "240p", "360p", "480p", "720p", "1080p", "MAX")
         val qualityLabels = listOf(
             "${getString(R.string.btn_quality)}: ${getString(R.string.quality_auto)}",
+            "${getString(R.string.btn_quality)}: ${getString(R.string.quality_240)}",
+            "${getString(R.string.btn_quality)}: ${getString(R.string.quality_360)}",
             "${getString(R.string.btn_quality)}: ${getString(R.string.quality_480)}",
             "${getString(R.string.btn_quality)}: ${getString(R.string.quality_720)}",
             "${getString(R.string.btn_quality)}: ${getString(R.string.quality_1080)}",
             "${getString(R.string.btn_quality)}: ${getString(R.string.quality_max)}"
         )
+
+        val speedValues = if (isVodMode) floatArrayOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f) else floatArrayOf()
+        val speedPrefix = getString(R.string.playback_speed_label)
+        val speedLabels = speedValues.map { spd ->
+            val txt = if (spd == spd.toInt().toFloat()) "${spd.toInt()}x" else "${spd}x"
+            "$speedPrefix: $txt" + if (kotlin.math.abs(playbackSpeed - spd) < 0.01f) " ✓" else ""
+        }
 
         val engineValues = arrayOf(
             PrefsManager.PlayerEngine.LIBVLC_OPENSL,
@@ -1282,6 +1487,7 @@ class PlayerActivity : BaseActivity() {
         items.addAll(qualityLabels.mapIndexed { idx, label ->
             if (app.prefs.maxQuality.equals(qualityKeys[idx], ignoreCase = true)) "$label ✓" else label
         })
+        items.addAll(speedLabels)
         items.addAll(engineLabels)
 
         val exoAudioGroups = mutableListOf<Pair<Tracks.Group, Int>>()
@@ -1314,7 +1520,8 @@ class PlayerActivity : BaseActivity() {
         }
 
         val qualityCount = qualityKeys.size
-        val engineEnd = qualityCount + engineValues.size
+        val speedEnd = qualityCount + speedValues.size
+        val engineEnd = speedEnd + engineValues.size
 
         AlertDialog.Builder(this)
             .setTitle(R.string.playback_settings_title)
@@ -1328,15 +1535,22 @@ class PlayerActivity : BaseActivity() {
                         }
                         Toast.makeText(this, qualityLabels[which], Toast.LENGTH_SHORT).show()
                     }
+                    which < speedEnd -> {
+                        val spd = speedValues[which - qualityCount]
+                        playbackSpeed = spd
+                        player?.setPlaybackSpeed(spd)
+                        try { vlcPlayer?.rate = spd } catch (_: Exception) {}
+                        Toast.makeText(this, speedLabels[which - qualityCount].replace(" ✓", ""), Toast.LENGTH_SHORT).show()
+                    }
                     which < engineEnd -> {
-                        val chosenEngine = engineValues[which - qualityCount]
+                        val chosenEngine = engineValues[which - speedEnd]
                         if (chosenEngine != activeEngine) {
                             app.prefs.playerEngine = chosenEngine
                             val currentIdx = failover?.currentIndex ?: 0
                             initActivePlayer()
                             playServerAt(currentIdx)
                         }
-                        Toast.makeText(this, engineLabels[which - qualityCount].replace(" ✓", ""), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this, engineLabels[which - speedEnd].replace(" ✓", ""), Toast.LENGTH_SHORT).show()
                     }
                     else -> {
                         val audioIdx = which - engineEnd
@@ -1394,13 +1608,20 @@ class PlayerActivity : BaseActivity() {
 
             when (event.keyCode) {
                 KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_SPACE -> { togglePlayPause(); return true }
+                KeyEvent.KEYCODE_MEDIA_STOP -> if (isVodMode) { stopAndFinishVod(); return true }
                 KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> if (!hudVisible && !errorVisible) { showHud(true); return true }
-                KeyEvent.KEYCODE_CHANNEL_UP -> { zapChannel(1); return true }
-                KeyEvent.KEYCODE_CHANNEL_DOWN -> { zapChannel(-1); return true }
-                KeyEvent.KEYCODE_DPAD_UP -> if (!hudVisible && !errorVisible) { zapChannel(1); return true }
-                KeyEvent.KEYCODE_DPAD_DOWN -> if (!hudVisible && !errorVisible) { zapChannel(-1); return true }
-                KeyEvent.KEYCODE_DPAD_RIGHT -> if (!hudVisible && !errorVisible) { failover?.let { playServerAt(it.nextServerManual()) }; return true }
-                KeyEvent.KEYCODE_DPAD_LEFT -> if (!hudVisible && !errorVisible) { failover?.let { playServerAt(it.prevServerManual()) }; return true }
+                KeyEvent.KEYCODE_CHANNEL_UP -> { if (!isVodMode) zapChannel(1); return true }
+                KeyEvent.KEYCODE_CHANNEL_DOWN -> { if (!isVodMode) zapChannel(-1); return true }
+                KeyEvent.KEYCODE_DPAD_UP -> if (!hudVisible && !errorVisible) { if (!isVodMode) zapChannel(1); return true }
+                KeyEvent.KEYCODE_DPAD_DOWN -> if (!hudVisible && !errorVisible) { if (!isVodMode) zapChannel(-1); return true }
+                KeyEvent.KEYCODE_DPAD_RIGHT -> if (!hudVisible && !errorVisible) {
+                    if (isVodMode) seekByMs(10_000L) else failover?.let { playServerAt(it.nextServerManual()) }
+                    return true
+                }
+                KeyEvent.KEYCODE_DPAD_LEFT -> if (!hudVisible && !errorVisible) {
+                    if (isVodMode) seekByMs(-10_000L) else failover?.let { playServerAt(it.prevServerManual()) }
+                    return true
+                }
                 KeyEvent.KEYCODE_MENU -> { showServersDialog(); return true }
                 KeyEvent.KEYCODE_BACK -> if (hudVisible && !isUserPaused) { binding.hudOverlay.visibility = View.GONE; return true }
             }
@@ -1412,6 +1633,7 @@ class PlayerActivity : BaseActivity() {
         handler.removeCallbacks(hideHudRunnable)
         handler.removeCallbacks(bufferingTimeoutRunnable)
         handler.removeCallbacks(markWorkingRunnable)
+        handler.removeCallbacks(vodProgressRunnable)
     }
 
     private fun releaseSystemPlayer() {
@@ -1450,6 +1672,7 @@ class PlayerActivity : BaseActivity() {
         const val EXTRA_REFERER = "referer"
         const val EXTRA_USER_AGENT = "user_agent"
         const val EXTRA_COOKIE = "cookie"
+        const val EXTRA_IS_VOD = "is_vod"
 
         private const val ACTION_PIP_TOGGLE_PLAY = "com.tveasy.app.PIP_TOGGLE_PLAY"
         private const val ACTION_PIP_NEXT_CHANNEL = "com.tveasy.app.PIP_NEXT_CHANNEL"

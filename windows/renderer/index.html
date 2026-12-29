@@ -237,6 +237,11 @@
               <button class="seg-btn" data-cartoon-sub="animations" type="button" data-i18n="cartoons_animations">انیمیشن‌ها</button>
             </div>
             <input type="text" class="field grow" id="cartoonSearchInput" data-i18n-placeholder="search_cartoons" placeholder="جستجوی کارتون یا انیمیشن…" />
+            <select id="cartoonAnimSortSelect" class="field select hidden" aria-label="Sort">
+              <option value="popular" data-i18n="sort_popular">محبوب‌ترین</option>
+              <option value="newest" data-i18n="sort_newest">جدیدترین</option>
+              <option value="rating" data-i18n="sort_rating">بالاترین امتیاز</option>
+            </select>
             <button class="btn" id="btnRefreshCartoons" type="button" data-i18n="refresh">بروزرسانی</button>
           </div>
           <div class="chip-row panel-strip hidden" id="cartoonFilterChips"></div>
@@ -267,6 +272,11 @@
               <button class="seg-btn" data-media-type="dubbed" type="button" data-i18n="media_dubbed">دوبله فارسی</button>
             </div>
             <input type="text" class="field grow" id="movieSearchInput" data-i18n-placeholder="search_movies" placeholder="جستجوی فیلم یا سریال…" />
+            <select id="movieSortSelect" class="field select" aria-label="Sort">
+              <option value="popular" data-i18n="sort_popular">محبوب‌ترین</option>
+              <option value="newest" data-i18n="sort_newest">جدیدترین</option>
+              <option value="rating" data-i18n="sort_rating">بالاترین امتیاز</option>
+            </select>
             <button class="btn" id="btnSearchMovies" type="button" data-i18n="search">جستجو</button>
             <button class="btn" id="btnAddMovieSite" type="button" data-i18n="add_site">+ افزودن سایت</button>
             <button class="btn primary" id="btnOpenSweetfox" type="button" data-i18n="open_in_browser">باز کردن در مرورگر</button>
@@ -383,6 +393,84 @@
           </div>
         </section>
       </main>
+    </div>
+  </div>
+
+  <!-- In-Place VOD Player Overlay (Movies / Cartoons / Offline Downloads) -->
+  <div class="vod-overlay hidden" id="vodOverlay">
+    <div class="vod-sheet">
+      <div class="vod-topbar">
+        <button class="icon-btn" id="vodClose" type="button" title="Back / Close">←</button>
+        <div class="vod-title" id="vodTitle">TvEasy</div>
+        <span class="vod-ir-badge hidden" id="vodIranBadge">
+          <img src="../assets/ic_flag_ir.png" class="inline-ir-flag" alt="IR" />
+          <span data-i18n="iran_hp_badge">نیم‌بها *</span>
+        </span>
+        <button class="btn hidden" id="vodDownloadBtn" type="button" data-i18n="download">دانلود</button>
+      </div>
+
+      <div class="vod-video-shell" id="vodVideoShell">
+        <video id="vodVideo" playsinline></video>
+        <input type="file" id="vodSubFileInput" accept=".vtt,.srt" class="hidden" />
+        <div class="player-status-pill hidden" id="vodStatusPill"></div>
+      </div>
+
+      <div class="vod-controls" id="vodControls" dir="ltr">
+        <div class="vod-seek-row">
+          <span class="vod-time" id="vodTimeCur">00:00</span>
+          <input type="range" class="vod-seekbar" id="vodSeekBar" min="0" max="1000" value="0" />
+          <span class="vod-time" id="vodTimeDur">00:00</span>
+        </div>
+        <div class="vod-btn-row">
+          <div class="vod-group">
+            <button class="hud-icon" id="vodRew10" type="button" title="-10s">
+              <svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z" fill="currentColor"/><text x="12" y="15.5" font-size="6.5" font-weight="700" text-anchor="middle" fill="currentColor">10</text></svg>
+            </button>
+            <button class="hud-icon" id="vodPlayPause" type="button" title="Play / Pause">
+              <svg viewBox="0 0 24 24" id="vodPlayPauseSvg"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" fill="currentColor"/></svg>
+            </button>
+            <button class="hud-icon" id="vodStop" type="button" title="Stop">
+              <svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z" fill="currentColor"/></svg>
+            </button>
+            <button class="hud-icon" id="vodFwd10" type="button" title="+10s">
+              <svg viewBox="0 0 24 24"><path d="M12 5V1l5 5-5 5V7c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6h2c0 4.42-3.58 8-8 8s-8-3.58-8-8 3.58-8 8-8z" fill="currentColor"/><text x="12" y="15.5" font-size="6.5" font-weight="700" text-anchor="middle" fill="currentColor">10</text></svg>
+            </button>
+            <div class="vol-wrap">
+              <button class="hud-icon" id="vodMute" type="button" title="Mute">
+                <svg viewBox="0 0 24 24" id="vodMuteSvg"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z" fill="currentColor"/></svg>
+              </button>
+              <input type="range" id="vodVolSlider" min="0" max="1" step="0.05" value="1" class="vol-slider" />
+            </div>
+          </div>
+
+          <div class="vod-group">
+            <div class="popover-anchor hidden" id="vodAudioAnchor">
+              <button class="hud-pill" id="btnVodAudio" type="button">Audio</button>
+              <div class="hud-popover hidden" id="vodAudioPopover"></div>
+            </div>
+            <div class="popover-anchor" id="vodSubAnchor">
+              <button class="hud-pill" id="btnVodSub" type="button">CC</button>
+              <div class="hud-popover hidden" id="vodSubPopover"></div>
+            </div>
+            <div class="popover-anchor hidden" id="vodQualityAnchor">
+              <button class="hud-pill" id="btnVodQuality" type="button">Auto</button>
+              <div class="hud-popover hidden" id="vodQualityPopover"></div>
+            </div>
+            <div class="popover-anchor" id="vodSpeedAnchor">
+              <button class="hud-pill" id="btnVodSpeed" type="button">1x</button>
+              <div class="hud-popover hidden" id="vodSpeedPopover"></div>
+            </div>
+            <button class="hud-icon" id="vodPipBtn" type="button" title="PiP">
+              <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/><rect x="11" y="11" width="7" height="6" rx="1" fill="currentColor"/></svg>
+            </button>
+            <button class="hud-icon" id="vodFsBtn" type="button" title="Fullscreen">
+              <svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z" fill="currentColor"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="vod-iran-note hidden" id="vodIranNote"></div>
     </div>
   </div>
 

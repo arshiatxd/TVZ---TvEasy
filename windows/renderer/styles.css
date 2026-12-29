@@ -452,8 +452,46 @@ html[dir="rtl"] .titlebar { padding: 0 12px 0 8px; }
   line-height: 1.2;
 }
 .live-pill i { width: 5px; height: 5px; border-radius: 50%; background: #fff; display: inline-block; }
-.event-poster-wrap { position: relative; width: 100%; height: 124px; border-radius: var(--r-sm); overflow: hidden; background: var(--bg-input); }
+.event-poster-wrap {
+  position: relative;
+  width: 100%;
+  height: 124px;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  background: linear-gradient(135deg, #1b2434 0%, #111827 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.event-poster-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  pointer-events: none;
+}
+.event-poster-fallback svg { width: 28px; height: 28px; opacity: 0.55; }
+.event-poster-wrap .event-poster { position: relative; z-index: 1; }
 .event-live-overlay { position: absolute; top: 6px; inset-inline-start: 6px; z-index: 2; }
+
+.tv-channels .chip-row {
+  flex-wrap: wrap;
+  overflow-x: visible;
+  gap: 4px;
+  padding-bottom: 1px;
+}
+.tv-channels .chip {
+  height: 24px;
+  padding: 0 8px;
+  font-size: calc(11px * var(--font-scale));
+}
 
 /* ===== TV-Style 3-Column Live TV Layout ===== */
 .tv-3col {
@@ -732,6 +770,7 @@ html[dir="rtl"] .channel-card:hover { transform: translateX(-2px); }
 }
 .hud-pop-item:hover { background: rgba(255, 255, 255, 0.12); }
 .hud-pop-item.active { background: var(--accent); color: #fff; }
+[dir="rtl"] .hud-popover .hud-pop-item { text-align: right; direction: rtl; }
 
 .now-playing-bar {
   display: flex;
@@ -777,7 +816,9 @@ html[dir="rtl"] .channel-card:hover { transform: translateX(-2px); }
   width: 100%;
   height: 100%;
   object-fit: cover;
-  background: var(--bg-input);
+  background: transparent;
+  opacity: 0;
+  transition: opacity 0.2s ease;
   display: block;
 }
 
@@ -969,7 +1010,166 @@ html[dir="rtl"] .channel-card:hover { transform: translateX(-2px); }
   padding: 12px;
   background: rgba(5, 8, 15, 0.72);
 }
-body.portal-open .stage { visibility: hidden; }
+body.portal-open .stage,
+body.vod-open .stage { visibility: hidden; }
+body.vod-open #floatingPip,
+body.vod-open.floating-pip #tab-tv,
+body.portal-open.floating-pip #tab-tv { display: none !important; }
+
+/* In-Place VOD Player Overlay (Movies, Cartoons, Downloads) */
+.vod-overlay {
+  position: fixed;
+  top: 40px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 52;
+  display: flex;
+  padding: 8px;
+  background: var(--bg-root);
+}
+.vod-sheet {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+.vod-topbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  background: var(--bg-chrome);
+  border-bottom: 1px solid var(--border);
+  border-radius: var(--r-md) var(--r-md) 0 0;
+}
+.vod-title {
+  flex: 1;
+  min-width: 0;
+  font-size: calc(13.5px * var(--font-scale));
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vod-ir-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: var(--r-sm);
+  border: 1px solid rgba(46, 169, 123, 0.55);
+  background: rgba(46, 169, 123, 0.14);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-1);
+}
+.vod-video-shell {
+  position: relative;
+  flex: 1;
+  min-height: 160px;
+  background: #000;
+  overflow: hidden;
+}
+.vod-video-shell video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+  display: block;
+}
+.vod-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px 10px;
+  background: var(--bg-chrome);
+  border-top: 1px solid var(--border);
+  overflow: visible;
+  position: relative;
+  z-index: 10;
+}
+.vod-seek-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.vod-time {
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+  min-width: 44px;
+  text-align: center;
+}
+.vod-seekbar {
+  flex: 1;
+  height: 5px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.vod-btn-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.vod-group {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.vod-controls .hud-icon {
+  color: var(--text-1);
+  background: transparent;
+  border: 1px solid transparent;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.vod-controls .hud-icon:hover {
+  background: var(--bg-hover);
+  border-color: var(--border);
+}
+.vod-controls .hud-icon svg {
+  width: 18px;
+  height: 18px;
+}
+.vod-controls .hud-pill {
+  height: 28px;
+  padding: 0 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  background: var(--bg-elevated);
+  color: var(--text-1);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.vod-controls .hud-pill:hover {
+  background: var(--bg-hover);
+  border-color: var(--accent);
+}
+.vod-iran-note {
+  padding: 5px 12px 7px;
+  font-size: 11px;
+  color: var(--text-2);
+  background: var(--bg-panel);
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 var(--r-md) var(--r-md);
+}
+.vod-controls .hud-popover {
+  bottom: calc(100% + 6px);
+  z-index: 60;
+}
 
 /* Floating Corner Mini-Player Controls */
 .floating-bar {
@@ -989,7 +1189,8 @@ body.portal-open .stage { visibility: hidden; }
 body.mini-mode .nav-rail,
 body.mini-mode .tv-countries,
 body.mini-mode .tv-channels,
-body.mini-mode .now-playing-bar { display: none !important; }
+body.mini-mode .now-playing-bar,
+body.mini-mode #liveIranNote { display: none !important; }
 body.mini-mode .stage { padding: 0; }
 body.mini-mode .tv-3col { grid-template-columns: 1fr; gap: 0; }
 body.mini-mode .tv-player { padding: 0; border: none; border-radius: 0; }
@@ -998,7 +1199,7 @@ body.mini-mode.portal-open .portal-overlay { padding: 0; }
 body.mini-mode.portal-open .portal-bar { padding: 4px 6px; }
 
 /* In-App Floating Corner Mini-Player (when switching tabs while Live TV plays) */
-body.floating-pip:not(.mini-mode):not(.portal-open) #tab-tv {
+body.floating-pip:not(.mini-mode):not(.portal-open):not(.vod-open) #tab-tv {
   display: block;
   position: fixed;
   inset: 0;
@@ -1006,15 +1207,16 @@ body.floating-pip:not(.mini-mode):not(.portal-open) #tab-tv {
   z-index: 42;
   animation: none;
 }
-body.floating-pip:not(.mini-mode):not(.portal-open) #tab-tv .tv-3col {
+body.floating-pip:not(.mini-mode):not(.portal-open):not(.vod-open) #tab-tv .tv-3col {
   display: block;
 }
-body.floating-pip:not(.mini-mode):not(.portal-open) #tab-tv .tv-countries,
-body.floating-pip:not(.mini-mode):not(.portal-open) #tab-tv .tv-channels,
-body.floating-pip:not(.mini-mode):not(.portal-open) #tab-tv .now-playing-bar {
+body.floating-pip:not(.mini-mode):not(.portal-open):not(.vod-open) #tab-tv .tv-countries,
+body.floating-pip:not(.mini-mode):not(.portal-open):not(.vod-open) #tab-tv .tv-channels,
+body.floating-pip:not(.mini-mode):not(.portal-open):not(.vod-open) #tab-tv .now-playing-bar,
+body.floating-pip:not(.mini-mode):not(.portal-open):not(.vod-open) #tab-tv #liveIranNote {
   display: none !important;
 }
-body.floating-pip:not(.mini-mode):not(.portal-open) #cinemaPanel {
+body.floating-pip:not(.mini-mode):not(.portal-open):not(.vod-open) #cinemaPanel {
   position: fixed;
   bottom: 14px;
   inset-inline-end: 14px;
@@ -1027,13 +1229,13 @@ body.floating-pip:not(.mini-mode):not(.portal-open) #cinemaPanel {
   overflow: hidden;
   background: #000;
 }
-body.floating-pip:not(.mini-mode):not(.portal-open) #cinemaPanel .video-shell {
+body.floating-pip:not(.mini-mode):not(.portal-open):not(.vod-open) #cinemaPanel .video-shell {
   min-height: 0;
   height: 100%;
   border: none;
   border-radius: 0;
 }
-body.floating-pip:not(.mini-mode):not(.portal-open) #cinemaPanel .floating-bar {
+body.floating-pip:not(.mini-mode):not(.portal-open):not(.vod-open) #cinemaPanel .floating-bar {
   display: flex;
 }
 .portal-sheet { width: 100%; height: 100%; display: flex; flex-direction: column; overflow: hidden; }

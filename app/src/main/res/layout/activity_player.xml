@@ -216,14 +216,61 @@
             android:paddingTop="30dp"
             android:paddingBottom="12dp">
 
-            <!-- Signature crisp red LIVE bar (NO seekbar, NO elapsed time) -->
+            <!-- Signature crisp red LIVE bar (hidden in VOD mode) -->
             <View
+                android:id="@+id/hudLiveBar"
                 android:layout_width="match_parent"
                 android:layout_height="3dp"
                 android:layout_marginStart="16dp"
                 android:layout_marginEnd="16dp"
                 android:layout_marginBottom="10dp"
                 android:background="#EF4444" />
+
+            <!-- VOD Seek Row (shown only for movies/episodes/offline downloads) -->
+            <LinearLayout
+                android:id="@+id/vodSeekRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
+                android:layout_marginBottom="6dp"
+                android:gravity="center_vertical"
+                android:layoutDirection="ltr"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/vodCurrentTime"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minWidth="46dp"
+                    android:text="00:00"
+                    android:textColor="@color/white"
+                    android:textSize="11.5sp" />
+
+                <SeekBar
+                    android:id="@+id/vodSeekBar"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginEnd="8dp"
+                    android:layout_weight="1"
+                    android:max="1000"
+                    android:nextFocusDown="@+id/btnPlayPause"
+                    android:nextFocusUp="@+id/btnBackHud"
+                    android:progressTint="#EF4444"
+                    android:thumbTint="#FFFFFF" />
+
+                <TextView
+                    android:id="@+id/vodTotalTime"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="end"
+                    android:minWidth="46dp"
+                    android:text="00:00"
+                    android:textColor="@color/white"
+                    android:textSize="11.5sp" />
+            </LinearLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -233,7 +280,7 @@
                 android:paddingStart="16dp"
                 android:paddingEnd="16dp">
 
-                <!-- LEFT CLUSTER: <  ⏸/▶  >  🔊  ● LIVE -->
+                <!-- LEFT CLUSTER: <  ⏸/▶  ■  >  🔊  ● LIVE -->
                 <ImageButton
                     android:id="@+id/btnPrevChannel"
                     android:layout_width="42dp"
@@ -258,6 +305,20 @@
                     android:nextFocusRight="@+id/btnNextChannel"
                     android:nextFocusUp="@+id/btnBackHud"
                     android:src="@drawable/ic_pause"
+                    app:tint="@color/player_icon_tint" />
+
+                <ImageButton
+                    android:id="@+id/btnStopVod"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_player_icon_btn"
+                    android:contentDescription="@string/stop_playback"
+                    android:nextFocusLeft="@+id/btnPlayPause"
+                    android:nextFocusRight="@+id/btnNextChannel"
+                    android:nextFocusUp="@+id/vodSeekBar"
+                    android:src="@drawable/ic_stop"
+                    android:visibility="gone"
                     app:tint="@color/player_icon_tint" />
 
                 <ImageButton
@@ -287,6 +348,7 @@
                     app:tint="@color/player_icon_tint" />
 
                 <LinearLayout
+                    android:id="@+id/hudLiveIndicator"
                     android:layout_width="wrap_content"
                     android:layout_height="26dp"
                     android:gravity="center_vertical"

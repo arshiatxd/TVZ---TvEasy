@@ -249,7 +249,18 @@ class NetworkModule(private val prefs: PrefsManager) {
     ): OkHttpDataSource.Factory {
         val ua = userAgent?.takeIf { it.isNotBlank() && !it.contains("TvEasy/") } ?: prefs.customUserAgent
         val headers = HashMap<String, String>()
-        if (!referer.isNullOrBlank()) headers["Referer"] = referer
+        if (!referer.isNullOrBlank()) {
+            headers["Referer"] = referer
+            try {
+                val uri = java.net.URI(referer)
+                if (!uri.scheme.isNullOrBlank() && !uri.host.isNullOrBlank()) {
+                    val portPart = if (uri.port > 0 && uri.port != 80 && uri.port != 443) ":${uri.port}" else ""
+                    headers["Origin"] = "${uri.scheme}://${uri.host}$portPart"
+                }
+            } catch (_: Exception) {
+                // Leave Origin unset if referer is malformed
+            }
+        }
         if (!cookie.isNullOrBlank()) headers["Cookie"] = cookie
 
         return OkHttpDataSource.Factory(okHttpClient())

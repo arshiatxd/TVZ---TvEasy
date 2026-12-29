@@ -139,7 +139,9 @@ function classifyPpvStream(category, name, tag = '') {
 }
 
 const PPV_CATEGORY_ORDER = [
-  'Football', '24/7 Streams', 'Basketball', 'American Football', 'Tennis', 'Ice Hockey', 'Wrestling', 'Cricket'
+  'Football', 'Basketball', 'UFC', 'Boxing', 'Wrestling', 'Tennis', 'Motorsport',
+  'Ice Hockey', 'American Football', 'Cricket', 'Rugby', 'Australian Football',
+  'Darts', '24/7 Streams'
 ];
 
 function isPpvEventLive(ev, nowSec = Math.floor(Date.now() / 1000)) {

@@ -29,6 +29,12 @@
   - تب جدید **کارتون** شامل ۳ زیربخش: **زنده ۲۴/۷**، **کانال‌های کارتون** (`IRIB Pooya`، `IRIB Omid`، `Persiana Junior`، `TRT Cocuk` + همگام‌سازی `kids`/`animation` حدود ۴۹۸ کانال در ویندوز) و **انیمیشن‌ها** (فیلم/سریال‌های انیمیشن از `MovieLand` + `SweetFox` با فیلتر دوبله فارسی و ایرانی).
 - **تب مجزای جدید `+` برای کانال‌های شخصی (`Custom`):**
   - افزودن تب مجزا با آیکون **`+`** در اندروید تیوی، گوشی اندروید، ویندوز و وب‌سایت برای **افزودن، جستجو، پخش و حذف کانال‌های شخصی (چندسروره) و لیست‌های M3U**.
+- **رفع تداخل پخش همزمان، پلیر اختصاصی فیلم/کارتون و کنترل‌های کامل VOD:**
+  - **تضمین پخش تک‌استریم:** انتخاب فیلم، سریال، انیمیشن، پورتال خارجی یا دانلود آفلاین هنگام فعال بودن مینی‌پلیر تلویزیون زنده، استریم قبلی را کاملاً متوقف می‌کند تا هرگز دو صدا همزمان پخش نشود.
+  - **پخش داخلی (`vodOverlay`) در ویندوز:** فیلم‌ها، سریال‌ها و کارتون‌های سرور ایران (`MovieLand`) و فایل‌های دانلودشده دیگر کاربر را به تب تلویزیون زنده برنمی‌گردانند و داخل همان بخش پخش می‌شوند.
+  - **کنترل‌های کامل VOD برای سرورهای نیم‌بها/ایران (ویندوز و اندروید):** نوار جستجو (`Seekbar`)، عقب/جلو ۱۰ ثانیه، توقف کامل (`Stop`)، انتخاب کیفیت واقعی (`240p` تا `1080p` + `Auto`)، سرعت پخش (`0.75x` تا `2x`)، انتخاب ترک صوتی (دوبله فارسی / زبان اصلی)، زیرنویس HLS و **بارگذاری فایل زیرنویس محلی (`.srt` / `.vtt`)** در ویندوز، به‌همراه ارسال هدر `Origin` برای رفع خطای `403 Forbidden` روی `cdn1.movieland.af`.
+- **بهبود چیدمان و مرتب‌سازی دسته‌بندی‌ها:**
+  - چیدمان دوخطی چیپ‌های دسته‌بندی در تلویزیون زنده (حذف بریدگی «مو...»)، فارسی‌سازی برچسب دسته‌بندی و کلمه «سرور» روی کارت‌های کانال، مرتب‌سازی **محبوب‌ترین / جدیدترین / بالاترین امتیاز** در فیلم و انیمیشن‌ها، قرارگیری `24/7 Streams` در انتهای لیست ورزش، مرتب‌سازی اولویت‌دار کانال‌های کودک/کارتون (علاقه‌مندی‌ها سپس ایران و ترکیه) در ویندوز و وب‌سایت، و نمایش آیکون جایگزین شیک روی پوسترهای ناموجود کارتون‌های ۲۴/۷ و حذف هم‌پوشانی پانویس نیم‌بها در حالت مینی‌پلیر شناور.
 
 </div>
 
@@ -55,6 +61,12 @@
   - New **Cartoons** tab offers 3 sub-views: **Live 24/7**, **Cartoon TV** (`IRIB Pooya`, `IRIB Omid`, `Persiana Junior`, `TRT Cocuk` + `iptv-org` kids/animation sync), and **Animations** (`MovieLand` + `SweetFox` genre `16` with Dubbed/Iranian filters).
 - **New Dedicated `+` Custom Channels Tab:**
   - Added a dedicated **`+`** tab across Android TV, Android Phone, Windows, and Web to **add, search, play, and delete custom multi-server channels and M3U playlists**.
+- **Single-Stream Playback Fix, Dedicated In-Place VOD Player & Full Controls:**
+  - **Strict single-stream invariant:** Launching a MovieLand movie/series, foreign portal, or offline download while Live TV plays in the floating mini-player now cleanly stops and unloads the previous stream — eliminating overlapping double audio.
+  - **In-place VOD overlay (`#vodOverlay`) on Windows:** MovieLand films, episodes, animations, and offline downloads now play inside the active section instead of redirecting back to Live TV.
+  - **Full VOD controls on Iran/half-price MovieLand servers (Windows & Android):** Seekbar, `-10s`/`+10s`, Stop button, real HLS quality selector (`Auto`, `240p`–`1080p`), playback speed (`0.75x`–`2x`), dual-audio track switcher (Persian Dub / Original), HLS subtitles + **local `.srt`/`.vtt` loader** on Windows, and **`Origin` header injection** fixing `403 Forbidden` responses from `cdn1.movieland.af`.
+- **Layout & Category Sorting Polish:**
+  - Wrapped Live TV category chips in Windows so all 8 categories stay visible with zero clipping, localized Persian category tags and server suffixes, added **Popular / Newest / Top Rated** sort dropdowns to Movies and Cartoon Animations, moved `24/7 Streams` to the end of Sports ordering, prioritized Cartoon TV channels (favorites -> IR/IR_SAT/TR/KIDS) on Windows & Web, added cohesive fallback emblems behind unreachable `ppv.st` cartoon posters, fixed RTL bidi alignment in player popovers, and hid the Live TV footnote inside floating mini-player mode.
 
 </div>
 

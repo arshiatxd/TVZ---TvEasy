@@ -242,6 +242,17 @@ function getChannelsForCountry(code, category = 'ALL', query = '') {
   }
 
   list = hydrateChannels(list);
+  if (upper === 'KIDS_ALL') {
+    const rank = { IR: 0, IR_SAT: 1, TR: 2, KIDS: 3 };
+    list.sort((a, b) => {
+      const favDiff = (b.isFavorite ? 1 : 0) - (a.isFavorite ? 1 : 0);
+      if (favDiff !== 0) return favDiff;
+      const ra = Object.prototype.hasOwnProperty.call(rank, a.countryCode) ? rank[a.countryCode] : 4;
+      const rb = Object.prototype.hasOwnProperty.call(rank, b.countryCode) ? rank[b.countryCode] : 4;
+      if (ra !== rb) return ra - rb;
+      return String(a.name || '').localeCompare(String(b.name || ''));
+    });
+  }
   if (cat !== 'ALL' && !['FAV', 'RECENT', 'SPORTS_ALL', 'KIDS_ALL'].includes(upper)) {
     list = list.filter((c) => c.category === cat);
   }
@@ -348,7 +359,12 @@ function configureSessions() {
         try {
           const reqHost = new URL(details.url).hostname.toLowerCase();
           if (reqHost === activeStreamHeaderRule.host || reqHost.endsWith(`.${activeStreamHeaderRule.host}`)) {
-            if (activeStreamHeaderRule.referer) headers.Referer = activeStreamHeaderRule.referer;
+            if (activeStreamHeaderRule.referer) {
+              headers.Referer = activeStreamHeaderRule.referer;
+              try {
+                headers.Origin = new URL(activeStreamHeaderRule.referer).origin;
+              } catch (_) {}
+            }
             if (activeStreamHeaderRule.userAgent) headers['User-Agent'] = activeStreamHeaderRule.userAgent;
           }
         } catch (_) {}

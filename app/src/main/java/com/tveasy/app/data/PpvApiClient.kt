@@ -112,13 +112,19 @@ class PpvApiClient(
 
         private val CATEGORY_ORDER = listOf(
             "Football",
-            "24/7 Streams",
             "Basketball",
-            "American Football",
-            "Tennis",
-            "Ice Hockey",
+            "UFC",
+            "Boxing",
             "Wrestling",
-            "Cricket"
+            "Tennis",
+            "Motorsport",
+            "Ice Hockey",
+            "American Football",
+            "Cricket",
+            "Rugby",
+            "Australian Football",
+            "Darts",
+            "24/7 Streams"
         )
 
         fun parseStreamsJson(rawJson: String): List<PpvEvent> {

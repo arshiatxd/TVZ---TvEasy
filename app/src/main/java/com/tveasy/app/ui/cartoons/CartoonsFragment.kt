@@ -454,6 +454,7 @@ class CartoonsFragment : Fragment() {
                     putExtra(PlayerActivity.EXTRA_DIRECT_TITLE, displayTitle)
                     putExtra(PlayerActivity.EXTRA_REFERER, stream.referer)
                     putExtra(PlayerActivity.EXTRA_USER_AGENT, app.prefs.customUserAgent)
+                    putExtra(PlayerActivity.EXTRA_IS_VOD, true)
                 })
             }
         }
@@ -487,6 +488,7 @@ class CartoonsFragment : Fragment() {
                         putExtra(PlayerActivity.EXTRA_DIRECT_TITLE, "$title (S${season.seasonNumber} E${ep.number})")
                         putExtra(PlayerActivity.EXTRA_REFERER, st.referer)
                         putExtra(PlayerActivity.EXTRA_USER_AGENT, app.prefs.customUserAgent)
+                        putExtra(PlayerActivity.EXTRA_IS_VOD, true)
                     })
                 }
             }

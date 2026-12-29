@@ -354,4 +354,13 @@
     <string name="custom_category_label">دسته‌بندی</string>
     <string name="custom_actions_title">گزینه‌های کانال</string>
     <string name="custom_play">پخش</string>
+
+    <!-- v0.7 کنترل‌های ویدیو (VOD) -->
+    <string name="stop_playback">توقف کامل</string>
+    <string name="rewind_10">۱۰ ثانیه قبل</string>
+    <string name="forward_10">۱۰ ثانیه بعد</string>
+    <string name="playback_speed_label">سرعت پخش</string>
+    <string name="quality_360">360p</string>
+    <string name="quality_240">240p</string>
+    <string name="no_extra_tracks">تراک صدا یا زیرنویس اضافه‌ای یافت نشد</string>
 </resources>
