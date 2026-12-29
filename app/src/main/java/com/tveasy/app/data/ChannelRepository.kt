@@ -24,7 +24,7 @@ class ChannelRepository(
     private val network: NetworkModule
 ) {
     private val syncTtlMs = 12L * 60L * 60L * 1000L // 12 hours
-    private val starterVersion = 8
+    private val starterVersion = 9
 
     suspend fun ensureStarterSeeded() = withContext(Dispatchers.IO) {
         if (prefs.starterSeededVersion >= starterVersion && db.hasChannelsForCountry("IR_SAT")) {

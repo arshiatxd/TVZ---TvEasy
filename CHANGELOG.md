@@ -4,6 +4,54 @@
 
 ---
 
+## v0.8 (2026-12-29)
+
+<div dir="rtl">
+
+### فارسی (Patch Notes)
+- **بهبود اتصال کانال‌های ماهواره‌ای روی اینترنت ایران:**
+  - افزودن **Multi-DoH زنجیره‌ای** (**Cloudflare ← Google ← Quad9**) و شناسایی/دور زدن DNS فیلترینگ ایران (`10.10.34.*`).
+  - بازگشت خودکار از `LibVLC` به **`ExoPlayer` مجهز به DoH** در صورت خطای همه سرورها و ارسال `:http-proxy` به `LibVLC` در صورت تنظیم پروکسی HTTP.
+  - به‌روزرسانی و افزودن میرورهای تازه تست‌شده (`329` سرور در `113` کانال) برای **BBC Persian** (اولویت‌بندی ۴ لینک HLS پیش از MPD)، **Iran International** (CloudFront و CDN77)، **VOA Persian** (WNS)، **MBC Persia**، **Persiana Sport** و **۸ شبکه GEM** روی `adabmedia.com`؛ همراه با پیام راهنمای واضح برای شبکه‌های فیلترشده توسط ISP (نیاز به VPN/پروکسی در صورت مسدودی DPI).
+- **تمام‌صفحه واقعی و نوار کنترل ویدیوی تلویزیون برای فیلم، ورزش و کارتون (`WebPortalActivity` و ویندوز):**
+  - افزودن دکمه **تمام‌صفحه (`⛶`)**، ورود خودکار به تمام‌صفحه روی تلویزیون در صفحات iframe، و **نوار کنترل کامل سازگار با ریموت TV** (پخش/توقف، `-10s`/`+10s` در حالت VOD، قطع/وصل صدا، **منوی انتخاب سرور**، انتقال به پلیر داخلی با حفظ `EXTRA_IS_VOD`، دانلود و خروج از تمام‌صفحه با دکمه `Back`).
+  - افزودن دکمه **تمام‌صفحه** به پنجره پورتال ویندوز (`#portalFullscreen`).
+- **اصلاح و برجسته‌سازی تنظیم اندازه فونت در تلویزیون (و اندروید ۸):**
+  - انتقال بخش **ظاهر و زبان (اندازه فونت، تم و زبان)** به **بالاترین ردیف تنظیمات** برای دسترسی سریع با ۱ تا ۲ دکمه ریموت.
+  - رفع باگ بازنشانی `fontScale` در AppCompat روی **اندروید ۸** با پیاده‌سازی `applyOverrideConfiguration` در `BaseActivity` و افزودن گزینه جدید **«درشت ویژه تلویزیون (۱۴۵٪)»**.
+- **حفظ حالت سایلنت گوشی و اصلاح برچسب زیرنویس:**
+  - در نسخه گوشی اندروید، دیگر با باز کردن کانال یا فیلم در حالت بی‌صدا (`Mute/Silent`)، برنامه به‌صورت خودکار صدای دستگاه را وصل یا زیاد نمی‌کند (منطق رفع سکوت فقط برای تلویزیون حفظ شد).
+  - نمایش برچسب **«فارسی» / «Persian»** برای زیرنویس به‌جای «Persian (Dub)».
+- **بسته نصب Microsoft Store (`.appx`) و ویترین گرافیکی جدید گیتهاب:**
+  - افزودن پیکربندی و اسکریپت `npm run build:store` همراه با ۵ آیکون استاندارد Tile برای تولید بسته `TvEasy-Windows-v0.8-Store.appx`.
+  - افزودن **لوگوی شفاف `TvEasy`** به ابتدای ریپو، **۳ بنر تبلیغاتی حرفه‌ای `1920×1080`** و **گالری اسکرین‌شات‌های واقعی ویندوز و اندروید** در `docs/images/`، `README.md` و `README.fa.md`.
+
+</div>
+
+<div dir="ltr">
+
+### English (Patch Notes)
+- **Iran IP Satellite Connectivity Fixes:**
+  - Added chained **Multi-DoH** DNS fallback (**Cloudflare → Google → Quad9**) and automatic **Iran ISP DNS sinkhole bypass (`10.10.34.*`)**.
+  - Added automatic **LibVLC → DoH-protected ExoPlayer** fallback when all servers fail, HTTP proxy forwarding (`:http-proxy`) into LibVLC, and clearer ISP-filtering guidance when satellite channels are blocked by DPI/SNI inside Iran.
+  - Refreshed verified HTTP-200 mirrors (`113` channels, **`329` servers**): **BBC Persian** (4 HLS streams prioritized ahead of `.mpd`), **Iran International** (CloudFront + CDN77), **VOA Persian** (WNS + Akamai master), **MBC Persia**, **Persiana Sport**, and **8 GEM channels** (`adabmedia.com`).
+- **True Fullscreen & TV Remote Video Controls for Movies, Sports & Cartoons:**
+  - Added **Fullscreen toggle (`⛶`)**, TV auto-fullscreen for embedded portals, and a full **D-Pad video control HUD** in `WebPortalActivity` (Play/Pause, `-10s`/`+10s` in VOD mode, Mute with system fallback, Server Picker dialog, Native Player handoff preserving `EXTRA_IS_VOD`, Download, External Player, and clean `Back` exit).
+  - Added **Fullscreen** button (`#portalFullscreen`) to the Windows Desktop web portal bar.
+- **TV Font Size Promoted & Android 8 `fontScale` Fix:**
+  - Moved **Appearance & Language (`Font Size`, `Theme`, `Language`)** to the **very top of Settings** for immediate TV D-Pad access.
+  - Fixed Android 8 AppCompat resetting `fontScale` by overriding `applyOverrideConfiguration` in `BaseActivity`, widened scale support to `1.50f`, and added the **TV Jumbo (145%)** preset.
+- **Silent-Phone Volume Protection & Subtitle Label Fix:**
+  - `AudioRouteFixer` now restricts automatic unmute / volume raise strictly to **Android TV** — opening channels or movies on a muted/silent **phone** no longer turns volume up automatically.
+  - Fixed subtitle track labels to display **Persian** / **فارسی** instead of **Persian (Dub)**.
+- **Microsoft Store `.appx` Package & New GitHub Showcase Gallery:**
+  - Added `build.appx` config, 5 Store tile PNGs (`windows/build/appx/`), and `npm run build:store` producing `TvEasy-Windows-v0.8-Store.appx`.
+  - Added transparent **TvEasy logo**, **3 studio 1920×1080 promo banners**, and **real Windows + Android screenshot galleries** inside `docs/images/`, `README.md`, and `README.fa.md`.
+
+</div>
+
+---
+
 ## v0.7 (2026-12-29)
 
 <div dir="rtl">

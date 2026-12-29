@@ -273,7 +273,7 @@ const SPORT_FILTERS = [
 ];
 
 const state = {
-  version: '0.7',
+  version: '0.8',
   settings: { language: 'fa', theme: 'dark', fontScale: 1.0, autoFailover: true, failoverTimeoutSeconds: 12, preferIranHalfPrice: false },
   countries: [],
   bookmarks: [],
@@ -2393,6 +2393,9 @@ function bindEvents() {
   $('portalBack').onclick = () => { const wv = $('portalWebview'); wv.canGoBack() ? wv.goBack() : closePortal(); };
   $('portalReload').onclick = () => $('portalWebview').reload();
   $('portalOpenExt').onclick = () => window.tveasy.openExternal($('portalWebview').src);
+  $('portalFullscreen').onclick = () => {
+    document.fullscreenElement ? document.exitFullscreen() : $('portalOverlay').requestFullscreen().catch(() => {});
+  };
   $('portalServerSelect').onchange = (e) => {
     const s = state.portalServers[Number(e.target.value)];
     if (!s) return;

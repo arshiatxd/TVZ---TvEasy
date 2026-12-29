@@ -121,6 +121,7 @@ class SettingsFragment : Fragment() {
         binding.rowTheme.text = "${getString(R.string.settings_theme)}: $themeLabel"
         val fontLabel = when {
             prefs.fontScale <= 0.88f -> getString(R.string.font_small)
+            prefs.fontScale >= 1.38f -> getString(R.string.font_tv_jumbo)
             prefs.fontScale >= 1.25f -> getString(R.string.font_xlarge)
             prefs.fontScale >= 1.12f -> getString(R.string.font_large)
             else -> getString(R.string.font_normal)
@@ -217,9 +218,10 @@ class SettingsFragment : Fragment() {
             getString(R.string.font_small),
             getString(R.string.font_normal),
             getString(R.string.font_large),
-            getString(R.string.font_xlarge)
+            getString(R.string.font_xlarge),
+            getString(R.string.font_tv_jumbo)
         )
-        val scales = floatArrayOf(0.85f, 1.0f, 1.15f, 1.30f)
+        val scales = floatArrayOf(0.85f, 1.0f, 1.15f, 1.30f, 1.45f)
         val currentIdx = scales.indices.minByOrNull { kotlin.math.abs(scales[it] - app.prefs.fontScale) } ?: 1
         AlertDialog.Builder(requireContext())
             .setTitle(R.string.settings_font_size)

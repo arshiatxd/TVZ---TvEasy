@@ -12,10 +12,13 @@ import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import android.media.AudioManager
 import android.net.Uri
 import android.net.http.SslError
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.Message
 import android.os.SystemClock
 import android.util.Rational
@@ -96,8 +99,23 @@ class WebPortalActivity : BaseActivity() {
 
     private var cursorModeEnabled: Boolean = false
     private var pipSupported: Boolean = false
+    private var isVodPortal: Boolean = false
+    private var isImmersiveFullscreen: Boolean = false
+    private var isWebMuted: Boolean = false
+    private var didMuteSystemStream: Boolean = false
+    private var isWebPaused: Boolean = false
     private var customFullscreenView: View? = null
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
+
+    private val hudHandler = Handler(Looper.getMainLooper())
+    private val hideHudRunnable = Runnable {
+        if (!isWebPaused) binding.webMediaHud.visibility = View.GONE
+    }
+    private val autoFullscreenRunnable = Runnable {
+        if (!isFinishing && !isDestroyed && !isInPictureInPictureMode && customFullscreenView == null && !isImmersiveFullscreen) {
+            setPortalFullscreen(true)
+        }
+    }
 
     private var lastDpadKeyTime: Long = 0L
     private var dpadRepeatSteps: Int = 0
@@ -112,6 +130,7 @@ class WebPortalActivity : BaseActivity() {
         initialUrl = intent.getStringExtra(EXTRA_URL).orEmpty().ifBlank { app.prefs.sweetfoxUrl }
         customReferer = intent.getStringExtra(EXTRA_REFERER)?.takeIf { it.isNotBlank() }
         wrapInIframe = intent.getBooleanExtra(EXTRA_WRAP_IN_IFRAME, false)
+        isVodPortal = intent.getBooleanExtra(EXTRA_IS_VOD, false)
         autoDownloadMode = intent.getBooleanExtra(EXTRA_AUTO_DOWNLOAD, false)
         portalTitle = intent.getStringExtra(EXTRA_TITLE).orEmpty().ifBlank { initialUrl }
 
@@ -147,6 +166,10 @@ class WebPortalActivity : BaseActivity() {
         webViewMajorVersion = AudioRouteFixer.detectWebViewMajorVersion(this)
 
         binding.webTitle.text = if (portalUrls.size > 1) "$portalTitle • ${portalLabels.first()}" else portalTitle
+        binding.webHudTitle.text = binding.webTitle.text
+        binding.btnWebRew10.visibility = if (isVodPortal) View.VISIBLE else View.GONE
+        binding.btnWebFwd10.visibility = if (isVodPortal) View.VISIBLE else View.GONE
+        binding.btnWebServers.text = "${currentUrlIndex + 1}/${portalUrls.size}"
         cursorModeEnabled = DeviceUtils.isTv(this)
         updateCursorVisibility()
         binding.btnNextServer.visibility = if (portalUrls.size > 1) View.VISIBLE else View.GONE
@@ -158,10 +181,13 @@ class WebPortalActivity : BaseActivity() {
         if (webViewMajorVersion in 1..79) {
             binding.webStatus.text = getString(R.string.legacy_webview_notice, webViewMajorVersion)
         } else if (cursorModeEnabled) {
-            Toast.makeText(this, R.string.web_tv_hint, Toast.LENGTH_LONG).show()
+            Toast.makeText(this, R.string.web_tv_controls_hint, Toast.LENGTH_LONG).show()
         }
 
         loadPortalUrl(initialUrl)
+        if (DeviceUtils.isTv(this) && wrapInIframe) {
+            hudHandler.postDelayed(autoFullscreenRunnable, 3_500L)
+        }
     }
 
     private fun portalLabelsFallback(url: String, index: Int): String {
@@ -224,18 +250,9 @@ class WebPortalActivity : BaseActivity() {
         }
         binding.btnNextServer.setOnClickListener {
             if (portalUrls.size <= 1) return@setOnClickListener
-            currentUrlIndex = (currentUrlIndex + 1) % portalUrls.size
-            detectedStream = null
-            autoHandedOffForCurrentUrl = false
-            binding.btnPlayDetectedStream.visibility = View.GONE
-            binding.btnExternalStream.visibility = View.GONE
-            binding.btnDownloadStream.visibility = View.GONE
-            val nextUrl = portalUrls[currentUrlIndex]
-            val nextLabel = portalLabels.getOrNull(currentUrlIndex).orEmpty().ifBlank { "Server ${currentUrlIndex + 1}" }
-            binding.webTitle.text = "$portalTitle • $nextLabel"
-            binding.webErrorBox.visibility = View.GONE
-            loadPortalUrl(nextUrl)
+            switchToPortalServer((currentUrlIndex + 1) % portalUrls.size)
         }
+        binding.btnWebFullscreen.setOnClickListener { setPortalFullscreen(!isImmersiveFullscreen) }
         binding.btnToggleCursor.setOnClickListener {
             cursorModeEnabled = !cursorModeEnabled
             updateCursorVisibility()
@@ -244,18 +261,34 @@ class WebPortalActivity : BaseActivity() {
         binding.btnOpenExternal.setOnClickListener { openExternalBrowser() }
         binding.btnWebClose.setOnClickListener { finish() }
 
-        binding.btnPlayDetectedStream.setOnClickListener {
+        binding.btnWebRew10.setOnClickListener { dispatchWebMediaCommand("seek:-10"); resetHudTimer() }
+        binding.btnWebFwd10.setOnClickListener { dispatchWebMediaCommand("seek:10"); resetHudTimer() }
+        binding.btnWebPlayPause.setOnClickListener { dispatchWebMediaCommand("togglePlay"); resetHudTimer() }
+        binding.btnWebMute.setOnClickListener { dispatchWebMediaCommand("toggleMute"); resetHudTimer() }
+        binding.btnWebServers.setOnClickListener { showPortalServersDialog() }
+        binding.btnWebHudNative.setOnClickListener { launchDetectedStreamNative() }
+        binding.btnWebHudDownload.setOnClickListener {
+            detectedStream?.let { startDownloadForStream(it) }
+        }
+        binding.btnWebHudExternal.setOnClickListener {
             val stream = detectedStream ?: return@setOnClickListener
-            startActivity(
-                Intent(this, PlayerActivity::class.java).apply {
-                    putExtra(PlayerActivity.EXTRA_DIRECT_URL, stream.url)
-                    putExtra(PlayerActivity.EXTRA_DIRECT_TITLE, portalTitle)
-                    putExtra(PlayerActivity.EXTRA_REFERER, stream.referer ?: customReferer ?: initialUrl)
-                    putExtra(PlayerActivity.EXTRA_USER_AGENT, stream.userAgent)
-                    putExtra(PlayerActivity.EXTRA_COOKIE, stream.cookie)
-                }
+            ExternalPlayerLauncher.open(
+                context = this,
+                url = stream.url,
+                title = portalTitle,
+                userAgent = stream.userAgent ?: app.prefs.customUserAgent,
+                referer = stream.referer ?: customReferer ?: initialUrl,
+                cookie = stream.cookie
             )
         }
+        binding.btnWebHudCursor.setOnClickListener {
+            cursorModeEnabled = !cursorModeEnabled
+            if (cursorModeEnabled) hideMediaHud()
+            updateCursorVisibility()
+        }
+        binding.btnWebHudFullscreen.setOnClickListener { setPortalFullscreen(!isImmersiveFullscreen) }
+
+        binding.btnPlayDetectedStream.setOnClickListener { launchDetectedStreamNative() }
 
         binding.btnExternalStream.setOnClickListener {
             val stream = detectedStream ?: return@setOnClickListener
@@ -279,6 +312,219 @@ class WebPortalActivity : BaseActivity() {
             loadPortalUrl(portalUrls.getOrElse(currentUrlIndex) { initialUrl })
         }
         binding.btnWebErrorBrowser.setOnClickListener { openExternalBrowser() }
+    }
+
+    private fun switchToPortalServer(index: Int) {
+        if (index !in portalUrls.indices) return
+        currentUrlIndex = index
+        detectedStream = null
+        autoHandedOffForCurrentUrl = false
+        binding.btnPlayDetectedStream.visibility = View.GONE
+        binding.btnExternalStream.visibility = View.GONE
+        binding.btnDownloadStream.visibility = View.GONE
+        binding.btnWebHudNative.visibility = View.GONE
+        binding.btnWebHudDownload.visibility = View.GONE
+        binding.btnWebHudExternal.visibility = View.GONE
+        val nextUrl = portalUrls[currentUrlIndex]
+        val nextLabel = portalLabels.getOrNull(currentUrlIndex).orEmpty().ifBlank { "Server ${currentUrlIndex + 1}" }
+        val fullTitle = "$portalTitle • $nextLabel"
+        binding.webTitle.text = fullTitle
+        binding.webHudTitle.text = fullTitle
+        binding.btnWebServers.text = "${currentUrlIndex + 1}/${portalUrls.size}"
+        binding.webErrorBox.visibility = View.GONE
+        loadPortalUrl(nextUrl)
+    }
+
+    private fun showPortalServersDialog() {
+        val labels = portalLabels.mapIndexed { idx, lbl ->
+            val mark = if (idx == currentUrlIndex) " ✓" else ""
+            "${idx + 1}. $lbl$mark"
+        }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("$portalTitle — ${getString(R.string.btn_servers)}")
+            .setItems(labels) { dialog, which ->
+                dialog.dismiss()
+                switchToPortalServer(which)
+                resetHudTimer()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun launchDetectedStreamNative() {
+        val stream = detectedStream ?: return
+        startActivity(
+            Intent(this, PlayerActivity::class.java).apply {
+                putExtra(PlayerActivity.EXTRA_DIRECT_URL, stream.url)
+                putExtra(PlayerActivity.EXTRA_DIRECT_TITLE, portalTitle)
+                putExtra(PlayerActivity.EXTRA_REFERER, stream.referer ?: customReferer ?: initialUrl)
+                putExtra(PlayerActivity.EXTRA_USER_AGENT, stream.userAgent)
+                putExtra(PlayerActivity.EXTRA_COOKIE, stream.cookie)
+                putExtra(PlayerActivity.EXTRA_IS_VOD, isVodPortal)
+            }
+        )
+    }
+
+    private fun setPortalFullscreen(enabled: Boolean) {
+        hudHandler.removeCallbacks(autoFullscreenRunnable)
+        isImmersiveFullscreen = enabled
+        val iconRes = if (enabled) R.drawable.ic_fullscreen_exit else R.drawable.ic_fullscreen
+        val descRes = if (enabled) R.string.btn_exit_fullscreen else R.string.btn_fullscreen
+        binding.btnWebFullscreen.setImageResource(iconRes)
+        binding.btnWebFullscreen.contentDescription = getString(descRes)
+        binding.btnWebHudFullscreen.setImageResource(iconRes)
+        binding.btnWebHudFullscreen.contentDescription = getString(descRes)
+
+        val ctrl = WindowInsetsControllerCompat(window, window.decorView)
+        if (enabled) {
+            binding.webTopBar.visibility = View.GONE
+            ctrl.hide(WindowInsetsCompat.Type.systemBars())
+            ctrl.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            if (DeviceUtils.isTv(this)) {
+                cursorModeEnabled = false
+            }
+            binding.virtualMouse.visibility = View.GONE
+            binding.webView.evaluateJavascript(FORCE_FULLSCREEN_VIDEO_JS, null)
+        } else {
+            if (customFullscreenView == null && !isInPictureInPictureMode) {
+                binding.webTopBar.visibility = View.VISIBLE
+            }
+            ctrl.show(WindowInsetsCompat.Type.systemBars())
+            updateCursorVisibility()
+        }
+        applySafeInsets()
+    }
+
+    private fun showMediaHud(focusControls: Boolean) {
+        if (isInPictureInPictureMode || customFullscreenView != null) return
+        binding.webMediaHud.visibility = View.VISIBLE
+        if (focusControls) {
+            cursorModeEnabled = false
+            updateCursorVisibility()
+            binding.btnWebPlayPause.post { binding.btnWebPlayPause.requestFocus() }
+        }
+        resetHudTimer()
+    }
+
+    private fun hideMediaHud() {
+        hudHandler.removeCallbacks(hideHudRunnable)
+        binding.webMediaHud.visibility = View.GONE
+    }
+
+    private fun resetHudTimer() {
+        hudHandler.removeCallbacks(hideHudRunnable)
+        if (!isWebPaused) hudHandler.postDelayed(hideHudRunnable, 5_000L)
+    }
+
+    private fun dispatchWebMediaCommand(cmd: String) {
+        when {
+            cmd == "togglePlay" -> {
+                isWebPaused = !isWebPaused
+                binding.btnWebPlayPause.setImageResource(if (isWebPaused) R.drawable.ic_play else R.drawable.ic_pause)
+                val js = """
+                    (function(){
+                      var handled = false;
+                      function scan(doc){
+                        if(!doc) return;
+                        var vids = doc.querySelectorAll('video');
+                        for(var i=0;i<vids.length;i++){
+                          handled = true;
+                          if(vids[i].paused){ vids[i].play && vids[i].play().catch(function(){}); }
+                          else { vids[i].pause && vids[i].pause(); }
+                        }
+                        var ifs = doc.querySelectorAll('iframe');
+                        for(var j=0;j<ifs.length;j++){
+                          try { if(ifs[j].contentDocument) scan(ifs[j].contentDocument); } catch(e){}
+                        }
+                      }
+                      try { scan(document); } catch(e){}
+                      return handled ? 'handled' : 'miss';
+                    })();
+                """.trimIndent()
+                binding.webView.evaluateJavascript(js) { res ->
+                    if (res == null || res.contains("miss")) {
+                        dispatchSyntheticCenterClick()
+                    }
+                }
+            }
+            cmd.startsWith("seek:") -> {
+                val delta = cmd.substringAfter(':').toIntOrNull() ?: 0
+                val keyName = if (delta < 0) "ArrowLeft" else "ArrowRight"
+                val keyCode = if (delta < 0) 37 else 39
+                val js = """
+                    (function(){
+                      var d = $delta;
+                      var handled = false;
+                      function scan(doc){
+                        if(!doc) return;
+                        var vids = doc.querySelectorAll('video');
+                        for(var i=0;i<vids.length;i++){
+                          handled = true;
+                          var v = vids[i];
+                          var next = Math.max(0, (v.currentTime || 0) + d);
+                          if(v.duration && isFinite(v.duration)) next = Math.min(v.duration, next);
+                          try { v.currentTime = next; } catch(e){}
+                        }
+                        var ifs = doc.querySelectorAll('iframe');
+                        for(var j=0;j<ifs.length;j++){
+                          try { if(ifs[j].contentDocument) scan(ifs[j].contentDocument); } catch(e){}
+                        }
+                      }
+                      try { scan(document); } catch(e){}
+                      if(!handled){
+                        try {
+                          document.dispatchEvent(new KeyboardEvent('keydown', { key: '$keyName', code: '$keyName', keyCode: $keyCode, bubbles: true }));
+                        } catch(e){}
+                      }
+                    })();
+                """.trimIndent()
+                binding.webView.evaluateJavascript(js, null)
+            }
+            cmd == "toggleMute" -> {
+                isWebMuted = !isWebMuted
+                binding.btnWebMute.setImageResource(if (isWebMuted) R.drawable.ic_volume_off else R.drawable.ic_volume_up)
+                val mutedLiteral = if (isWebMuted) "true" else "false"
+                val js = """
+                    (function(){
+                      function scan(doc){
+                        if(!doc) return;
+                        var vids = doc.querySelectorAll('video');
+                        for(var i=0;i<vids.length;i++){ try { vids[i].muted = $mutedLiteral; } catch(e){} }
+                        var ifs = doc.querySelectorAll('iframe');
+                        for(var j=0;j<ifs.length;j++){
+                          try { if(ifs[j].contentDocument) scan(ifs[j].contentDocument); } catch(e){}
+                        }
+                      }
+                      try { scan(document); } catch(e){}
+                    })();
+                """.trimIndent()
+                binding.webView.evaluateJavascript(js, null)
+                try {
+                    val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                    am.adjustStreamVolume(
+                        AudioManager.STREAM_MUSIC,
+                        if (isWebMuted) AudioManager.ADJUST_MUTE else AudioManager.ADJUST_UNMUTE,
+                        0
+                    )
+                    didMuteSystemStream = isWebMuted
+                } catch (_: Exception) {
+                }
+            }
+        }
+    }
+
+    private fun dispatchSyntheticCenterClick() {
+        val w = binding.webView.width.takeIf { it > 0 } ?: return
+        val h = binding.webView.height.takeIf { it > 0 } ?: return
+        val x = w / 2f
+        val y = h / 2f
+        val downTime = SystemClock.uptimeMillis()
+        val down = MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_DOWN, x, y, 0)
+        val up = MotionEvent.obtain(downTime, downTime + 40L, MotionEvent.ACTION_UP, x, y, 0)
+        binding.webView.dispatchTouchEvent(down)
+        binding.webView.dispatchTouchEvent(up)
+        down.recycle()
+        up.recycle()
     }
 
     private fun enterWebPip() {
@@ -312,7 +558,7 @@ class WebPortalActivity : BaseActivity() {
     }
 
     private fun applySafeInsets() {
-        if (customFullscreenView == null && !isInPictureInPictureMode) {
+        if (customFullscreenView == null && !isImmersiveFullscreen && !isInPictureInPictureMode) {
             binding.webTopBar.setPadding(
                 topBarBaseLeft + lastSysBarsLeft,
                 topBarBaseTop + lastSysBarsTop,
@@ -495,6 +741,9 @@ class WebPortalActivity : BaseActivity() {
                 binding.btnPlayDetectedStream.visibility = View.VISIBLE
                 binding.btnExternalStream.visibility = View.VISIBLE
                 binding.btnDownloadStream.visibility = View.VISIBLE
+                binding.btnWebHudNative.visibility = View.VISIBLE
+                binding.btnWebHudExternal.visibility = View.VISIBLE
+                binding.btnWebHudDownload.visibility = View.VISIBLE
                 binding.webStatus.text = getString(
                     if (autoDownloadMode) R.string.download_ready_hint else R.string.stream_detected
                 )
@@ -510,15 +759,7 @@ class WebPortalActivity : BaseActivity() {
                     autoHandedOffForCurrentUrl = true
                     binding.webView.onPause()
                     Toast.makeText(this, R.string.auto_handoff_native, Toast.LENGTH_SHORT).show()
-                    startActivity(
-                        Intent(this, PlayerActivity::class.java).apply {
-                            putExtra(PlayerActivity.EXTRA_DIRECT_URL, stream.url)
-                            putExtra(PlayerActivity.EXTRA_DIRECT_TITLE, portalTitle)
-                            putExtra(PlayerActivity.EXTRA_REFERER, stream.referer ?: customReferer ?: initialUrl)
-                            putExtra(PlayerActivity.EXTRA_USER_AGENT, stream.userAgent)
-                            putExtra(PlayerActivity.EXTRA_COOKIE, stream.cookie)
-                        }
-                    )
+                    launchDetectedStreamNative()
                 }
             }
         }
@@ -878,7 +1119,7 @@ class WebPortalActivity : BaseActivity() {
         customViewCallback?.onCustomViewHidden()
         customViewCallback = null
         binding.fullscreenVideoContainer.visibility = View.GONE
-        if (!isInPictureInPictureMode) {
+        if (!isInPictureInPictureMode && !isImmersiveFullscreen) {
             binding.webTopBar.visibility = View.VISIBLE
         }
         applySafeInsets()
@@ -912,29 +1153,65 @@ class WebPortalActivity : BaseActivity() {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) {
-            if (event.keyCode == KeyEvent.KEYCODE_MENU) {
-                cursorModeEnabled = !cursorModeEnabled
-                updateCursorVisibility()
-                if (!cursorModeEnabled) {
-                    binding.btnPlayDetectedStream.takeIf { it.visibility == View.VISIBLE }?.requestFocus()
-                        ?: binding.btnNextServer.takeIf { it.visibility == View.VISIBLE }?.requestFocus()
-                        ?: binding.btnWebBack.requestFocus()
-                }
-                return true
-            }
+            val hudVisible = binding.webMediaHud.visibility == View.VISIBLE
+            if (hudVisible) resetHudTimer()
 
-            if (event.keyCode == KeyEvent.KEYCODE_BACK) {
-                if (customFullscreenView != null) {
-                    exitHtmlFullscreen()
+            when (event.keyCode) {
+                KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_SPACE -> {
+                    dispatchWebMediaCommand("togglePlay")
                     return true
                 }
-                if (binding.webView.canGoBack() && !wrapInIframe) {
-                    binding.webView.goBack()
+                KeyEvent.KEYCODE_MEDIA_REWIND -> {
+                    if (isVodPortal) dispatchWebMediaCommand("seek:-10")
                     return true
+                }
+                KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> {
+                    if (isVodPortal) dispatchWebMediaCommand("seek:10")
+                    return true
+                }
+                KeyEvent.KEYCODE_MENU -> {
+                    if (hudVisible) hideMediaHud() else showMediaHud(focusControls = true)
+                    return true
+                }
+                KeyEvent.KEYCODE_BACK -> {
+                    if (hudVisible && isImmersiveFullscreen) {
+                        hideMediaHud()
+                        return true
+                    }
+                    if (customFullscreenView != null) {
+                        exitHtmlFullscreen()
+                        return true
+                    }
+                    if (isImmersiveFullscreen) {
+                        setPortalFullscreen(false)
+                        return true
+                    }
+                    if (binding.webView.canGoBack() && !wrapInIframe) {
+                        binding.webView.goBack()
+                        return true
+                    }
                 }
             }
 
-            if (cursorModeEnabled && customFullscreenView == null && !isInPictureInPictureMode) {
+            if (isImmersiveFullscreen && !cursorModeEnabled && !hudVisible && customFullscreenView == null && !isInPictureInPictureMode) {
+                when (event.keyCode) {
+                    KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER,
+                    KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> {
+                        showMediaHud(focusControls = true)
+                        return true
+                    }
+                    KeyEvent.KEYCODE_DPAD_LEFT -> {
+                        if (isVodPortal) dispatchWebMediaCommand("seek:-10") else showMediaHud(focusControls = true)
+                        return true
+                    }
+                    KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                        if (isVodPortal) dispatchWebMediaCommand("seek:10") else showMediaHud(focusControls = true)
+                        return true
+                    }
+                }
+            }
+
+            if (cursorModeEnabled && !hudVisible && customFullscreenView == null && !isInPictureInPictureMode) {
                 val now = SystemClock.uptimeMillis()
                 dpadRepeatSteps = if (now - lastDpadKeyTime < 180L) (dpadRepeatSteps + 1).coerceAtMost(8) else 0
                 lastDpadKeyTime = now
@@ -980,6 +1257,16 @@ class WebPortalActivity : BaseActivity() {
     }
 
     override fun onDestroy() {
+        hudHandler.removeCallbacks(hideHudRunnable)
+        hudHandler.removeCallbacks(autoFullscreenRunnable)
+        if (didMuteSystemStream) {
+            try {
+                val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0)
+            } catch (_: Exception) {
+            }
+            didMuteSystemStream = false
+        }
         try {
             if (customFullscreenView != null) exitHtmlFullscreen()
             val wv = binding.webView
@@ -1004,6 +1291,17 @@ class WebPortalActivity : BaseActivity() {
         const val EXTRA_ALT_LABELS = "portal_alt_labels"
         const val EXTRA_WRAP_IN_IFRAME = "wrap_in_iframe"
         const val EXTRA_AUTO_DOWNLOAD = "auto_download"
+        const val EXTRA_IS_VOD = "is_vod"
+
+        private val FORCE_FULLSCREEN_VIDEO_JS = """
+            (function(){
+              try {
+                var css = 'html,body{margin:0!important;padding:0!important;width:100vw!important;height:100vh!important;overflow:hidden!important;background:#000!important;} iframe,video{position:fixed!important;top:0!important;left:0!important;right:0!important;bottom:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;z-index:2147483647!important;background:#000!important;}';
+                var st = document.getElementById('__tveasy_fs');
+                if(!st){ st = document.createElement('style'); st.id = '__tveasy_fs'; st.textContent = css; (document.head || document.documentElement).appendChild(st); }
+              } catch(e){}
+            })();
+        """.trimIndent()
 
         private val ANTI_POPUP_AND_POLYFILL_JS = """
             (function(){

@@ -364,4 +364,10 @@
     <string name="quality_360">360p</string>
     <string name="quality_240">240p</string>
     <string name="no_extra_tracks">تراک صدا یا زیرنویس اضافه‌ای یافت نشد</string>
+    <string name="btn_fullscreen">تمام‌صفحه</string>
+    <string name="btn_exit_fullscreen">خروج از تمام‌صفحه</string>
+    <string name="web_tv_controls_hint">دکمه منو یا OK: کنترل ویدیو و تمام‌صفحه • بازگشت: خروج</string>
+    <string name="doh_engine_fallback">تلاش مجدد با پلیر مجهز به DNS هوشمند…</string>
+    <string name="all_servers_failed_ir_sat">این کانال ماهواره‌ای روی اینترنت ایران فیلتر شده است. لطفاً فیلترشکن (VPN) را روشن کنید یا در تنظیمات پروکسی وارد نمایید.</string>
+    <string name="font_tv_jumbo">درشت ویژه تلویزیون (۱۴۵٪)</string>
 </resources>

@@ -537,6 +537,7 @@ class CartoonsFragment : Fragment() {
             putExtra(WebPortalActivity.EXTRA_URL, srvs.first().url)
             putExtra(WebPortalActivity.EXTRA_REFERER, app.prefs.sweetfoxUrl)
             putExtra(WebPortalActivity.EXTRA_WRAP_IN_IFRAME, true)
+            putExtra(WebPortalActivity.EXTRA_IS_VOD, true)
             putStringArrayListExtra(WebPortalActivity.EXTRA_ALT_URLS, ArrayList(srvs.drop(1).map { it.url }))
             putStringArrayListExtra(WebPortalActivity.EXTRA_ALT_LABELS, ArrayList(srvs.drop(1).map { it.label }))
         })

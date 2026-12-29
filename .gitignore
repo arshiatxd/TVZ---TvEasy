@@ -1,6 +1,9 @@
 # Gradle & Android build artifacts
 .gradle/
 build/
+!windows/build/
+!windows/build/appx/
+!windows/build/appx/**
 app/build/
 captures/
 .externalNativeBuild/
@@ -18,11 +21,15 @@ local.properties
 *.iws
 .vscode/
 
-# Compiled APK & Windows EXE outputs (publish via GitHub Releases)
+# Compiled APK, EXE & Store outputs (publish via GitHub Releases)
 *.apk
 *.exe
+*.appx
+*.msix
 releases/**/*.apk
 releases/**/*.exe
+releases/**/*.appx
+releases/**/*.msix
 
 # Windows Electron build artifacts
 windows/node_modules/

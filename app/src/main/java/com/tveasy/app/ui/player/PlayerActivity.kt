@@ -97,6 +97,7 @@ class PlayerActivity : BaseActivity() {
     private var isVodMode: Boolean = false
     private var isSeekingVod: Boolean = false
     private var playbackSpeed: Float = 1.0f
+    private var triedDohExoFallbackForChannel: Boolean = false
     private var failover: ServerFailoverController? = null
 
     private var isUserPaused: Boolean = false
@@ -738,6 +739,7 @@ class PlayerActivity : BaseActivity() {
 
     private fun playChannel(channel: Channel, directCookie: String? = null) {
         isUserPaused = false
+        triedDohExoFallbackForChannel = false
         currentChannel = channel
         val ctrl = ServerFailoverController(
             serverCount = channel.servers.size,
@@ -822,6 +824,9 @@ class PlayerActivity : BaseActivity() {
             media.addOption(":http-user-agent=$ua")
             if (!stream.referer.isNullOrBlank()) media.addOption(":http-referrer=${stream.referer}")
             if (!directCookie.isNullOrBlank()) media.addOption(":http-cookie=$directCookie")
+            if (app.prefs.proxyType == PrefsManager.ProxyType.HTTP && app.prefs.proxyHost.isNotBlank() && app.prefs.proxyPort in 1..65535) {
+                media.addOption(":http-proxy=http://${app.prefs.proxyHost}:${app.prefs.proxyPort}")
+            }
             media.addOption(":network-caching=2500")
             media.addOption(":live-caching=2500")
             media.addOption(":http-reconnect")
@@ -954,7 +959,22 @@ class PlayerActivity : BaseActivity() {
         when (val action = ctrl.onFailure(isImmediate)) {
             is ServerFailoverController.FailoverAction.SwitchTo -> playServerAt(action.serverIndex)
             is ServerFailoverController.FailoverAction.AllServersFailed -> {
+                if (isVlcEngine() && !triedDohExoFallbackForChannel) {
+                    triedDohExoFallbackForChannel = true
+                    Toast.makeText(this, R.string.doh_engine_fallback, Toast.LENGTH_SHORT).show()
+                    releaseAllPlayers()
+                    activeEngine = PrefsManager.PlayerEngine.EXO_TV_SAFE
+                    binding.systemSurfaceView.visibility = View.GONE
+                    binding.playerView.visibility = View.VISIBLE
+                    initExoPlayer(preferSoftwareAudio = true)
+                    playServerAt(ctrl.resetAll())
+                    return
+                }
                 binding.loadingOverlay.visibility = View.GONE
+                val isIrSat = currentChannel?.countryCode.equals("IR_SAT", ignoreCase = true)
+                binding.errorSubtitle.setText(
+                    if (isIrSat) R.string.all_servers_failed_ir_sat else R.string.all_servers_failed_sub
+                )
                 if (!isInPictureInPictureMode) {
                     binding.errorOverlay.visibility = View.VISIBLE
                     binding.btnErrorRetry.requestFocus()
@@ -1242,13 +1262,13 @@ class PlayerActivity : BaseActivity() {
         updateAudioButtonVisibility()
     }
 
-    private fun formatFriendlyTrackLabel(rawLabel: String?, rawLang: String?): String {
+    private fun formatFriendlyTrackLabel(rawLabel: String?, rawLang: String?, isSubtitle: Boolean = false): String {
         val combined = "${rawLabel.orEmpty()} ${rawLang.orEmpty()}".lowercase()
         return when {
             combined.contains("persian") || combined.contains("farsi") || combined.contains("fa") || combined.contains("فارسی") ->
-                getString(R.string.audio_persian_dub)
+                if (isSubtitle) getString(R.string.lang_fa) else getString(R.string.audio_persian_dub)
             combined.contains("english") || combined.contains("eng") || combined.contains("en") || combined.contains("انگلیسی") ->
-                getString(R.string.audio_english_orig)
+                if (isSubtitle) getString(R.string.lang_en) else getString(R.string.audio_english_orig)
             !rawLabel.isNullOrBlank() -> rawLabel
             !rawLang.isNullOrBlank() -> rawLang
             else -> "Track"
@@ -1316,7 +1336,7 @@ class PlayerActivity : BaseActivity() {
                         if (!group.isTrackSupported(i)) continue
                         hasSubs = true
                         val fmt = group.getTrackFormat(i)
-                        val label = formatFriendlyTrackLabel(fmt.label, fmt.language)
+                        val label = formatFriendlyTrackLabel(fmt.label, fmt.language, isSubtitle = true)
                         val mark = if (group.isTrackSelected(i)) " ✓" else ""
                         items.add("${getString(R.string.subtitle_label)}: $label$mark")
                         actions.add {
@@ -1352,7 +1372,7 @@ class PlayerActivity : BaseActivity() {
             val activeSub = try { mp?.spuTrack ?: -1 } catch (_: Exception) { -1 }
             val subs = try { mp?.spuTracks } catch (_: Exception) { null }?.filter { it.id >= 0 }.orEmpty()
             subs.forEach { t ->
-                val label = formatFriendlyTrackLabel(t.name, null)
+                val label = formatFriendlyTrackLabel(t.name, null, isSubtitle = true)
                 val mark = if (t.id == activeSub) " ✓" else ""
                 items.add("${getString(R.string.subtitle_label)}: $label$mark")
                 actions.add { mp?.setSpuTrack(t.id) }

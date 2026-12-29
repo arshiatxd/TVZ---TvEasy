@@ -45,8 +45,8 @@ const {
 } = require('./src/movieland');
 const { DownloadManagerService } = require('./src/downloader');
 
-const APP_VERSION = '0.7';
-const STARTER_VERSION = 8;
+const APP_VERSION = '0.8';
+const STARTER_VERSION = 9;
 const DEFAULT_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36';
 const DEFAULT_SWEETFOX = 'https://sweetfox.st/';
 const DEFAULT_PPV = 'https://ppv.st/';

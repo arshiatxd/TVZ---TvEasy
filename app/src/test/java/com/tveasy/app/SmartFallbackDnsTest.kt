@@ -17,6 +17,10 @@ class SmartFallbackDnsTest {
         assertTrue(SmartFallbackDns.isSinkholeIp("127.0.0.1"))
         assertTrue(SmartFallbackDns.isSinkholeIp("::1"))
         assertTrue(SmartFallbackDns.isSinkholeIp("195.175.254.2"))
+        assertTrue(SmartFallbackDns.isSinkholeIp("10.10.34.34"))
+        assertTrue(SmartFallbackDns.isSinkholeIp("10.10.34.35"))
+        assertTrue(SmartFallbackDns.isSinkholeIp("10.10.34.36"))
+        assertTrue(SmartFallbackDns.isSinkholeIp("10.10.34.99"))
         assertFalse(SmartFallbackDns.isSinkholeIp("104.21.55.12"))
 
         assertTrue(SmartFallbackDns.shouldForceDoh("sweetfox.st"))
@@ -24,6 +28,9 @@ class SmartFallbackDnsTest {
         assertTrue(SmartFallbackDns.shouldForceDoh("api.ppv.st"))
         assertTrue(SmartFallbackDns.shouldForceDoh("streamer.st"))
         assertTrue(SmartFallbackDns.shouldForceDoh("player.vidqueen.st"))
+        assertTrue(SmartFallbackDns.shouldForceDoh("vs-hls-pushb-ww.live.cf.md.bbci.co.uk"))
+        assertTrue(SmartFallbackDns.shouldForceDoh("vs-hls-pushb-ww-live.akamaized.net"))
+        assertTrue(SmartFallbackDns.shouldForceDoh("live.livetvstream.co.uk"))
         assertFalse(SmartFallbackDns.shouldForceDoh("live-cdn.example.org"))
     }
 

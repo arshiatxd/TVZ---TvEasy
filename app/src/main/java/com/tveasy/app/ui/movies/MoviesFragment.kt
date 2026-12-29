@@ -615,6 +615,7 @@ class MoviesFragment : Fragment() {
                 putExtra(WebPortalActivity.EXTRA_URL, servers.first().url)
                 putExtra(WebPortalActivity.EXTRA_REFERER, app.prefs.sweetfoxUrl)
                 putExtra(WebPortalActivity.EXTRA_WRAP_IN_IFRAME, true)
+                putExtra(WebPortalActivity.EXTRA_IS_VOD, true)
                 putExtra(WebPortalActivity.EXTRA_AUTO_DOWNLOAD, autoDownload)
                 putStringArrayListExtra(WebPortalActivity.EXTRA_ALT_URLS, altUrls)
                 putStringArrayListExtra(WebPortalActivity.EXTRA_ALT_LABELS, altLabels)

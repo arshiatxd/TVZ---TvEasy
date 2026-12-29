@@ -148,8 +148,8 @@ class PrefsManager(context: Context) {
         set(value) = prefs.edit().putLong(KEY_DOWNLOADED_UPDATE_SIZE, value).apply()
 
     var fontScale: Float
-        get() = prefs.getFloat(KEY_FONT_SCALE, 1.0f).coerceIn(0.85f, 1.30f)
-        set(value) = prefs.edit().putFloat(KEY_FONT_SCALE, value.coerceIn(0.85f, 1.30f)).apply()
+        get() = prefs.getFloat(KEY_FONT_SCALE, 1.0f).coerceIn(0.85f, 1.50f)
+        set(value) = prefs.edit().putFloat(KEY_FONT_SCALE, value.coerceIn(0.85f, 1.50f)).apply()
 
     var customDownloadTreeUri: String
         get() = prefs.getString(KEY_CUSTOM_DOWNLOAD_TREE, "") ?: ""

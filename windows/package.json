@@ -1,15 +1,16 @@
 {
   "name": "tveasy-desktop",
   "productName": "TvEasy",
-  "version": "0.7.0",
-  "description": "TvEasy Desktop — Live TV, Sports & Movies for Windows",
+  "version": "0.8.0",
+  "description": "TvEasy Desktop - Live TV, Sports, Movies and Cartoons for Windows",
   "main": "main.js",
   "author": "arshiatxd",
   "license": "MIT",
   "scripts": {
     "start": "electron .",
     "test": "node --test test/core.test.js",
-    "build:win": "electron-builder --win portable nsis --x64"
+    "build:win": "electron-builder --win portable nsis --x64",
+    "build:store": "electron-builder --win appx --x64"
   },
   "dependencies": {
     "hls.js": "^1.5.18"
@@ -31,7 +32,8 @@
       "node_modules/hls.js/**/*"
     ],
     "directories": {
-      "output": "dist"
+      "output": "dist",
+      "buildResources": "build"
     },
     "win": {
       "target": [
@@ -41,7 +43,7 @@
       "icon": "assets/icon.ico"
     },
     "portable": {
-      "artifactName": "TvEasy-Windows-v0.7-Portable.exe"
+      "artifactName": "TvEasy-Windows-v0.8-Portable.exe"
     },
     "nsis": {
       "oneClick": false,
@@ -52,7 +54,20 @@
       "installerIcon": "assets/icon.ico",
       "uninstallerIcon": "assets/icon.ico",
       "installerHeaderIcon": "assets/icon.ico",
-      "artifactName": "TvEasy-Windows-v0.7-Setup.exe"
+      "artifactName": "TvEasy-Windows-v0.8-Setup.exe"
+    },
+    "appx": {
+      "applicationId": "TvEasy",
+      "identityName": "arshiatxd.TvEasy",
+      "publisher": "CN=arshiatxd",
+      "publisherDisplayName": "arshiatxd",
+      "displayName": "TvEasy",
+      "backgroundColor": "#0B1120",
+      "languages": [
+        "en-US",
+        "fa-IR"
+      ],
+      "artifactName": "TvEasy-Windows-v0.8-Store.appx"
     }
   }
 }

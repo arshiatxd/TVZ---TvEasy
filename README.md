@@ -1,41 +1,84 @@
-# TvEasy (`v0.6`)
+<p align="center">
+  <img src="docs/images/logo.png" alt="TvEasy Logo" width="96" />
+</p>
 
-**English** | [فارسی (Persian)](README.fa.md) | [Changelog / Patch Notes](CHANGELOG.md)
+<h1 align="center">TvEasy</h1>
 
-Lightweight, ad-free native **Android TV**, **Android Phone**, and **Windows Desktop** IPTV/streaming app. Android is built with **Kotlin, XML Views, Media3 ExoPlayer, and embedded LibVLC 3.6.5** (optimized for low-RAM Android 8.0 TVs like **TELENOVA 40S8001 / TTX-V033** as well as phones); Windows is built with **Electron + `hls.js`** using a clean, matte, TV-inspired 3-column desktop UI with Dark & Light themes.
+<p align="center">
+  <strong>v0.8</strong> — Lightweight, ad-free Live TV, Sports, Cartoons &amp; Movies for <strong>Android TV</strong>, <strong>Android Phone</strong>, and <strong>Windows Desktop</strong>.
+</p>
 
-## Key Features
+<p align="center">
+  <strong>English</strong> | <a href="README.fa.md">فارسی (Persian)</a> | <a href="CHANGELOG.md">Changelog / Patch Notes</a>
+</p>
 
-- **Android TV, Android Phone & Windows Desktop (`v0.6`)**
-  - **Android TV (`tv` flavor):** Remote-friendly 3-column D-Pad layout + virtual mouse cursor for web portals.
-  - **Android Phone (`phone` flavor):** Clean touch layout with Android 15 / 3-button navigation bar & cutout safe insets (`v0.6`).
-  - **Windows Desktop (`windows/`):** Compact matte **3-column TV-style layout** (slim 54px icon rail, vertical circular-flag country list with all 28+ vector flags, channel list, cinema player), bare transparent header logo, circular-flag language dropdown, sleek SVG player HUD, custom toggle switches, Dark & Light themes, Persian RTL & English LTR, mini-player mode, and both **Portable** and **NSIS Setup Installer** builds.
-- **Movies, Series, Sports Filters & Infinite Scroll (`v0.6`)**
-  - **Movies & Series:** Type filter (**All / Movies / Series**), **Genre filter** (Action, Comedy, Drama, Sci-Fi, Thriller, Horror, Crime, Romance, Animation, Documentary, Family), interleaved popular TV series discovery, **infinite scroll**, hover title overlay on Windows posters, and **Open in Browser**.
-  - **Sports:** Renamed cleanly to **Sports** (no `PPV` labels), **Sport category filter** (Football, Basketball, UFC & Combat, Wrestling, Tennis, Motorsport, Hockey & Other), and **Open in Browser**.
-- **Movie Downloads, Download Managers & Custom Folder (`v0.6`)**
-  - **Android:** Direct `.mp4`/`.mkv`/`.webm` via `DownloadManager`, native **HLS `.m3u8` downloader** with **AES-128** decryption, **ADM / 1DM external download manager** & Copy Link options, **custom SAF download folder** in Settings, and offline playback inside **Movies → Downloads**.
-  - **Windows:** Built-in direct + HLS downloader (lossless `ffmpeg` `.mp4` remux when installed), auto-detected **IDM / FDM** handoff + Copy Link, and **Change Download Folder** inside Downloads and Settings.
-- **Typography, Player Polish & Star TV Refresh (`v0.6`)**
-  - **Font Size** setting (`Small / Medium / Large / Extra Large`) on Android & Windows.
-  - Compact **top-center server-switching pill** inside the player across all platforms.
-  - Refreshed **Star TV** mirrors (`PuhuTV Official`, `Star TV Web`, `Star TV Mirror`) with `Referer: https://www.startv.com.tr/` and two active Turkish M3U feeds.
-- **Embedded LibVLC 3.6.5 & Legacy Smart TV Audio Fix (`v0.5`)**
-  - 5 selectable engines (`LibVLC OpenSL ES` default on TV, `LibVLC AudioTrack`, `ExoPlayer TV PCM`, `ExoPlayer Standard`, `System MediaPlayer`), `AudioRouteFixer`, audio diagnostic & 440Hz beep tests, and WebView 61 optimizations.
+<p align="center">
+  <img src="docs/images/promo-hero.png" alt="TvEasy Desktop Showcase" width="100%" />
+</p>
 
-## Release Downloads (`v0.6` — 8 Files)
+---
 
-Attach all **8 files** when publishing GitHub Release `v0.6`:
-- `releases/windows/TvEasy-Windows-v0.6-Setup.exe` — Windows x64 Installer (**77.31 MB**)
-- `releases/windows/TvEasy-Windows-v0.6-Portable.exe` — Windows x64 Portable (**77.10 MB**)
-- `releases/android-tv/TvEasy-TV-v0.6.apk` — Android TV Universal (`arm64-v8a` + `armeabi-v7a`, no `x86`)
-- `releases/android-tv/TvEasy-TV-v0.6_arm64.apk` — Android TV 64-bit (`arm64-v8a`)
-- `releases/android-tv/TvEasy-TV-v0.6_arm32.apk` — Android TV 32-bit (`armeabi-v7a`)
-- `releases/android-phone/TvEasy-Phone-v0.6.apk` — Android Phone Universal (`arm64-v8a` + `armeabi-v7a`, no `x86`)
-- `releases/android-phone/TvEasy-Phone-v0.6_arm64.apk` — Android Phone 64-bit (`arm64-v8a`)
-- `releases/android-phone/TvEasy-Phone-v0.6_arm32.apk` — Android Phone 32-bit (`armeabi-v7a`)
+## Showcase
 
-Using `_arm64` / `_arm32` keeps the Universal APK (`'.'` ASCII 46) alphabetically **before** the ABI splits (`'_'` ASCII 95) so `v0.4.1` clients always receive the safe Universal APK. Keep the same signing keystore across Android releases for seamless in-place upgrades.
+<p align="center">
+  <img src="docs/images/promo-live-tv.png" alt="TvEasy Multi-Server Live TV & Sports" width="100%" />
+</p>
+
+<p align="center">
+  <img src="docs/images/promo-android.png" alt="TvEasy Android — Persian Dubs & Server Picker" width="100%" />
+</p>
+
+## Screenshots
+
+### Windows Desktop
+| Live TV (Persian RTL — 3-Column) | Movies & Series (`All / Iranian / Foreign`) |
+| :---: | :---: |
+| <img src="docs/images/desktop-tv-fa.png" alt="Windows Live TV" width="100%" /> | <img src="docs/images/desktop-movies-en.png" alt="Windows Movies & Series" width="100%" /> |
+| **Live Sports & Category Filters** | **In-Place VOD Player (`MovieLand` / Half-Price)** |
+| <img src="docs/images/desktop-sports-en.png" alt="Windows Live Sports" width="100%" /> | <img src="docs/images/desktop-vod-fa.png" alt="Windows VOD Player" width="100%" /> |
+
+### Android (Phone & TV)
+| Live TV (English) | Live TV (Persian) | Movies & Series | Server Picker (`Iran *` / Foreign) |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/images/android-tv-list-en.jpg" alt="Android Live TV EN" width="190" /> | <img src="docs/images/android-tv-list-fa.jpg" alt="Android Live TV FA" width="190" /> | <img src="docs/images/android-movies-en.jpg" alt="Android Movies" width="190" /> | <img src="docs/images/android-server-picker-en.jpg" alt="Android Server Picker EN" width="190" /> |
+
+| Live Sports Player (Android) | Dual-Audio & Subtitles (Android VOD) |
+| :---: | :---: |
+| <img src="docs/images/android-player-live.jpg" alt="Android Live Sports Player" width="420" /> | <img src="docs/images/android-player-vod.jpg" alt="Android VOD Audio & Subtitles" width="420" /> |
+
+---
+
+## Key Features (`v0.8`)
+
+- **Android TV, Android Phone & Windows Desktop (`Portable`, `Setup`, & `Microsoft Store .appx`)**
+  - **Android TV (`tv` flavor):** Remote-friendly 3-column D-Pad layout, **Font Size** moved to the top of Settings (with Android 8 `fontScale` override fix + **TV Jumbo 145%** preset), embedded **LibVLC 3.6.5**, virtual cursor, and full **Fullscreen + Video Control HUD** inside Movies/Sports/Cartoons portals (`-10s`/`+10s`, Play/Pause, Mute, Server Picker, Native Player handoff).
+  - **Android Phone (`phone` flavor):** Touch UI with Android 15 / 3-button nav safe insets and **silent-phone volume protection** (never unmutes or raises volume when opening a stream while muted).
+  - **Windows Desktop (`windows/`):** Compact matte **3-column TV-style layout**, bare transparent logo, circular vector flags for 28+ countries, flag-based language dropdown, Dark & Light themes, RTL/LTR, floating corner mini-player, true portal fullscreen, and **Setup**, **Portable**, and **Microsoft Store (`.appx`)** packages.
+- **Iran Satellite Connectivity & Multi-Server Auto-Failover**
+  - Chained **Multi-DoH** DNS fallback (**Cloudflare → Google → Quad9**) with automatic **Iran ISP DNS sinkhole bypass (`10.10.34.*`)** and Turkey sinkhole detection (`195.175.254.2`).
+  - Automatic **LibVLC → DoH-protected ExoPlayer** fallback when all servers fail, refreshed **BBC Persian, Iran International, VOA Persian, MBC Persia, Persiana Sport, and GEM** mirrors (`329` bundled servers across `113` channels), and clear ISP-filtering hint when a satellite host requires VPN/Proxy.
+- **MovieLand + SweetFox Zero-Duplicate Archive, Dual Audio & Origin Toggle**
+  - Composable **All / Iranian / Foreign** origin toggle (default: **All**) placed below **Open in Browser** across Movies, Series, Persian Dub, all Genres, Search, and Cartoon Animations.
+  - Localized Persian titles with simultaneous Persian + English search, **Iran Server (MovieLand)** half-price `*` flag badge vs **Foreign Server (SweetFox)** chooser, and **single-stream invariant** (zero overlapping audio when switching from floating mini-player).
+  - Full VOD controls: seekbar, `-10s`/`+10s`, Stop, real HLS quality selector (`Auto`, `240p`–`1080p`), speed (`0.75x`–`2x`), dual audio (Persian Dub / Original), HLS + local `.srt`/`.vtt` subtitles (Windows).
+- **Sports, Cartoons, Custom `+` Tab & Offline Downloads**
+  - Soccer-ball Sports tab with live count, sport filters, and unrelated streams removed; dedicated **Cartoons** tab (Live 24/7, Cartoon TV, Animations); dedicated **`+` Custom Channels** tab (multi-server channels + M3U playlists).
+  - Built-in direct + HLS (AES-128) downloader, **IDM / FDM** (Windows) & **ADM / 1DM** (Android) handoff, and custom download folder.
+
+## Release Downloads (`v0.8` — 9 Files)
+
+Attach all **9 files** when publishing GitHub Release `v0.8`:
+- `releases/windows/TvEasy-Windows-v0.8-Setup.exe` — Windows x64 Installer (**NSIS**)
+- `releases/windows/TvEasy-Windows-v0.8-Portable.exe` — Windows x64 Portable
+- `releases/windows/TvEasy-Windows-v0.8-Store.appx` — **Windows Microsoft Store Package (`.appx`)**
+- `releases/android-tv/TvEasy-TV-v0.8.apk` — Android TV Universal (`arm64-v8a` + `armeabi-v7a`, no `x86`)
+- `releases/android-tv/TvEasy-TV-v0.8_arm64.apk` — Android TV 64-bit (`arm64-v8a`)
+- `releases/android-tv/TvEasy-TV-v0.8_arm32.apk` — Android TV 32-bit (`armeabi-v7a`)
+- `releases/android-phone/TvEasy-Phone-v0.8.apk` — Android Phone Universal (`arm64-v8a` + `armeabi-v7a`, no `x86`)
+- `releases/android-phone/TvEasy-Phone-v0.8_arm64.apk` — Android Phone 64-bit (`arm64-v8a`)
+- `releases/android-phone/TvEasy-Phone-v0.8_arm32.apk` — Android Phone 32-bit (`armeabi-v7a`)
+
+Using `_arm64` / `_arm32` keeps the Universal APK (`'.'` ASCII 46) alphabetically **before** the ABI splits (`'_'` ASCII 95) so older auto-updaters always download the safe Universal APK. Keep the same signing keystore across Android releases for seamless in-place upgrades.
 
 ## Build Instructions
 
@@ -44,11 +87,13 @@ Using `_arm64` / `_arm32` keeps the Universal APK (`'.'` ASCII 46) alphabeticall
 ./gradlew testTvDebugUnitTest testPhoneDebugUnitTest assembleTvRelease assemblePhoneRelease
 ```
 
-### Windows Desktop (`windows/`, Node.js 20+)
+### Windows Desktop & Microsoft Store (`windows/`, Node.js 20+)
 ```bash
 cd windows
 npm install
 npm test
-npm run build:win
+npm run build:win    # Portable + NSIS Setup EXEs
+npm run build:store  # Microsoft Store .appx package
 ```
-Outputs: `windows/dist/TvEasy-Windows-v0.6-Portable.exe` and `windows/dist/TvEasy-Windows-v0.6-Setup.exe`.
+
+> **Microsoft Partner Center Note:** Before uploading `TvEasy-Windows-v0.8-Store.appx` to Microsoft Store, replace `build.appx.identityName`, `build.appx.publisher`, and `build.appx.publisherDisplayName` in `windows/package.json` with the exact values assigned to your app in Partner Center.

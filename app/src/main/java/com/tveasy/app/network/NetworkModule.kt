@@ -105,7 +105,19 @@ class SmartFallbackDns(
             "vidora.ac",
             "vidlink.pro",
             "vidup.to",
-            "vsembed.ru"
+            "vsembed.ru",
+            "bbci.co.uk",
+            "akamaized.net",
+            "cloudfront.net",
+            "cdn77.org",
+            "livetvstream.co.uk",
+            "playstop.me",
+            "adabmedia.com",
+            "wns.live",
+            "persiana.live",
+            "mbcpersia.live",
+            "edgenextcdn.net",
+            "onetv.app"
         )
 
         val SINKHOLE_IPS: Set<String> = hashSetOf(
@@ -113,13 +125,16 @@ class SmartFallbackDns(
             "127.0.0.1",
             "::1",
             "0:0:0:0:0:0:0:1",
-            "195.175.254.2" // Turk Telekom DNS block sinkhole
+            "195.175.254.2", // Turk Telekom DNS block sinkhole
+            "10.10.34.34",   // Iran TIC/ISP censorship sinkhole
+            "10.10.34.35",
+            "10.10.34.36"
         )
 
         fun isSinkholeIp(hostAddress: String?): Boolean {
             if (hostAddress.isNullOrBlank()) return true
             val normalized = hostAddress.trim().lowercase(Locale.ROOT)
-            return SINKHOLE_IPS.contains(normalized)
+            return SINKHOLE_IPS.contains(normalized) || normalized.startsWith("10.10.34.")
         }
 
         fun shouldForceDoh(hostname: String): Boolean {
@@ -207,18 +222,69 @@ class NetworkModule(private val prefs: PrefsManager) {
 
         if (prefs.dohEnabled) {
             try {
-                val doh = DnsOverHttps.Builder()
-                    .client(bootstrapClient)
-                    .url("https://cloudflare-dns.com/dns-query".toHttpUrl())
-                    .bootstrapDnsHosts(
-                        InetAddress.getByName("1.1.1.1"),
-                        InetAddress.getByName("1.0.0.1")
+                val providers = mutableListOf<Dns>()
+                runCatching {
+                    providers.add(
+                        DnsOverHttps.Builder()
+                            .client(bootstrapClient)
+                            .url("https://cloudflare-dns.com/dns-query".toHttpUrl())
+                            .bootstrapDnsHosts(
+                                InetAddress.getByName("1.1.1.1"),
+                                InetAddress.getByName("1.0.0.1")
+                            )
+                            .resolvePrivateAddresses(false)
+                            .build()
                     )
-                    .resolvePrivateAddresses(false)
-                    .build()
-                return bootstrapClient.newBuilder()
-                    .dns(SmartFallbackDns(Dns.SYSTEM, doh))
-                    .build()
+                }
+                runCatching {
+                    providers.add(
+                        DnsOverHttps.Builder()
+                            .client(bootstrapClient)
+                            .url("https://dns.google/dns-query".toHttpUrl())
+                            .bootstrapDnsHosts(
+                                InetAddress.getByName("8.8.8.8"),
+                                InetAddress.getByName("8.8.4.4")
+                            )
+                            .resolvePrivateAddresses(false)
+                            .build()
+                    )
+                }
+                runCatching {
+                    providers.add(
+                        DnsOverHttps.Builder()
+                            .client(bootstrapClient)
+                            .url("https://dns.quad9.net/dns-query".toHttpUrl())
+                            .bootstrapDnsHosts(
+                                InetAddress.getByName("9.9.9.9"),
+                                InetAddress.getByName("149.112.112.112")
+                            )
+                            .resolvePrivateAddresses(false)
+                            .build()
+                    )
+                }
+                if (providers.isNotEmpty()) {
+                    val chainedDoh = object : Dns {
+                        override fun lookup(hostname: String): List<InetAddress> {
+                            var lastErr: UnknownHostException? = null
+                            for (provider in providers) {
+                                try {
+                                    val res = provider.lookup(hostname)
+                                    if (res.isNotEmpty() && res.none { SmartFallbackDns.isSinkholeIp(it.hostAddress) }) {
+                                        return res
+                                    }
+                                } catch (e: UnknownHostException) {
+                                    lastErr = e
+                                } catch (_: Exception) {
+                                    // Try next DoH provider if current one is unreachable/filtered
+                                }
+                            }
+                            throw (lastErr ?: UnknownHostException("All DoH providers failed for $hostname"))
+                        }
+                    }
+                    return bootstrapClient.newBuilder()
+                        .dns(SmartFallbackDns(Dns.SYSTEM, chainedDoh))
+                        .build()
+                }
             } catch (_: Exception) {
                 // Fall back gracefully to system DNS
             }

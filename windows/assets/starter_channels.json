@@ -82,6 +82,12 @@
     "logo": "",
     "servers": [
       {
+        "url": "https://cp11.adabmedia.com/hls2/persiana.m3u8",
+        "quality": "HD",
+        "source": "AdabMedia Iran",
+        "referer": "https://mytvsat.tv"
+      },
+      {
         "url": "https://fighthls.persiana.live/hls/stream.m3u8",
         "quality": "HD",
         "source": "Starter",
@@ -141,6 +147,16 @@
     "category": "News",
     "logo": "https://i.imgur.com/55RpaF3.png",
     "servers": [
+      {
+        "url": "https://d234zyvf3b6a4t.cloudfront.net/out/v1/abe3211a88b84dafa7a48b8fb2678895/index.m3u8",
+        "quality": "1080P",
+        "source": "CloudFront"
+      },
+      {
+        "url": "https://1681299670.rsc.cdn77.org/LS-63503-4/index.m3u8",
+        "quality": "1080P",
+        "source": "CDN77"
+      },
       {
         "url": "https://live.livetvstream.co.uk/LS-63503-4/index.m3u8",
         "quality": "1080P",
@@ -2459,17 +2475,24 @@
     "logo": "https://raw.githubusercontent.com/picons/picons/master/build-source/logos/bbcpersian.default.svg",
     "servers": [
       {
+        "url": "https://vs-hls-pushb-ww-live.akamaized.net/x=4/i=urn:bbc:pips:service:bbc_persian_tv/mobile_wifi_main_hd_abr_v2.m3u8",
+        "quality": "HD",
+        "source": "Akamai HLS"
+      },
+      {
+        "url": "https://vs-hls-pushb-ww-live.akamaized.net/x=4/i=urn:bbc:pips:service:bbc_persian_tv/pc_hd_abr_v2.m3u8",
+        "quality": "1080P",
+        "source": "Akamai PC"
+      },
+      {
         "url": "https://vs-hls-pushb-ww-live.akamaized.net/x=4/i=urn:bbc:pips:service:bbc_persian_tv/t=3840/v=pv14/b=5070016/main.m3u8",
         "quality": "1080P",
-        "source": "Official",
-        "geoBlocked": false
+        "source": "Official"
       },
       {
         "url": "https://vs-hls-pushb-ww.live.cf.md.bbci.co.uk/x=4/i=urn:bbc:pips:service:bbc_persian_tv/pc_hd_abr_v2.m3u8",
-        "label": "Shayanline",
-        "qualityHint": "",
-        "sourceName": "Shayanline",
-        "geoBlockedHint": false
+        "quality": "1080P",
+        "source": "BBCi CF"
       },
       {
         "url": "https://vs-cmaf-pushb-ww.live.cf.md.bbci.co.uk/x=4/i=urn:bbc:pips:service:bbc_persian_tv/pc_hd_abr_v2.mpd",
@@ -2505,13 +2528,6 @@
         "qualityHint": "",
         "sourceName": "Shayanline",
         "geoBlockedHint": false
-      },
-      {
-        "url": "https://vs-hls-pushb-ww-live.akamaized.net/x=4/i=urn:bbc:pips:service:bbc_persian_tv/mobile_wifi_main_hd_abr_v2.m3u8",
-        "label": "Shayanline",
-        "qualityHint": "",
-        "sourceName": "Shayanline",
-        "geoBlockedHint": false
       }
     ]
   },
@@ -2522,6 +2538,16 @@
     "category": "News",
     "logo": "https://raw.githubusercontent.com/picons/picons/master/build-source/logos/voapersian.default.png",
     "servers": [
+      {
+        "url": "https://voaphls.wns.live/hls/stream.m3u8",
+        "quality": "HD",
+        "source": "WNS Mirror"
+      },
+      {
+        "url": "https://voa-ingest.akamaized.net/hls/live/2033876/tvmc07/master.m3u8",
+        "quality": "1080P",
+        "source": "Akamai Master"
+      },
       {
         "url": "https://voa-ingest.akamaized.net/hls/live/2033876/tvmc07/playlist.m3u8",
         "quality": "720P",
@@ -2538,10 +2564,21 @@
     "logo": "https://www.aparatchi.com/images/chanells-logo/mbcpersia.svg",
     "servers": [
       {
+        "url": "https://cp12.adabmedia.com/hls/mbpersia/stream.m3u8",
+        "quality": "HD",
+        "source": "AdabMedia 1",
+        "referer": "https://mytvsat.tv"
+      },
+      {
+        "url": "https://cp13.adabmedia.com/hls/mbpersia/stream.m3u8",
+        "quality": "HD",
+        "source": "AdabMedia 2",
+        "referer": "https://mytvsat.tv"
+      },
+      {
         "url": "https://hls.mbcpersia.live/hls/stream.m3u8",
-        "quality": "1080P",
-        "source": "Mirror",
-        "geoBlocked": false
+        "quality": "HD",
+        "source": "Official"
       },
       {
         "url": "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-persia/818ee8e4b592dc497608f066d825bfb4/index.m3u8",
@@ -2950,6 +2987,174 @@
         "qualityHint": "UHD",
         "sourceName": "Shayanline",
         "geoBlockedHint": false
+      }
+    ]
+  },
+  {
+    "country": "IR_SAT",
+    "tvgId": "GEMTV.ae",
+    "name": "GEM TV",
+    "category": "Entertainment",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://cp12.adabmedia.com/hls/live1/stream.m3u8",
+        "quality": "HD",
+        "source": "AdabMedia 1",
+        "referer": "https://mytvsat.tv"
+      },
+      {
+        "url": "https://cp13.adabmedia.com/hls/live1/stream.m3u8",
+        "quality": "HD",
+        "source": "AdabMedia 2",
+        "referer": "https://mytvsat.tv"
+      }
+    ]
+  },
+  {
+    "country": "IR_SAT",
+    "tvgId": "GEMSeries.ae",
+    "name": "GEM Series",
+    "category": "Movies",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://cp12.adabmedia.com/hls/live2/stream.m3u8",
+        "quality": "HD",
+        "source": "AdabMedia 1",
+        "referer": "https://mytvsat.tv"
+      },
+      {
+        "url": "https://cp13.adabmedia.com/hls/live2/stream.m3u8",
+        "quality": "HD",
+        "source": "AdabMedia 2",
+        "referer": "https://mytvsat.tv"
+      }
+    ]
+  },
+  {
+    "country": "IR_SAT",
+    "tvgId": "GEMDrama.ae",
+    "name": "GEM Drama",
+    "category": "Movies",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://cp12.adabmedia.com/hls/drama/stream.m3u8",
+        "quality": "HD",
+        "source": "AdabMedia 1",
+        "referer": "https://mytvsat.tv"
+      },
+      {
+        "url": "https://cp13.adabmedia.com/hls/drama/stream.m3u8",
+        "quality": "HD",
+        "source": "AdabMedia 2",
+        "referer": "https://mytvsat.tv"
+      }
+    ]
+  },
+  {
+    "country": "IR_SAT",
+    "tvgId": "GEMRiver.ae",
+    "name": "GEM River",
+    "category": "Movies",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://cp12.adabmedia.com/hls/RIV/stream.m3u8",
+        "quality": "HD",
+        "source": "AdabMedia 1",
+        "referer": "https://mytvsat.tv"
+      },
+      {
+        "url": "https://cp13.adabmedia.com/hls/RIV/stream.m3u8",
+        "quality": "HD",
+        "source": "AdabMedia 2",
+        "referer": "https://mytvsat.tv"
+      }
+    ]
+  },
+  {
+    "country": "IR_SAT",
+    "tvgId": "GEMRubix.ae",
+    "name": "GEM Rubix",
+    "category": "Entertainment",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://cp12.adabmedia.com/hls/RUB/stream.m3u8",
+        "quality": "HD",
+        "source": "AdabMedia 1",
+        "referer": "https://mytvsat.tv"
+      },
+      {
+        "url": "https://cp13.adabmedia.com/hls/RUB/stream.m3u8",
+        "quality": "HD",
+        "source": "AdabMedia 2",
+        "referer": "https://mytvsat.tv"
+      }
+    ]
+  },
+  {
+    "country": "IR_SAT",
+    "tvgId": "GEMClassic.ae",
+    "name": "GEM Classic",
+    "category": "Movies",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://cp12.adabmedia.com/hls/gmcl/stream.m3u8",
+        "quality": "HD",
+        "source": "AdabMedia 1",
+        "referer": "https://mytvsat.tv"
+      },
+      {
+        "url": "https://cp13.adabmedia.com/hls/gmcl/stream.m3u8",
+        "quality": "HD",
+        "source": "AdabMedia 2",
+        "referer": "https://mytvsat.tv"
+      }
+    ]
+  },
+  {
+    "country": "IR_SAT",
+    "tvgId": "GEMFood.ae",
+    "name": "GEM Food",
+    "category": "Entertainment",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://cp12.adabmedia.com/hls/gmfood/stream.m3u8",
+        "quality": "HD",
+        "source": "AdabMedia 1",
+        "referer": "https://mytvsat.tv"
+      },
+      {
+        "url": "https://cp13.adabmedia.com/hls/gmfood/stream.m3u8",
+        "quality": "HD",
+        "source": "AdabMedia 2",
+        "referer": "https://mytvsat.tv"
+      }
+    ]
+  },
+  {
+    "country": "IR_SAT",
+    "tvgId": "GEMEntertainment.ae",
+    "name": "GEM Entertainment",
+    "category": "Entertainment",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://cp12.adabmedia.com/hls/gment/stream.m3u8",
+        "quality": "HD",
+        "source": "AdabMedia 1",
+        "referer": "https://mytvsat.tv"
+      },
+      {
+        "url": "https://cp13.adabmedia.com/hls/gment/stream.m3u8",
+        "quality": "HD",
+        "source": "AdabMedia 2",
+        "referer": "https://mytvsat.tv"
       }
     ]
   }

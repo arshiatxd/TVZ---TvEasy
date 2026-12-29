@@ -364,4 +364,10 @@
     <string name="quality_360">360p</string>
     <string name="quality_240">240p</string>
     <string name="no_extra_tracks">No extra audio or subtitle tracks found</string>
+    <string name="btn_fullscreen">Fullscreen</string>
+    <string name="btn_exit_fullscreen">Exit Fullscreen</string>
+    <string name="web_tv_controls_hint">OK/Menu: Video Controls &amp; Fullscreen • Back: Exit</string>
+    <string name="doh_engine_fallback">Switching to DoH-protected player…</string>
+    <string name="all_servers_failed_ir_sat">This satellite channel is blocked by ISP filtering in Iran. Enable VPN or configure a Proxy in Settings.</string>
+    <string name="font_tv_jumbo">TV Jumbo (145%)</string>
 </resources>

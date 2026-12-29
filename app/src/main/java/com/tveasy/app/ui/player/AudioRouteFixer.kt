@@ -29,20 +29,22 @@ object AudioRouteFixer {
             // Some firmwares restrict setMode
         }
 
-        try {
-            am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0)
-        } catch (_: Exception) {
-            // Safe unmute attempt
-        }
-
-        try {
-            val current = am.getStreamVolume(AudioManager.STREAM_MUSIC)
-            val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-            if (current == 0 && max > 0) {
-                am.setStreamVolume(AudioManager.STREAM_MUSIC, maxOf(1, max / 2), 0)
+        if (DeviceUtils.isTv(activity)) {
+            try {
+                am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0)
+            } catch (_: Exception) {
+                // Safe unmute attempt on TV
             }
-        } catch (_: Exception) {
-            // Safe volume check
+
+            try {
+                val current = am.getStreamVolume(AudioManager.STREAM_MUSIC)
+                val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                if (current == 0 && max > 0) {
+                    am.setStreamVolume(AudioManager.STREAM_MUSIC, maxOf(1, max / 2), 0)
+                }
+            } catch (_: Exception) {
+                // Safe volume check on TV
+            }
         }
 
         return try {
