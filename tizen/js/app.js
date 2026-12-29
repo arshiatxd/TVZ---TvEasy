@@ -6,17 +6,21 @@
   var SWEETFOX_BASE = 'https://sweetfox.st';
   var MOVIELAND_GQL = 'https://api.movieland.af/graphql';
   var TMDB_IMG_W342 = 'https://image.tmdb.org/t/p/w342/';
+  var TMDB_IMG_W1280 = 'https://image.tmdb.org/t/p/w1280/';
 
   var I18N = {
     fa: {
       nav_tv: 'تلویزیون زنده',
-      nav_sports: 'برنامه بازی‌ها',
+      nav_sports: 'ورزش',
       nav_cartoons: 'کارتون و انیمه',
       nav_movies: 'فیلم و سریال',
-      nav_custom: 'کانال‌های شخصی',
+      nav_custom: 'شخصی',
       nav_settings: 'تنظیمات',
+      trending_title: 'ترندهای روز',
       countries: 'کشورها',
-      watch_now: 'پخش زنده',
+      watch_now: '▶ پخش زنده',
+      play_now: '▶ پخش',
+      servers_btn: 'انتخاب سرور',
       fav_toggle: 'علاقه‌مندی',
       remote_hint: 'OK: پخش • ↑/↓: جابجایی • CH+/CH-: تعویض کانال • ◄/►: سرور بعدی • Return: خروج',
       third_country_note: '* کانال‌های این کشور از قبل بارگذاری نشده‌اند. برای دریافت لیست روی OK بزنید.',
@@ -32,8 +36,8 @@
       media_iranian: 'ایرانی',
       media_dubbed: 'دوبله فارسی',
       cartoons_anime: 'انیمه',
-      cartoons_animations: 'انیمیشن و کارتون',
-      cartoons_tv: 'کانال‌های کودک',
+      cartoons_animations: 'انیمیشن',
+      cartoons_tv: 'کانال کودک',
       refresh: 'بروزرسانی',
       custom_title: 'کانال‌های شخصی و لیست GitHub / M3U',
       custom_name_ph: 'نام لیست یا کانال',
@@ -65,18 +69,20 @@
       pick_season: 'انتخاب فصل',
       pick_episode: 'انتخاب قسمت',
       season_lbl: 'فصل ',
-      episode_lbl: 'قسمت ',
-      watch_portal_ep: 'پخش در سرور خارج (فصل/قسمت دلخواه)'
+      episode_lbl: 'قسمت '
     },
     en: {
       nav_tv: 'Live TV',
-      nav_sports: 'Sports Schedule',
-      nav_cartoons: 'Cartoons & Anime',
-      nav_movies: 'Movies & Series',
+      nav_sports: 'Sports',
+      nav_cartoons: 'Cartoons',
+      nav_movies: 'Movies',
       nav_custom: 'Custom',
       nav_settings: 'Settings',
+      trending_title: 'New & Popular',
       countries: 'Countries',
-      watch_now: 'Watch Live',
+      watch_now: '▶ Watch Live',
+      play_now: '▶ Play',
+      servers_btn: 'More Info',
       fav_toggle: 'Favorite',
       remote_hint: 'OK: Play • ↑/↓: Navigate • CH+/CH-: Channel • ◄/►: Next Server • Return: Back',
       third_country_note: '* Channels for this country are not preloaded. Press Refresh to fetch.',
@@ -125,8 +131,7 @@
       pick_season: 'Select Season',
       pick_episode: 'Select Episode',
       season_lbl: 'Season ',
-      episode_lbl: 'Episode ',
-      watch_portal_ep: 'Open in Foreign Server (Season/Episode)'
+      episode_lbl: 'Episode '
     }
   };
 
@@ -177,9 +182,6 @@
     { code: 'RO', fa: 'رومانی', en: 'Romania' }
   ];
   var DEFAULT_ENABLED = ['IR_SAT', 'IR', 'TR', 'SPORTS', 'KIDS', 'US', 'UK', 'DE', 'FR', 'AE', 'ES', 'IT', 'CA', 'SA', 'IQ', 'AF'];
-  var COUNTRIES = ALL_COUNTRIES;
-  var workingCountrySet = {};
-
   var IRAN_HALF_PRICE_HOSTS = ['telewebion.ir', 'telewebion.com', 'irib.ir', 'aparat.com', 'aparatsport.com', 'anten.ir', 'namava.ir', 'filimo.com', 'movieland.af', '.ir'];
 
   var state = loadState();
@@ -202,7 +204,7 @@
   var usingAvplay = false;
   var hudTimer = null;
   var vodTimeTimer = null;
-  var portalServers = [];
+  var workingCountrySet = {};
 
   function loadState() {
     var def = { lang: 'fa', theme: 'dark', fontScale: 1.0, preferIranHp: false, favorites: [], customItems: [], enabledCountries: DEFAULT_ENABLED.slice() };
@@ -280,12 +282,8 @@
           try {
             var j = JSON.parse(x.responseText);
             cb(null, j && j.data ? j.data : {});
-          } catch (e) {
-            cb(e, null);
-          }
-        } else {
-          cb(new Error('HTTP ' + x.status), null);
-        }
+          } catch (e) { cb(e, null); }
+        } else { cb(new Error('HTTP ' + x.status), null); }
       }
     };
     x.ontimeout = function () { cb(new Error('timeout'), null); };
@@ -313,8 +311,7 @@
 
     var i18nEls = document.querySelectorAll('[data-i18n]');
     for (var i = 0; i < i18nEls.length; i++) {
-      var k = i18nEls[i].getAttribute('data-i18n');
-      i18nEls[i].textContent = t(k);
+      i18nEls[i].textContent = t(i18nEls[i].getAttribute('data-i18n'));
     }
     var phEls = document.querySelectorAll('[data-i18n-ph]');
     for (var j = 0; j < phEls.length; j++) {
@@ -331,9 +328,7 @@
     var arr = (servers || []).slice();
     if (state.preferIranHp) {
       arr.sort(function (a, b) {
-        var ah = isHalfPriceUrl(a.url) ? 0 : 1;
-        var bh = isHalfPriceUrl(b.url) ? 0 : 1;
-        return ah - bh;
+        return (isHalfPriceUrl(a.url) ? 0 : 1) - (isHalfPriceUrl(b.url) ? 0 : 1);
       });
     }
     return arr;
@@ -353,7 +348,7 @@
     var host = document.getElementById('countryList');
     host.innerHTML = '';
     var favBtn = document.createElement('button');
-    favBtn.className = 'list-item focusable' + (activeCountry === 'FAV' ? ' selected' : '');
+    favBtn.className = 'country-pill focusable' + (activeCountry === 'FAV' ? ' selected' : '');
     favBtn.innerHTML = flagHtml('FAV') + '<span>' + (state.lang === 'fa' ? 'علاقه‌مندی‌ها' : 'Favorites') + '</span>';
     favBtn.onclick = function () { activeCountry = 'FAV'; renderCountries(); renderChannels(); };
     host.appendChild(favBtn);
@@ -365,18 +360,14 @@
       if (!enMap[ALL_COUNTRIES[i].code]) continue;
       (function (c) {
         var btn = document.createElement('button');
-        btn.className = 'list-item focusable' + (c.code === activeCountry ? ' selected' : '');
+        btn.className = 'country-pill focusable' + (c.code === activeCountry ? ' selected' : '');
         btn.innerHTML = flagHtml(c.code) + '<span>' + (state.lang === 'fa' ? c.fa : c.en) + '</span>';
-        btn.onclick = function () {
-          activeCountry = c.code;
-          renderCountries();
-          renderChannels();
-        };
+        btn.onclick = function () { activeCountry = c.code; renderCountries(); renderChannels(); };
         host.appendChild(btn);
       })(ALL_COUNTRIES[i]);
     }
     var addBtn = document.createElement('button');
-    addBtn.className = 'list-item add-country focusable';
+    addBtn.className = 'country-pill add-country focusable';
     addBtn.textContent = t('add_country');
     addBtn.onclick = openCountryModal;
     host.appendChild(addBtn);
@@ -427,12 +418,7 @@
     }
     if (code === 'CUSTOM') {
       for (var c = 0; c < state.customItems.length; c++) {
-        out.push({
-          name: state.customItems[c].name,
-          country: 'CUSTOM',
-          category: 'CUSTOM',
-          servers: [{ url: state.customItems[c].url, sourceName: 'Custom' }]
-        });
+        out.push({ name: state.customItems[c].name, country: 'CUSTOM', category: 'CUSTOM', servers: [{ url: state.customItems[c].url, sourceName: 'Custom' }] });
       }
       return out;
     }
@@ -448,8 +434,8 @@
 
   function renderChannels() {
     var titleEl = document.getElementById('activeCountryTitle');
-    for (var k = 0; k < COUNTRIES.length; k++) {
-      if (COUNTRIES[k].code === activeCountry) titleEl.textContent = state.lang === 'fa' ? COUNTRIES[k].fa : COUNTRIES[k].en;
+    for (var k = 0; k < ALL_COUNTRIES.length; k++) {
+      if (ALL_COUNTRIES[k].code === activeCountry) titleEl.textContent = state.lang === 'fa' ? ALL_COUNTRIES[k].fa : ALL_COUNTRIES[k].en;
     }
     visibleChannels = getChannelsFor(activeCountry);
     document.getElementById('channelCount').textContent = String(visibleChannels.length);
@@ -462,7 +448,7 @@
     for (var i = 0; i < visibleChannels.length; i++) {
       (function (ch, idx) {
         var btn = document.createElement('button');
-        btn.className = 'list-item focusable';
+        btn.className = 'list-item focusable' + (idx === activeChannelIdx ? ' selected' : '');
         var spanName = document.createElement('span');
         spanName.textContent = ch.name;
         var spanSrv = document.createElement('span');
@@ -471,7 +457,7 @@
         btn.appendChild(spanName);
         btn.appendChild(spanSrv);
         btn.onfocus = function () { updateSpotlight(ch, idx); };
-        btn.onclick = function () { openPlayer(ch, idx, 0); };
+        btn.onclick = function () { updateSpotlight(ch, idx); openPlayer(ch, idx, 0); };
         host.appendChild(btn);
       })(visibleChannels[i], i);
     }
@@ -486,7 +472,7 @@
     document.getElementById('spotMonogram').textContent = mono.toUpperCase();
     document.getElementById('spotName').textContent = ch.name;
     document.getElementById('spotMeta').textContent = (ch.country || '') + ' • ' + (ch.category || 'GENERAL');
-    document.getElementById('spotServers').textContent = (ch.servers ? ch.servers.length : 1) + ' servers';
+    document.getElementById('spotServers').textContent = (ch.servers ? ch.servers.length : 1) + (state.lang === 'fa' ? ' سرور پشتیبان آماده' : ' backup servers ready');
     var isFav = state.favorites.indexOf(ch.name) !== -1;
     document.getElementById('btnSpotFav').textContent = (isFav ? '★ ' : '☆ ') + t('fav_toggle');
   }
@@ -502,15 +488,11 @@
 
   function stopPlaybackEngines() {
     if (vodTimeTimer) { clearInterval(vodTimeTimer); vodTimeTimer = null; }
-    if (hlsInstance) {
-      try { hlsInstance.destroy(); } catch (e) {}
-      hlsInstance = null;
-    }
+    if (hlsInstance) { try { hlsInstance.destroy(); } catch (e) {} hlsInstance = null; }
     var video = document.getElementById('hlsVideo');
     video.pause();
     video.removeAttribute('src');
     video.className = 'hls-video hidden';
-
     var avObj = document.getElementById('av-player');
     avObj.className = 'av-player hidden';
     if (usingAvplay && window.webapis && window.webapis.avplay) {
@@ -567,9 +549,7 @@
     document.getElementById('hudServerInfo').textContent = isIranHp ? 'IR * (MovieLand)' : 'Direct HLS';
     document.getElementById('hudStatus').textContent = t('loading');
     showHud();
-    playStreamUrl(streamUrl, function () {
-      document.getElementById('hudStatus').textContent = t('no_stream');
-    });
+    playStreamUrl(streamUrl, function () { document.getElementById('hudStatus').textContent = t('no_stream'); });
     vodTimeTimer = setInterval(updateVodTimeText, 1000);
   }
 
@@ -578,9 +558,7 @@
     var lbl = document.getElementById('hudVodTime');
     if (usingAvplay && window.webapis && window.webapis.avplay) {
       try {
-        var curMs = window.webapis.avplay.getCurrentTime() || 0;
-        var durMs = window.webapis.avplay.getDuration() || 0;
-        lbl.textContent = formatSec(curMs / 1000) + ' / ' + formatSec(durMs / 1000);
+        lbl.textContent = formatSec((window.webapis.avplay.getCurrentTime() || 0) / 1000) + ' / ' + formatSec((window.webapis.avplay.getDuration() || 0) / 1000);
         return;
       } catch (e) {}
     }
@@ -610,8 +588,7 @@
     showHud();
     if (usingAvplay && window.webapis && window.webapis.avplay) {
       try {
-        var st = window.webapis.avplay.getState();
-        if (st === 'PLAYING') window.webapis.avplay.pause();
+        if (window.webapis.avplay.getState() === 'PLAYING') window.webapis.avplay.pause();
         else window.webapis.avplay.play();
       } catch (e) {}
       return;
@@ -625,8 +602,7 @@
     stopPlaybackEngines();
     if (window.webapis && window.webapis.avplay) {
       try {
-        var avObj = document.getElementById('av-player');
-        avObj.className = 'av-player';
+        document.getElementById('av-player').className = 'av-player';
         usingAvplay = true;
         window.webapis.avplay.open(url);
         window.webapis.avplay.setDisplayRect(0, 0, 1920, 1080);
@@ -638,11 +614,8 @@
           try { window.webapis.avplay.play(); } catch (ep) { if (onFail) onFail(); }
         }, function () { if (onFail) onFail(); });
         return;
-      } catch (e) {
-        usingAvplay = false;
-      }
+      } catch (e) { usingAvplay = false; }
     }
-
     var video = document.getElementById('hlsVideo');
     video.className = 'hls-video';
     if (window.Hls && window.Hls.isSupported() && url.indexOf('.m3u8') !== -1) {
@@ -665,14 +638,11 @@
 
   function failoverNextServer(ch, idx, prevSrvIdx) {
     if (!playerOpen || isVodMode || !ch || !ch.servers) return;
-    if (prevSrvIdx + 1 < ch.servers.length) {
-      openPlayer(ch, idx, prevSrvIdx + 1);
-    } else {
-      document.getElementById('hudStatus').textContent = t('no_stream');
-    }
+    if (prevSrvIdx + 1 < ch.servers.length) openPlayer(ch, idx, prevSrvIdx + 1);
+    else document.getElementById('hudStatus').textContent = t('no_stream');
   }
 
-  /* ---- SweetFox / MovieLand / Kitsu Media Parsing & Rendering (ES5) ---- */
+  /* ---- SweetFox / MovieLand / Kitsu Media Parsing & Cinema Spatial Rendering ---- */
 
   function parseTmdbList(jsonText) {
     var out = [];
@@ -685,23 +655,25 @@
         if (!tid) continue;
         var mt = o.media_type === 'tv' || (!o.title && o.name) ? 'tv' : 'movie';
         var poster = o.poster_path ? (TMDB_IMG_W342 + o.poster_path) : '';
+        var backdrop = o.backdrop_path ? (TMDB_IMG_W1280 + o.backdrop_path) : poster;
         var yr = String(o.release_date || o.first_air_date || '').slice(0, 4);
         var rt = o.vote_average ? Number(o.vote_average).toFixed(1) : '';
         var titleFa = o.title || o.name || '';
         var titleEn = o.original_title || o.original_name || titleFa;
-        var isIr = o.original_language === 'fa';
         out.push({
           title: state.lang === 'fa' ? (titleFa || titleEn) : (titleEn || titleFa),
           titleEn: titleEn,
           titleFa: titleFa,
+          overview: o.overview || '',
           mediaType: mt,
           tmdbId: tid,
           mlUid: '',
           mlSlug: '',
           posterUrl: poster,
+          backdropUrl: backdrop,
           year: yr,
           rating: rt,
-          isIranian: isIr,
+          isIranian: o.original_language === 'fa',
           dubbed: false,
           source: 'sf'
         });
@@ -716,18 +688,22 @@
     var titleFa = o.title || o.secondary_title || '';
     var titleEn = o.secondary_title || o.title || '';
     var rawThumb = o.thumbnail_url || o.cover_url || '';
+    var rawCover = o.cover_url || rawThumb;
     var poster = rawThumb && !isBrokenPoster(rawThumb) ? rawThumb : '';
+    var backdrop = rawCover && !isBrokenPoster(rawCover) ? rawCover : poster;
     var cName = o.country && o.country.name ? String(o.country.name).toLowerCase() : '';
     var isIr = cName.indexOf('iran') !== -1 || cName.indexOf('ایران') !== -1;
     return {
       title: state.lang === 'fa' ? (titleFa || titleEn) : (titleEn || titleFa),
       titleEn: titleEn,
       titleFa: titleFa,
+      overview: '',
       mediaType: mt,
       tmdbId: 0,
       mlUid: o.uid || '',
       mlSlug: o.slug || '',
       posterUrl: poster,
+      backdropUrl: backdrop,
       year: o.release_year ? String(o.release_year) : '',
       rating: o.rating ? String(o.rating) : '',
       isIranian: isIr,
@@ -747,18 +723,22 @@
         var title = attr.canonicalTitle || titles.en || titles.en_jp || '';
         if (!title) continue;
         var pi = attr.posterImage || {};
-        var poster = pi.small || pi.medium || pi.original || '';
+        var ci = attr.coverImage || {};
+        var poster = pi.large || pi.medium || pi.small || pi.original || '';
+        var backdrop = ci.large || ci.original || poster;
         var yr = String(attr.startDate || '').slice(0, 4);
         var rt = attr.averageRating ? (Number(attr.averageRating) / 10).toFixed(1) : '';
         out.push({
           title: title,
           titleEn: title,
           titleFa: title,
+          overview: attr.synopsis ? String(attr.synopsis).slice(0, 180) : '',
           mediaType: attr.subtype === 'movie' ? 'movie' : 'tv',
           tmdbId: 0,
           mlUid: '',
           mlSlug: '',
           posterUrl: poster,
+          backdropUrl: backdrop,
           year: yr,
           rating: rt,
           isIranian: false,
@@ -784,6 +764,8 @@
           if (!ex.mlUid && it.mlUid) ex.mlUid = it.mlUid;
           if (!ex.mlSlug && it.mlSlug) ex.mlSlug = it.mlSlug;
           if (!ex.posterUrl && it.posterUrl) ex.posterUrl = it.posterUrl;
+          if (!ex.backdropUrl && it.backdropUrl) ex.backdropUrl = it.backdropUrl;
+          if (!ex.overview && it.overview) ex.overview = it.overview;
           if (it.dubbed) ex.dubbed = true;
           if (it.isIranian) ex.isIranian = true;
         } else {
@@ -797,6 +779,79 @@
     return out;
   }
 
+  function renderSpotlightRow(hostId, items) {
+    var host = document.getElementById(hostId);
+    if (!host) return;
+    host.innerHTML = '';
+    var withImg = [];
+    for (var i = 0; i < items.length; i++) {
+      if (items[i] && (items[i].backdropUrl || items[i].posterUrl)) withImg.push(items[i]);
+    }
+    if (!withImg.length) {
+      host.style.display = 'none';
+      return;
+    }
+    host.style.display = 'flex';
+    var hero = withImg[0];
+    var heroEl = document.createElement('div');
+    heroEl.className = 'tz-hero-card focusable';
+    heroEl.tabIndex = 0;
+    var heroBg = hero.backdropUrl || hero.posterUrl;
+    var matchPct = hero.rating ? (Math.min(99, Math.round(Number(hero.rating) * 10 + 18)) + '% Match') : '';
+    var desc = hero.overview ? hero.overview.slice(0, 150) : '';
+    heroEl.innerHTML =
+      '<img class="tz-hero-bg" src="' + heroBg + '" alt=""/>' +
+      '<div class="tz-hero-scrim"></div>' +
+      '<div class="tz-hero-content">' +
+        '<div class="tz-hero-kicker"><span class="tz-hero-dot"></span><span>' + (hero.mediaType === 'tv' ? 'SERIES' : 'FEATURED') + (hero.year ? ' • ' + hero.year : '') + '</span></div>' +
+        '<h1 class="tz-hero-title"></h1>' +
+        '<div class="tz-hero-meta">' +
+          (matchPct ? '<span class="tz-match-pill">' + matchPct + '</span>' : '') +
+          (hero.rating ? '<span>★ ' + hero.rating + '</span>' : '') +
+          '<span>' + (hero.mediaType === 'tv' ? t('media_series') : t('media_movies')) + '</span>' +
+          (hero.isIranian ? '<span>IR</span>' : '') +
+        '</div>' +
+        (desc ? '<p class="tz-hero-desc"></p>' : '') +
+        '<div class="tz-hero-actions">' +
+          '<button class="pill-btn white focusable" id="' + hostId + 'Play">' + t('play_now') + '</button>' +
+          '<button class="pill-btn ghost focusable" id="' + hostId + 'Info">' + t('servers_btn') + '</button>' +
+        '</div>' +
+      '</div>';
+    heroEl.querySelector('.tz-hero-title').textContent = hero.title;
+    var descEl = heroEl.querySelector('.tz-hero-desc');
+    if (descEl) descEl.textContent = desc;
+    heroEl.onclick = function () { openMediaPicker(hero); };
+    host.appendChild(heroEl);
+
+    var playBtn = document.getElementById(hostId + 'Play');
+    var infoBtn = document.getElementById(hostId + 'Info');
+    if (playBtn) playBtn.onclick = function (ev) { ev.stopPropagation(); openMediaPicker(hero); };
+    if (infoBtn) infoBtn.onclick = function (ev) { ev.stopPropagation(); openMediaPicker(hero); };
+
+    // 2 Tall Side Featured Portrait Cards
+    for (var s = 1; s < Math.min(3, withImg.length); s++) {
+      (function (sideItem) {
+        var sc = document.createElement('button');
+        sc.className = 'tz-side-card focusable';
+        var imgUrl = sideItem.posterUrl || sideItem.backdropUrl;
+        var sMatch = sideItem.rating ? ('★ ' + sideItem.rating) : '';
+        sc.innerHTML =
+          '<img class="tz-side-img" src="' + imgUrl + '" alt=""/>' +
+          '<div class="tz-side-scrim"></div>' +
+          '<div class="tz-side-meta">' +
+            '<div class="tz-side-title"></div>' +
+            '<div class="tz-side-sub">' +
+              (sMatch ? '<span class="tz-match-pill">' + sMatch + '</span>' : '') +
+              '<span>' + (sideItem.year || '') + '</span>' +
+            '</div>' +
+          '</div>';
+        sc.querySelector('.tz-side-title').textContent = sideItem.title;
+        sc.onclick = function () { openMediaPicker(sideItem); };
+        host.appendChild(sc);
+      })(withImg[s]);
+    }
+  }
+
   function renderPosterGrid(gridId, statusId, items) {
     var grid = document.getElementById(gridId);
     var status = document.getElementById(statusId);
@@ -805,7 +860,7 @@
       status.textContent = t('no_results');
       return;
     }
-    status.textContent = items.length + ' items';
+    status.textContent = state.lang === 'fa' ? (items.length + ' عنوان') : (items.length + ' items');
     for (var i = 0; i < items.length; i++) {
       (function (item) {
         var card = document.createElement('button');
@@ -873,19 +928,16 @@
         for (var j = 0; j < merged.length; j++) { if (merged[j].dubbed) dOnly.push(merged[j]); }
         merged = dOnly;
       }
-      renderPosterGrid('moviesGrid', 'moviesStatus', merged);
+      renderSpotlightRow('moviesSpotlight', merged);
+      renderPosterGrid('moviesGrid', 'moviesStatus', merged.length > 3 && !q ? merged.slice(3) : merged);
     }
 
     var sfUrl;
-    if (q) {
-      sfUrl = SWEETFOX_BASE + '/tmdb/search/multi?language=' + lang + '&query=' + encodeURIComponent(q) + '&page=1';
-    } else if (activeMovieFilter === 'movie') {
-      sfUrl = SWEETFOX_BASE + '/tmdb/discover/movie?language=' + lang + '&sort_by=popularity.desc&page=1';
-    } else if (activeMovieFilter === 'tv') {
-      sfUrl = SWEETFOX_BASE + '/tmdb/discover/tv?language=' + lang + '&sort_by=popularity.desc&page=1';
-    } else {
-      sfUrl = SWEETFOX_BASE + '/tmdb/trending/all/week?language=' + lang;
-    }
+    if (q) sfUrl = SWEETFOX_BASE + '/tmdb/search/multi?language=' + lang + '&query=' + encodeURIComponent(q) + '&page=1';
+    else if (activeMovieFilter === 'movie') sfUrl = SWEETFOX_BASE + '/tmdb/discover/movie?language=' + lang + '&sort_by=popularity.desc&page=1';
+    else if (activeMovieFilter === 'tv') sfUrl = SWEETFOX_BASE + '/tmdb/discover/tv?language=' + lang + '&sort_by=popularity.desc&page=1';
+    else sfUrl = SWEETFOX_BASE + '/tmdb/trending/all/week?language=' + lang;
+
     xhrGet(sfUrl, function (err, txt) {
       if (!err && txt) sfList = parseTmdbList(txt);
       finish();
@@ -928,6 +980,7 @@
     grid.innerHTML = '';
 
     if (activeCartoonFilter === 'channels' && !q) {
+      document.getElementById('cartoonsSpotlight').style.display = 'none';
       var kidsCh = getChannelsFor('KIDS');
       status.textContent = kidsCh.length + ' channels';
       for (var kc = 0; kc < kidsCh.length; kc++) {
@@ -966,7 +1019,8 @@
       } else {
         out = mergeMedia(animeList, mergeMedia(animList, mlList));
       }
-      renderPosterGrid('cartoonsGrid', 'cartoonsStatus', out);
+      renderSpotlightRow('cartoonsSpotlight', out);
+      renderPosterGrid('cartoonsGrid', 'cartoonsStatus', out.length > 3 && !q ? out.slice(3) : out);
     }
 
     var kitsuUrl = q
@@ -1000,7 +1054,7 @@
     });
   }
 
-  /* ---- Server / Season-Episode Picker & Foreign Web Portal ---- */
+  /* ---- Server Picker / Portal / Schedule ---- */
 
   function closeVodModal() {
     vodModalOpen = false;
@@ -1021,21 +1075,18 @@
     if (!servers || !servers.length) return;
     closeVodModal();
     stopPlaybackEngines();
-    portalServers = servers;
     portalOpen = true;
     document.getElementById('portalTitle').textContent = title;
     var btnsHost = document.getElementById('portalServerBtns');
     btnsHost.innerHTML = '';
     for (var i = 0; i < servers.length; i++) {
-      (function (srv, idx) {
+      (function (srv) {
         var b = document.createElement('button');
         b.className = 'hud-btn focusable';
         b.textContent = srv.label;
-        b.onclick = function () {
-          document.getElementById('portalFrame').src = srv.url;
-        };
+        b.onclick = function () { document.getElementById('portalFrame').src = srv.url; };
         btnsHost.appendChild(b);
-      })(servers[i], i);
+      })(servers[i]);
     }
     document.getElementById('portalFrame').src = servers[0].url;
     document.getElementById('portalOverlay').className = 'portal-overlay';
@@ -1069,13 +1120,8 @@
       var opts = [];
       if (hasMl) opts.push({ ir: true, label: t('server_iran'), fn: function () { launchMovieLand(item); } });
       if (hasSf) opts.push({ ir: false, label: t('server_foreign'), fn: function () { launchSweetFox(item); } });
-      if (state.preferIranHp) {
-        opts.sort(function (a, b) { return (a.ir ? 0 : 1) - (b.ir ? 0 : 1); });
-      }
-      if (!opts.length) {
-        document.getElementById('vodModalSubtitle').textContent = t('no_stream');
-        return;
-      }
+      if (state.preferIranHp) opts.sort(function (a, b) { return (a.ir ? 0 : 1) - (b.ir ? 0 : 1); });
+      if (!opts.length) { document.getElementById('vodModalSubtitle').textContent = t('no_stream'); return; }
       for (var i = 0; i < opts.length; i++) {
         (function (opt) {
           var b = document.createElement('button');
@@ -1088,11 +1134,7 @@
     }
 
     if (pending === 0) { renderOptions(); return; }
-
-    function doneOne() {
-      pending--;
-      if (pending <= 0 && vodModalOpen) renderOptions();
-    }
+    function doneOne() { pending--; if (pending <= 0 && vodModalOpen) renderOptions(); }
 
     if (needMl) {
       var sq = 'query($term: String) { search(filterInput: {}, paginationInput: { page: 1, pageSize: 5 }, sortingInput: {}, term: $term) { result { __typename ... on MoviesEntity { uid title secondary_title slug } ... on SeriesEntity { title secondary_title slug } } } }';
@@ -1106,8 +1148,7 @@
       });
     }
     if (needSf) {
-      var url = SWEETFOX_BASE + '/tmdb/search/multi?language=en-US&query=' + encodeURIComponent(item.titleEn || item.title) + '&page=1';
-      xhrGet(url, function (err, txt) {
+      xhrGet(SWEETFOX_BASE + '/tmdb/search/multi?language=en-US&query=' + encodeURIComponent(item.titleEn || item.title) + '&page=1', function (err, txt) {
         if (!err && txt) {
           var arr = parseTmdbList(txt);
           if (arr.length && arr[0].tmdbId) item.tmdbId = arr[0].tmdbId;
@@ -1119,7 +1160,6 @@
 
   function launchMovieLand(item) {
     var sub = document.getElementById('vodModalSubtitle');
-    var list = document.getElementById('vodModalList');
     sub.textContent = t('loading');
     if (item.mediaType === 'tv' && item.mlSlug) {
       var q = 'query($slug: String!) { seriesDetails(slug: $slug) { seasonsWithEpisodes { number episodes { uid number } } } }';
@@ -1131,8 +1171,7 @@
       return;
     }
     if (!item.mlUid) { sub.textContent = t('no_stream'); return; }
-    var mq = 'query($id: String!) { movieById(id: $id) { online_url } }';
-    movielandGql(mq, { id: String(item.mlUid) }, function (err, data) {
+    movielandGql('query($id: String!) { movieById(id: $id) { online_url } }', { id: String(item.mlUid) }, function (err, data) {
       var url = data && data.movieById ? data.movieById.online_url : '';
       if (!err && url) playDirectVod(item.title, url, true);
       else sub.textContent = t('no_stream');
@@ -1158,8 +1197,7 @@
               eb.className = 'list-item focusable';
               eb.textContent = t('season_lbl') + s.number + ' • ' + t('episode_lbl') + ep.number;
               eb.onclick = function () {
-                var eq = 'query($id: String!) { episode(id: $id) { online_url } }';
-                movielandGql(eq, { id: String(ep.uid) }, function (err, data) {
+                movielandGql('query($id: String!) { episode(id: $id) { online_url } }', { id: String(ep.uid) }, function (err, data) {
                   var u = data && data.episode ? data.episode.online_url : '';
                   if (!err && u) playDirectVod(item.title + ' S' + s.number + 'E' + ep.number, u, true);
                   else document.getElementById('vodModalSubtitle').textContent = t('no_stream');
@@ -1194,8 +1232,6 @@
     }
     openPortal(item.title, buildSweetFoxEmbedServers('movie', item.tmdbId, 1, 1));
   }
-
-  /* ---- Sports Schedule (real broadcasters only) ---- */
 
   function loadSchedule() {
     var status = document.getElementById('scheduleStatus');
@@ -1232,9 +1268,15 @@
                   }
                 }
                 var comps = comp.competitors || [];
-                var logo0 = (comps[0] && comps[0].team && comps[0].team.logo) ? comps[0].team.logo : '';
-                var logo1 = (comps[1] && comps[1].team && comps[1].team.logo) ? comps[1].team.logo : '';
-                items.push({ league: lg.name, name: ev.shortName || ev.name, state: st.state || 'pre', detail: st.shortDetail || '', bcs: bcNames.join(', '), logo0: logo0, logo1: logo1 });
+                items.push({
+                  league: lg.name,
+                  name: ev.shortName || ev.name,
+                  state: st.state || 'pre',
+                  detail: st.shortDetail || '',
+                  bcs: bcNames.join(', '),
+                  logo0: (comps[0] && comps[0].team && comps[0].team.logo) ? comps[0].team.logo : '',
+                  logo1: (comps[1] && comps[1].team && comps[1].team.logo) ? comps[1].team.logo : ''
+                });
               }
             } catch (pe) {}
           }
@@ -1273,13 +1315,9 @@
         var span = document.createElement('span');
         span.textContent = item.name + ' — ' + item.url;
         var del = document.createElement('button');
-        del.className = 'btn-secondary sm focusable';
+        del.className = 'pill-btn ghost sm focusable';
         del.textContent = '×';
-        del.onclick = function () {
-          state.customItems.splice(idx, 1);
-          saveState();
-          renderCustom();
-        };
+        del.onclick = function () { state.customItems.splice(idx, 1); saveState(); renderCustom(); };
         row.appendChild(span);
         row.appendChild(del);
         list.appendChild(row);
@@ -1310,26 +1348,17 @@
     }
     document.addEventListener('keydown', function (ev) {
       var code = ev.keyCode;
-      if (portalOpen) {
-        if (code === 10009 || code === 27 || code === 8) { closePortal(); ev.preventDefault(); }
-        return;
-      }
-      if (vodModalOpen) {
-        if (code === 10009 || code === 27 || code === 8) { closeVodModal(); ev.preventDefault(); }
-        return;
-      }
-      if (countryModalOpen) {
-        if (code === 10009 || code === 27 || code === 8) { closeCountryModal(); ev.preventDefault(); }
-        return;
-      }
+      if (portalOpen) { if (code === 10009 || code === 27 || code === 8) { closePortal(); ev.preventDefault(); } return; }
+      if (vodModalOpen) { if (code === 10009 || code === 27 || code === 8) { closeVodModal(); ev.preventDefault(); } return; }
+      if (countryModalOpen) { if (code === 10009 || code === 27 || code === 8) { closeCountryModal(); ev.preventDefault(); } return; }
       if (playerOpen) {
         showHud();
         if (code === 10009 || code === 27 || code === 8) { closePlayer(); ev.preventDefault(); }
-        else if (isVodMode && code === 39) { seekVodBy(10); }
-        else if (isVodMode && code === 37) { seekVodBy(-10); }
-        else if (isVodMode && (code === 13 || code === 415 || code === 19 || code === 32)) { toggleVodPlayPause(); }
-        else if (!isVodMode && (code === 39 || code === 415)) { failoverNextServer(activeChannel, activeChannelIdx, activeServerIdx); }
-        else if (!isVodMode && code === 427 && visibleChannels.length) { openPlayer(visibleChannels[(activeChannelIdx + 1) % visibleChannels.length], (activeChannelIdx + 1) % visibleChannels.length, 0); }
+        else if (isVodMode && code === 39) seekVodBy(10);
+        else if (isVodMode && code === 37) seekVodBy(-10);
+        else if (isVodMode && (code === 13 || code === 415 || code === 19 || code === 32)) toggleVodPlayPause();
+        else if (!isVodMode && (code === 39 || code === 415)) failoverNextServer(activeChannel, activeChannelIdx, activeServerIdx);
+        else if (!isVodMode && code === 427 && visibleChannels.length) openPlayer(visibleChannels[(activeChannelIdx + 1) % visibleChannels.length], (activeChannelIdx + 1) % visibleChannels.length, 0);
         else if (!isVodMode && code === 428 && visibleChannels.length) { var p = (activeChannelIdx - 1 + visibleChannels.length) % visibleChannels.length; openPlayer(visibleChannels[p], p, 0); }
         return;
       }
@@ -1343,9 +1372,7 @@
     registerKeys();
     var navBtns = document.querySelectorAll('.nav-btn');
     for (var i = 0; i < navBtns.length; i++) {
-      (function (b) {
-        b.onclick = function () { switchTab(b.getAttribute('data-tab')); };
-      })(navBtns[i]);
+      (function (b) { b.onclick = function () { switchTab(b.getAttribute('data-tab')); }; })(navBtns[i]);
     }
     document.getElementById('btnSpotWatch').onclick = function () { if (activeChannel) openPlayer(activeChannel, activeChannelIdx, 0); };
     document.getElementById('btnSpotFav').onclick = function () {
@@ -1358,7 +1385,6 @@
     };
     document.getElementById('btnRefreshSchedule').onclick = loadSchedule;
 
-    // Movies filters & search
     var mfBtns = document.querySelectorAll('[data-mfilter]');
     for (var mi = 0; mi < mfBtns.length; mi++) {
       (function (b) {
@@ -1372,7 +1398,6 @@
     document.getElementById('btnMoviesSearch').onclick = function () { loadMovies(document.getElementById('moviesSearch').value); };
     document.getElementById('btnMoviesRefresh').onclick = function () { loadMovies(document.getElementById('moviesSearch').value); };
 
-    // Cartoons filters & search
     var cfBtns = document.querySelectorAll('[data-cfilter]');
     for (var ci = 0; ci < cfBtns.length; ci++) {
       (function (b) {
@@ -1403,9 +1428,7 @@
     document.getElementById('btnThemeLight').onclick = function () { state.theme = 'light'; saveState(); applySettings(); };
     var fBtns = document.querySelectorAll('.font-preset');
     for (var f = 0; f < fBtns.length; f++) {
-      (function (fb) {
-        fb.onclick = function () { state.fontScale = parseFloat(fb.getAttribute('data-scale')) || 1; saveState(); applySettings(); };
-      })(fBtns[f]);
+      (function (fb) { fb.onclick = function () { state.fontScale = parseFloat(fb.getAttribute('data-scale')) || 1; saveState(); applySettings(); }; })(fBtns[f]);
     }
     document.getElementById('btnFontMinus').onclick = function () { state.fontScale = Math.max(0.6, Math.round(((state.fontScale || 1) - 0.05) * 100) / 100); saveState(); applySettings(); };
     document.getElementById('btnFontPlus').onclick = function () { state.fontScale = Math.min(2.0, Math.round(((state.fontScale || 1) + 0.05) * 100) / 100); saveState(); applySettings(); };
@@ -1444,12 +1467,12 @@
 
     applySettings();
     xhrGet('data/starter_channels.json', function (err, text) {
-      if (!err && text) {
-        try { starterChannels = JSON.parse(text); } catch (e) {}
-      }
+      if (!err && text) { try { starterChannels = JSON.parse(text); } catch (e) {} }
       renderChannels();
-      document.getElementById('globalStatus').textContent = starterChannels.length + ' channels';
+      document.getElementById('globalStatus').textContent = state.lang === 'fa' ? ('v0.9 • ' + starterChannels.length + ' کانال') : ('v0.9 • ' + starterChannels.length + ' channels');
     });
+    // Movies is the default distinct cinema home screen on Tizen
+    loadMovies('');
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

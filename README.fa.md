@@ -32,6 +32,10 @@
   <img src="docs/images/promo-android.png" alt="نسخه اندروید TvEasy" width="100%" />
 </p>
 
+<p align="center">
+  <img src="docs/images/promo-tizen.png" alt="نسخه تلویزیون هوشمند سامسونگ TvEasy" width="100%" />
+</p>
+
 <div dir="rtl">
 
 ## تصاویر برنامه (ویندوز و اندروید)
@@ -72,22 +76,9 @@
 - **دانلود بی‌صدا در دسکتاپ، مینی‌پلیر گوشه صفحه و کشف خودکار سرور:** دانلود مستقیم داخل برنامه در ویندوز، بازگشت مستقیم دکمه `←` به منو همراه با مینی‌پلیر گوشه، مخفی‌سازی خودکار نوار بالا در تمام‌صفحه، **بزرگ‌سازی ۱۲٪** اعلان‌های وضعیت و جستجوی خودکار و قابل لغو سرورهای جدید در صورت خطای همه سرورها.
 - **نسخه‌های چندپلتفرمه:** اندروید تیوی (`tv`)، گوشی اندروید (`phone`)، ویندوز ۶۴بیتی (`Setup.exe`، `Portable.exe`، `Portable.zip`)، نسخه ایمن Microsoft Store (`.appx`) و تلویزیون هوشمند سامسونگ (`Tizen .wgt` نسخه 3.0 تا 8.0+).
 
-## دانلود و انتشار نسخه‌ها (`v0.9` — ۱۲ فایل)
+## دانلود
 
-در بخش **Releases** گیتهاب، هر **۱۲ فایل** زیر را آپلود کنید:
-
-- `releases/windows/TvEasy-Windows-v0.9-Setup.exe` ← **ویندوز ۶۴بیتی (نسخه نصبی Setup)**
-- `releases/windows/TvEasy-Windows-v0.9-Portable.exe` ← **ویندوز ۶۴بیتی (پرتابل بدون نصب)**
-- `releases/windows/TvEasy-Windows-v0.9-Portable.zip` ← **ویندوز پرتابل ZIP (مناسب Windows Defender)**
-- `releases/windows/TvEasy-Windows-v0.9-Store.appx` ← **بسته مایکروسافت استور (`.appx` نسخه `0.9.0.0` شامل شبکه‌های رسمی رایگان FTA بدون ریسک کپی‌رایت)**
-- `releases/windows/SHA256SUMS.txt` ← چک‌سام SHA-256 فایل‌های ویندوز
-- `releases/samsung-tizen/TvEasy-Tizen-v0.9.wgt` ← **تلویزیون هوشمند سامسونگ (`Tizen 3.0–8.0+`)**
-- `releases/android-tv/TvEasy-TV-v0.9.apk` ← **اندروید تیوی یونیورسال** (`arm64-v8a` + `armeabi-v7a`، بدون `x86`)
-- `releases/android-tv/TvEasy-TV-v0.9_arm64.apk` ← **اندروید تیوی ۶۴بیتی** (`arm64-v8a`)
-- `releases/android-tv/TvEasy-TV-v0.9_arm32.apk` ← **اندروید تیوی ۳۲بیتی** (`armeabi-v7a`)
-- `releases/android-phone/TvEasy-Phone-v0.9.apk` ← **گوشی اندروید یونیورسال** (`arm64-v8a` + `armeabi-v7a`، بدون `x86`)
-- `releases/android-phone/TvEasy-Phone-v0.9_arm64.apk` ← **گوشی اندروید ۶۴بیتی** (`arm64-v8a`)
-- `releases/android-phone/TvEasy-Phone-v0.9_arm32.apk` ← **گوشی اندروید ۳۲بیتی** (`armeabi-v7a`)
+آخرین نسخه برای **ویندوز**، **اندروید تیوی**، **گوشی اندروید** و **تلویزیون هوشمند سامسونگ (Tizen)** را از **[صفحه Releases گیتهاب](https://github.com/arshiatxd/TVZ---TvEasy/releases/latest)** دریافت کنید.
 
 ## بیلد از سورس
 

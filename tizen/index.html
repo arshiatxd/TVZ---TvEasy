@@ -8,181 +8,191 @@
 </head>
 <body>
   <div id="app" class="app dark">
-    <!-- Top Header -->
+    <!-- Subtle Cinema Ambient Glow (no neon) -->
+    <div class="ambient-bg" aria-hidden="true"></div>
+
+    <!-- Centered Floating Pill Top Bar (Distinct Cinema Spatial TV UI) -->
     <header class="topbar">
       <div class="brand">
         <img src="icon.png" alt="TvEasy" class="brand-logo"/>
         <span class="brand-name">TvEasy</span>
-        <span class="ver-badge">v0.9 Tizen</span>
       </div>
       <nav class="nav-tabs" id="navTabs">
-        <button class="nav-btn active focusable" data-tab="tv" data-i18n="nav_tv">تلویزیون زنده</button>
-        <button class="nav-btn focusable" data-tab="sports" data-i18n="nav_sports">برنامه بازی‌ها</button>
+        <button class="nav-btn active focusable" data-tab="movies" data-i18n="nav_movies">فیلم و سریال</button>
         <button class="nav-btn focusable" data-tab="cartoons" data-i18n="nav_cartoons">کارتون و انیمه</button>
-        <button class="nav-btn focusable" data-tab="movies" data-i18n="nav_movies">فیلم و سریال</button>
-        <button class="nav-btn focusable" data-tab="custom" data-i18n="nav_custom">کانال‌های شخصی</button>
+        <button class="nav-btn focusable" data-tab="tv" data-i18n="nav_tv">تلویزیون زنده</button>
+        <button class="nav-btn focusable" data-tab="sports" data-i18n="nav_sports">ورزش</button>
+        <button class="nav-btn focusable" data-tab="custom" data-i18n="nav_custom">شخصی</button>
         <button class="nav-btn focusable" data-tab="settings" data-i18n="nav_settings">تنظیمات</button>
       </nav>
-      <div class="status-pill" id="globalStatus"></div>
+      <div class="top-right">
+        <span class="status-pill" id="globalStatus">v0.9</span>
+      </div>
     </header>
 
     <!-- Main Stage -->
     <main class="stage">
-      <!-- LIVE TV VIEW -->
-      <section id="tab-tv" class="tab-view active">
-        <div class="tv-grid">
-          <aside class="panel col-countries">
-            <h2 class="col-title" data-i18n="countries">کشورها</h2>
-            <div id="countryList" class="scroll-col"></div>
-          </aside>
-          <section class="panel col-channels">
-            <div class="col-head">
-              <h2 class="col-title" id="activeCountryTitle">ماهواره ایران</h2>
-              <span class="count-pill" id="channelCount">0</span>
-            </div>
-            <div id="thirdCountryNote" class="note-bar hidden" data-i18n="third_country_note"></div>
-            <div id="channelList" class="scroll-col"></div>
-          </section>
-          <section class="panel col-spotlight">
-            <div class="spot-monogram" id="spotMonogram">TV</div>
-            <h3 id="spotName">—</h3>
-            <p id="spotMeta" class="muted"></p>
-            <div class="spot-servers" id="spotServers"></div>
-            <button id="btnSpotWatch" class="btn-primary focusable" data-i18n="watch_now">پخش زنده</button>
-            <button id="btnSpotFav" class="btn-secondary focusable" data-i18n="fav_toggle">علاقه‌مندی</button>
-            <p class="remote-hint muted" data-i18n="remote_hint">OK: پخش • ↑/↓: جابجایی • CH+/CH-: تعویض کانال • ◄/►: سرور بعدی</p>
-          </section>
-        </div>
-      </section>
+      <!-- MOVIES & SERIES VIEW (Asymmetric Spotlight Hero + 2 Tall Featured Cards + Shelf Grid) -->
+      <section id="tab-movies" class="tab-view active">
+        <div class="cinema-scroll" id="moviesScroll">
+          <div class="tz-spotlight-row" id="moviesSpotlight"></div>
 
-      <!-- SPORTS SCHEDULE VIEW -->
-      <section id="tab-sports" class="tab-view">
-        <div class="panel full-panel">
-          <div class="col-head">
-            <h2 class="col-title" data-i18n="sports_title">برنامه بازی‌ها و پخش زنده</h2>
-            <button id="btnRefreshSchedule" class="btn-secondary sm focusable" data-i18n="refresh">بروزرسانی</button>
-          </div>
-          <p class="muted" id="scheduleStatus"></p>
-          <div id="scheduleGrid" class="schedule-grid"></div>
-        </div>
-      </section>
-
-      <!-- CARTOONS & ANIME VIEW -->
-      <section id="tab-cartoons" class="tab-view">
-        <div class="panel full-panel">
-          <div class="col-head">
-            <h2 class="col-title" data-i18n="cartoons_title">کارتون و انیمه</h2>
-            <div class="btn-group">
-              <input id="cartoonsSearch" type="text" class="tv-input sm focusable" data-i18n-ph="search_cartoons_ph" placeholder="جستجوی کارتون یا انیمه..."/>
-              <button id="btnCartoonsSearch" class="btn-primary sm focusable" data-i18n="search">جستجو</button>
-              <button id="btnCartoonsRefresh" class="btn-secondary sm focusable" data-i18n="refresh">بروزرسانی</button>
+          <div class="section-bar">
+            <h2 class="section-heading" data-i18n="trending_title">ترندهای روز</h2>
+            <div class="filter-bar" id="moviesFilters">
+              <button class="filter-btn active focusable" data-mfilter="all" data-i18n="media_all">همه</button>
+              <button class="filter-btn focusable" data-mfilter="movie" data-i18n="media_movies">فیلم</button>
+              <button class="filter-btn focusable" data-mfilter="tv" data-i18n="media_series">سریال</button>
+              <button class="filter-btn focusable" data-mfilter="iranian" data-i18n="media_iranian">ایرانی</button>
+              <button class="filter-btn focusable" data-mfilter="dubbed" data-i18n="media_dubbed">دوبله فارسی</button>
             </div>
-          </div>
-          <div class="filter-bar" id="cartoonsFilters">
-            <button class="filter-btn active focusable" data-cfilter="all" data-i18n="media_all">همه</button>
-            <button class="filter-btn focusable" data-cfilter="anime" data-i18n="cartoons_anime">انیمه</button>
-            <button class="filter-btn focusable" data-cfilter="animations" data-i18n="cartoons_animations">انیمیشن و کارتون</button>
-            <button class="filter-btn focusable" data-cfilter="iranian" data-i18n="media_iranian">ایرانی</button>
-            <button class="filter-btn focusable" data-cfilter="dubbed" data-i18n="media_dubbed">دوبله فارسی</button>
-            <button class="filter-btn focusable" data-cfilter="channels" data-i18n="cartoons_tv">کانال‌های کودک</button>
-          </div>
-          <p class="muted media-status" id="cartoonsStatus"></p>
-          <div id="cartoonsGrid" class="poster-grid"></div>
-        </div>
-      </section>
-
-      <!-- MOVIES & SERIES VIEW -->
-      <section id="tab-movies" class="tab-view">
-        <div class="panel full-panel">
-          <div class="col-head">
-            <h2 class="col-title" data-i18n="movies_title">فیلم و سریال</h2>
-            <div class="btn-group">
-              <input id="moviesSearch" type="text" class="tv-input sm focusable" data-i18n-ph="search_movies_ph" placeholder="جستجوی فیلم یا سریال..."/>
-              <button id="btnMoviesSearch" class="btn-primary sm focusable" data-i18n="search">جستجو</button>
-              <button id="btnMoviesRefresh" class="btn-secondary sm focusable" data-i18n="refresh">بروزرسانی</button>
+            <div class="search-cluster">
+              <input id="moviesSearch" type="text" class="tv-input sm pill focusable" data-i18n-ph="search_movies_ph" placeholder="جستجو..."/>
+              <button id="btnMoviesSearch" class="pill-btn white sm focusable" data-i18n="search">جستجو</button>
+              <button id="btnMoviesRefresh" class="pill-btn ghost sm focusable" data-i18n="refresh">بروزرسانی</button>
             </div>
-          </div>
-          <div class="filter-bar" id="moviesFilters">
-            <button class="filter-btn active focusable" data-mfilter="all" data-i18n="media_all">همه</button>
-            <button class="filter-btn focusable" data-mfilter="movie" data-i18n="media_movies">فیلم</button>
-            <button class="filter-btn focusable" data-mfilter="tv" data-i18n="media_series">سریال</button>
-            <button class="filter-btn focusable" data-mfilter="iranian" data-i18n="media_iranian">ایرانی</button>
-            <button class="filter-btn focusable" data-mfilter="dubbed" data-i18n="media_dubbed">دوبله فارسی</button>
           </div>
           <p class="muted media-status" id="moviesStatus"></p>
           <div id="moviesGrid" class="poster-grid"></div>
         </div>
       </section>
 
+      <!-- CARTOONS & ANIME VIEW (Asymmetric Spotlight Hero + 2 Tall Featured Cards + Shelf Grid) -->
+      <section id="tab-cartoons" class="tab-view">
+        <div class="cinema-scroll" id="cartoonsScroll">
+          <div class="tz-spotlight-row" id="cartoonsSpotlight"></div>
+
+          <div class="section-bar">
+            <h2 class="section-heading" data-i18n="cartoons_title">کارتون و انیمه</h2>
+            <div class="filter-bar" id="cartoonsFilters">
+              <button class="filter-btn active focusable" data-cfilter="all" data-i18n="media_all">همه</button>
+              <button class="filter-btn focusable" data-cfilter="anime" data-i18n="cartoons_anime">انیمه</button>
+              <button class="filter-btn focusable" data-cfilter="animations" data-i18n="cartoons_animations">انیمیشن</button>
+              <button class="filter-btn focusable" data-cfilter="iranian" data-i18n="media_iranian">ایرانی</button>
+              <button class="filter-btn focusable" data-cfilter="dubbed" data-i18n="media_dubbed">دوبله فارسی</button>
+              <button class="filter-btn focusable" data-cfilter="channels" data-i18n="cartoons_tv">کانال کودک</button>
+            </div>
+            <div class="search-cluster">
+              <input id="cartoonsSearch" type="text" class="tv-input sm pill focusable" data-i18n-ph="search_cartoons_ph" placeholder="جستجو..."/>
+              <button id="btnCartoonsSearch" class="pill-btn white sm focusable" data-i18n="search">جستجو</button>
+              <button id="btnCartoonsRefresh" class="pill-btn ghost sm focusable" data-i18n="refresh">بروزرسانی</button>
+            </div>
+          </div>
+          <p class="muted media-status" id="cartoonsStatus"></p>
+          <div id="cartoonsGrid" class="poster-grid"></div>
+        </div>
+      </section>
+
+      <!-- LIVE TV VIEW (Top Horizontal Circular-Flag Pill Strip + 2-Column Cinema Split) -->
+      <section id="tab-tv" class="tab-view">
+        <div class="tv-cinema-shell">
+          <div id="countryList" class="country-pill-strip"></div>
+          <div class="tv-split">
+            <section class="cinema-panel tv-channels-pane">
+              <div class="col-head">
+                <h2 class="section-heading" id="activeCountryTitle">ماهواره ایران</h2>
+                <span class="count-pill" id="channelCount">0</span>
+              </div>
+              <div id="thirdCountryNote" class="note-bar hidden" data-i18n="third_country_note"></div>
+              <div id="channelList" class="scroll-col"></div>
+            </section>
+            <section class="cinema-panel tv-spot-pane">
+              <div class="spot-backdrop-glow"></div>
+              <div class="spot-monogram" id="spotMonogram">TV</div>
+              <h3 id="spotName">—</h3>
+              <p id="spotMeta" class="muted"></p>
+              <div class="spot-servers" id="spotServers"></div>
+              <div class="spot-actions">
+                <button id="btnSpotWatch" class="pill-btn white focusable" data-i18n="watch_now">▶ پخش زنده</button>
+                <button id="btnSpotFav" class="pill-btn ghost focusable" data-i18n="fav_toggle">علاقه‌مندی</button>
+              </div>
+              <p class="remote-hint muted" data-i18n="remote_hint">OK: پخش • ↑/↓: جابجایی • CH+/CH-: تعویض کانال • ◄/►: سرور بعدی</p>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <!-- SPORTS SCHEDULE VIEW -->
+      <section id="tab-sports" class="tab-view">
+        <div class="cinema-panel full-panel">
+          <div class="col-head">
+            <h2 class="section-heading" data-i18n="sports_title">برنامه بازی‌ها و پخش زنده</h2>
+            <button id="btnRefreshSchedule" class="pill-btn ghost sm focusable" data-i18n="refresh">بروزرسانی</button>
+          </div>
+          <p class="muted media-status" id="scheduleStatus"></p>
+          <div id="scheduleGrid" class="schedule-grid"></div>
+        </div>
+      </section>
+
       <!-- CUSTOM CHANNELS VIEW -->
       <section id="tab-custom" class="tab-view">
-        <div class="panel full-panel">
+        <div class="cinema-panel full-panel">
           <div class="col-head">
-            <h2 class="col-title" data-i18n="custom_title">کانال‌های شخصی و لیست GitHub / M3U</h2>
+            <h2 class="section-heading" data-i18n="custom_title">کانال‌های شخصی و لیست GitHub / M3U</h2>
           </div>
           <div class="custom-form">
-            <input id="customName" type="text" class="tv-input focusable" data-i18n-ph="custom_name_ph" placeholder="نام لیست یا کانال"/>
-            <input id="customUrl" type="text" class="tv-input focusable" dir="ltr" placeholder="https://github.com/user/repo or .m3u / .m3u8"/>
-            <button id="btnAddCustom" class="btn-primary sm focusable" data-i18n="add">افزودن</button>
+            <input id="customName" type="text" class="tv-input pill focusable" data-i18n-ph="custom_name_ph" placeholder="نام لیست یا کانال"/>
+            <input id="customUrl" type="text" class="tv-input pill focusable" dir="ltr" placeholder="https://github.com/user/repo or .m3u / .m3u8"/>
+            <button id="btnAddCustom" class="pill-btn white sm focusable" data-i18n="add">افزودن</button>
           </div>
-          <p class="muted" id="customMsg"></p>
+          <p class="muted media-status" id="customMsg"></p>
           <div id="customList" class="custom-list"></div>
         </div>
       </section>
 
-      <!-- SETTINGS VIEW (Sidebar + Single-Column List) -->
+      <!-- SETTINGS VIEW -->
       <section id="tab-settings" class="tab-view">
         <div class="tizen-settings-shell">
-          <aside class="panel tizen-settings-sidebar">
+          <aside class="cinema-panel tizen-settings-sidebar">
             <button class="st-nav focusable active" data-sec="tzSecGeneral" data-i18n="set_general">عمومی</button>
             <button class="st-nav focusable" data-sec="tzSecPlayback" data-i18n="set_playback">پخش</button>
             <button class="st-nav focusable" data-sec="tzSecAbout" data-i18n="set_about">درباره</button>
           </aside>
-          <div class="panel tizen-settings-body">
+          <div class="cinema-panel tizen-settings-body">
             <div id="tzSecGeneral" class="tz-st-section">
-              <h2 class="col-title" data-i18n="set_general">عمومی</h2>
+              <h2 class="section-heading" data-i18n="set_general">عمومی</h2>
               <div class="setting-row">
                 <span data-i18n="lang_label">زبان</span>
                 <div class="btn-group">
-                  <button id="btnLangFa" class="btn-secondary sm pill focusable">فارسی</button>
-                  <button id="btnLangEn" class="btn-secondary sm pill focusable">English</button>
+                  <button id="btnLangFa" class="pill-btn ghost sm focusable">فارسی</button>
+                  <button id="btnLangEn" class="pill-btn ghost sm focusable">English</button>
                 </div>
               </div>
               <div class="setting-row">
                 <span data-i18n="theme_label">تم</span>
                 <div class="btn-group">
-                  <button id="btnThemeDark" class="btn-secondary sm pill focusable" data-i18n="theme_dark">تیره</button>
-                  <button id="btnThemeLight" class="btn-secondary sm pill focusable" data-i18n="theme_light">روشن</button>
+                  <button id="btnThemeDark" class="pill-btn ghost sm focusable" data-i18n="theme_dark">تیره</button>
+                  <button id="btnThemeLight" class="pill-btn ghost sm focusable" data-i18n="theme_light">روشن</button>
                 </div>
               </div>
               <div class="setting-row">
                 <span data-i18n="font_label">اندازه فونت</span>
                 <div class="btn-group">
-                  <button class="btn-secondary sm pill focusable font-preset" data-scale="0.75">75%</button>
-                  <button class="btn-secondary sm pill focusable font-preset" data-scale="1">100%</button>
-                  <button class="btn-secondary sm pill focusable font-preset" data-scale="1.25">125%</button>
-                  <button class="btn-secondary sm pill focusable font-preset" data-scale="1.5">150%</button>
-                  <button class="btn-secondary sm pill focusable font-preset" data-scale="1.75">175%</button>
+                  <button class="pill-btn ghost sm focusable font-preset" data-scale="0.75">75%</button>
+                  <button class="pill-btn ghost sm focusable font-preset" data-scale="1">100%</button>
+                  <button class="pill-btn ghost sm focusable font-preset" data-scale="1.25">125%</button>
+                  <button class="pill-btn ghost sm focusable font-preset" data-scale="1.5">150%</button>
+                  <button class="pill-btn ghost sm focusable font-preset" data-scale="1.75">175%</button>
                 </div>
               </div>
               <div class="setting-row">
                 <span data-i18n="font_custom_label">مقیاس فونت دلخواه</span>
                 <div class="btn-group">
-                  <button id="btnFontMinus" class="btn-secondary sm pill focusable">−5%</button>
+                  <button id="btnFontMinus" class="pill-btn ghost sm focusable">−5%</button>
                   <span id="fontReadout" class="count-pill">100%</span>
-                  <button id="btnFontPlus" class="btn-secondary sm pill focusable">+5%</button>
+                  <button id="btnFontPlus" class="pill-btn ghost sm focusable">+5%</button>
                 </div>
               </div>
             </div>
             <div id="tzSecPlayback" class="tz-st-section hidden">
-              <h2 class="col-title" data-i18n="set_playback">پخش</h2>
+              <h2 class="section-heading" data-i18n="set_playback">پخش</h2>
               <div class="setting-row">
                 <span data-i18n="half_price_label">اولویت با سرورهای نیم‌بها (ایران)</span>
-                <button id="btnToggleIranHp" class="btn-secondary sm pill focusable">OFF</button>
+                <button id="btnToggleIranHp" class="pill-btn ghost sm focusable">OFF</button>
               </div>
             </div>
             <div id="tzSecAbout" class="tz-st-section hidden">
-              <h2 class="col-title" data-i18n="set_about">درباره</h2>
+              <h2 class="section-heading" data-i18n="set_about">درباره</h2>
               <p class="muted about-line">TvEasy v0.9 • Samsung Smart TV (Tizen 3.0–8.0+) • github.com/arshiatxd/TVZ---TvEasy</p>
             </div>
           </div>
@@ -190,14 +200,14 @@
       </section>
     </main>
 
-    <!-- ADD COUNTRY GRID MODAL (Single / Multi-Select) -->
+    <!-- ADD COUNTRY GRID MODAL -->
     <div id="countryModal" class="tz-modal hidden">
-      <div class="tz-modal-card panel">
+      <div class="tz-modal-card cinema-panel">
         <div class="col-head">
-          <h2 class="col-title" data-i18n="add_country">افزودن کشور</h2>
+          <h2 class="section-heading" data-i18n="add_country">افزودن کشور</h2>
           <div class="btn-group">
-            <button id="btnCountryCancel" class="btn-secondary sm pill focusable" data-i18n="close">بستن</button>
-            <button id="btnCountryApply" class="btn-primary sm pill focusable" data-i18n="apply">اعمال</button>
+            <button id="btnCountryCancel" class="pill-btn ghost sm focusable" data-i18n="close">بستن</button>
+            <button id="btnCountryApply" class="pill-btn white sm focusable" data-i18n="apply">اعمال</button>
           </div>
         </div>
         <div id="countryModalGrid" class="tz-country-grid"></div>
@@ -206,10 +216,10 @@
 
     <!-- VOD SERVER / SEASON-EPISODE MODAL -->
     <div id="vodModal" class="tz-modal hidden">
-      <div class="tz-modal-card tz-modal-sm panel">
+      <div class="tz-modal-card tz-modal-sm cinema-panel">
         <div class="col-head">
-          <h2 class="col-title" id="vodModalTitle">—</h2>
-          <button id="btnVodModalClose" class="btn-secondary sm pill focusable" data-i18n="close">بستن</button>
+          <h2 class="section-heading" id="vodModalTitle">—</h2>
+          <button id="btnVodModalClose" class="pill-btn ghost sm focusable" data-i18n="close">بستن</button>
         </div>
         <p class="muted" id="vodModalSubtitle"></p>
         <div id="vodModalList" class="tz-modal-list"></div>
@@ -227,7 +237,7 @@
       <iframe id="portalFrame" class="portal-iframe" allowfullscreen="true" allow="autoplay; fullscreen; encrypted-media"></iframe>
     </div>
 
-    <!-- FULLSCREEN PLAYER OVERLAY (avplay + hls.js fallback + VOD controls) -->
+    <!-- FULLSCREEN PLAYER OVERLAY (avplay + hls.js + VOD controls) -->
     <div id="playerOverlay" class="player-overlay hidden">
       <video id="hlsVideo" class="hls-video hidden" playsinline></video>
       <object id="av-player" type="application/avplayer" class="av-player hidden"></object>

@@ -28,6 +28,10 @@
   <img src="docs/images/promo-android.png" alt="TvEasy Android — Circular Flags, Cartoons, Sports & Movies" width="100%" />
 </p>
 
+<p align="center">
+  <img src="docs/images/promo-tizen.png" alt="TvEasy Samsung Smart TV (Tizen)" width="100%" />
+</p>
+
 ## Screenshots
 
 ### Windows Desktop
@@ -58,20 +62,9 @@
 - **Silent Desktop Downloads, Corner Mini-Player & Auto-Discover Servers:** Silent in-app downloads on Windows, Back arrow returns straight to the menu with corner mini-player (`portal-pip` / `vod-pip`), fullscreen top-bar auto-hide, **+12% larger** status/discover overlays, and cancelable automatic new-server discovery when all servers fail.
 - **Cross-Platform Editions:** Android TV (`tv`), Android Phone (`phone`), Windows x64 (`Setup.exe`, `Portable.exe`, `Portable.zip`), DMCA-safe Microsoft Store (`.appx`), and Samsung Smart TV (`Tizen .wgt` 3.0–8.0+).
 
-## Release Downloads (`v0.9` — 12 Files)
+## Download
 
-Attach all **12 files** when publishing GitHub Release `v0.9`:
-- `releases/windows/TvEasy-Windows-v0.9-Setup.exe` — Windows x64 Installer (**NSIS**)
-- `releases/windows/TvEasy-Windows-v0.9-Portable.exe` — Windows x64 Portable (SFX)
-- `releases/samsung-tizen/TvEasy-Tizen-v0.9.wgt` — **Samsung Smart TV Widget (Tizen 3.0–8.0+)**
-- `releases/android-tv/TvEasy-TV-v0.9.apk` — Android TV Universal (`arm64-v8a` + `armeabi-v7a`, no `x86`)
-- `releases/android-tv/TvEasy-TV-v0.9_arm64.apk` — Android TV 64-bit (`arm64-v8a`)
-- `releases/android-tv/TvEasy-TV-v0.9_arm32.apk` — Android TV 32-bit (`armeabi-v7a`)
-- `releases/android-phone/TvEasy-Phone-v0.9.apk` — Android Phone Universal (`arm64-v8a` + `armeabi-v7a`, no `x86`)
-- `releases/android-phone/TvEasy-Phone-v0.9_arm64.apk` — Android Phone 64-bit (`arm64-v8a`)
-- `releases/android-phone/TvEasy-Phone-v0.9_arm32.apk` — Android Phone 32-bit (`armeabi-v7a`)
-
-Using `_arm64` / `_arm32` keeps the Universal APK (`'.'` ASCII 46) alphabetically **before** the ABI splits (`'_'` ASCII 95) so older auto-updaters always download the safe Universal APK. Keep the same signing keystore across Android releases for seamless in-place upgrades.
+Download the latest installers and packages for **Windows**, **Android TV**, **Android Phone**, and **Samsung Smart TV (Tizen)** from **[GitHub Releases](https://github.com/arshiatxd/TVZ---TvEasy/releases/latest)**.
 
 ## Build Instructions
 
