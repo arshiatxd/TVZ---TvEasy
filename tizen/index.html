@@ -18,6 +18,8 @@
       <nav class="nav-tabs" id="navTabs">
         <button class="nav-btn active focusable" data-tab="tv" data-i18n="nav_tv">تلویزیون زنده</button>
         <button class="nav-btn focusable" data-tab="sports" data-i18n="nav_sports">برنامه بازی‌ها</button>
+        <button class="nav-btn focusable" data-tab="cartoons" data-i18n="nav_cartoons">کارتون و انیمه</button>
+        <button class="nav-btn focusable" data-tab="movies" data-i18n="nav_movies">فیلم و سریال</button>
         <button class="nav-btn focusable" data-tab="custom" data-i18n="nav_custom">کانال‌های شخصی</button>
         <button class="nav-btn focusable" data-tab="settings" data-i18n="nav_settings">تنظیمات</button>
       </nav>
@@ -65,6 +67,53 @@
         </div>
       </section>
 
+      <!-- CARTOONS & ANIME VIEW -->
+      <section id="tab-cartoons" class="tab-view">
+        <div class="panel full-panel">
+          <div class="col-head">
+            <h2 class="col-title" data-i18n="cartoons_title">کارتون و انیمه</h2>
+            <div class="btn-group">
+              <input id="cartoonsSearch" type="text" class="tv-input sm focusable" data-i18n-ph="search_cartoons_ph" placeholder="جستجوی کارتون یا انیمه..."/>
+              <button id="btnCartoonsSearch" class="btn-primary sm focusable" data-i18n="search">جستجو</button>
+              <button id="btnCartoonsRefresh" class="btn-secondary sm focusable" data-i18n="refresh">بروزرسانی</button>
+            </div>
+          </div>
+          <div class="filter-bar" id="cartoonsFilters">
+            <button class="filter-btn active focusable" data-cfilter="all" data-i18n="media_all">همه</button>
+            <button class="filter-btn focusable" data-cfilter="anime" data-i18n="cartoons_anime">انیمه</button>
+            <button class="filter-btn focusable" data-cfilter="animations" data-i18n="cartoons_animations">انیمیشن و کارتون</button>
+            <button class="filter-btn focusable" data-cfilter="iranian" data-i18n="media_iranian">ایرانی</button>
+            <button class="filter-btn focusable" data-cfilter="dubbed" data-i18n="media_dubbed">دوبله فارسی</button>
+            <button class="filter-btn focusable" data-cfilter="channels" data-i18n="cartoons_tv">کانال‌های کودک</button>
+          </div>
+          <p class="muted media-status" id="cartoonsStatus"></p>
+          <div id="cartoonsGrid" class="poster-grid"></div>
+        </div>
+      </section>
+
+      <!-- MOVIES & SERIES VIEW -->
+      <section id="tab-movies" class="tab-view">
+        <div class="panel full-panel">
+          <div class="col-head">
+            <h2 class="col-title" data-i18n="movies_title">فیلم و سریال</h2>
+            <div class="btn-group">
+              <input id="moviesSearch" type="text" class="tv-input sm focusable" data-i18n-ph="search_movies_ph" placeholder="جستجوی فیلم یا سریال..."/>
+              <button id="btnMoviesSearch" class="btn-primary sm focusable" data-i18n="search">جستجو</button>
+              <button id="btnMoviesRefresh" class="btn-secondary sm focusable" data-i18n="refresh">بروزرسانی</button>
+            </div>
+          </div>
+          <div class="filter-bar" id="moviesFilters">
+            <button class="filter-btn active focusable" data-mfilter="all" data-i18n="media_all">همه</button>
+            <button class="filter-btn focusable" data-mfilter="movie" data-i18n="media_movies">فیلم</button>
+            <button class="filter-btn focusable" data-mfilter="tv" data-i18n="media_series">سریال</button>
+            <button class="filter-btn focusable" data-mfilter="iranian" data-i18n="media_iranian">ایرانی</button>
+            <button class="filter-btn focusable" data-mfilter="dubbed" data-i18n="media_dubbed">دوبله فارسی</button>
+          </div>
+          <p class="muted media-status" id="moviesStatus"></p>
+          <div id="moviesGrid" class="poster-grid"></div>
+        </div>
+      </section>
+
       <!-- CUSTOM CHANNELS VIEW -->
       <section id="tab-custom" class="tab-view">
         <div class="panel full-panel">
@@ -81,7 +130,7 @@
         </div>
       </section>
 
-      <!-- SETTINGS VIEW (Stremio-Style Sidebar + Single-Column List) -->
+      <!-- SETTINGS VIEW (Sidebar + Single-Column List) -->
       <section id="tab-settings" class="tab-view">
         <div class="tizen-settings-shell">
           <aside class="panel tizen-settings-sidebar">
@@ -155,23 +204,53 @@
       </div>
     </div>
 
-    <!-- FULLSCREEN PLAYER OVERLAY (avplay + hls.js fallback) -->
+    <!-- VOD SERVER / SEASON-EPISODE MODAL -->
+    <div id="vodModal" class="tz-modal hidden">
+      <div class="tz-modal-card tz-modal-sm panel">
+        <div class="col-head">
+          <h2 class="col-title" id="vodModalTitle">—</h2>
+          <button id="btnVodModalClose" class="btn-secondary sm pill focusable" data-i18n="close">بستن</button>
+        </div>
+        <p class="muted" id="vodModalSubtitle"></p>
+        <div id="vodModalList" class="tz-modal-list"></div>
+        <p class="muted note-inline" data-i18n="iran_half_price_note">* سرورهای دارای پرچم ایران داخل کشور نیم‌بها محسوب می‌شوند.</p>
+      </div>
+    </div>
+
+    <!-- FULLSCREEN WEB PORTAL OVERLAY (SweetFox Foreign Embeds) -->
+    <div id="portalOverlay" class="portal-overlay hidden">
+      <div class="portal-topbar">
+        <strong id="portalTitle">—</strong>
+        <div class="btn-group" id="portalServerBtns"></div>
+        <button id="btnPortalClose" class="hud-btn danger focusable" data-i18n="close">خروج</button>
+      </div>
+      <iframe id="portalFrame" class="portal-iframe" allowfullscreen="true" allow="autoplay; fullscreen; encrypted-media"></iframe>
+    </div>
+
+    <!-- FULLSCREEN PLAYER OVERLAY (avplay + hls.js fallback + VOD controls) -->
     <div id="playerOverlay" class="player-overlay hidden">
       <video id="hlsVideo" class="hls-video hidden" playsinline></video>
       <object id="av-player" type="application/avplayer" class="av-player hidden"></object>
       <div id="playerHud" class="player-hud">
         <div class="hud-top">
-          <span class="live-badge">LIVE</span>
+          <span id="hudModeBadge" class="live-badge">LIVE</span>
           <strong id="hudChannelName">—</strong>
           <span id="hudServerInfo" class="srv-pill">Server 1</span>
         </div>
         <div class="hud-bottom">
           <span id="hudStatus" class="muted"></span>
-          <div class="hud-actions">
+          <div class="hud-actions" id="hudLiveActions">
             <button id="btnHudPrev" class="hud-btn focusable" data-i18n="prev">قبلی</button>
             <button id="btnHudNextSrv" class="hud-btn focusable" data-i18n="next_srv">سرور بعدی</button>
             <button id="btnHudNext" class="hud-btn focusable" data-i18n="next">بعدی</button>
             <button id="btnHudClose" class="hud-btn danger focusable" data-i18n="close">خروج</button>
+          </div>
+          <div class="hud-actions hidden" id="hudVodActions">
+            <span id="hudVodTime" class="srv-pill">00:00 / 00:00</span>
+            <button id="btnHudRw" class="hud-btn focusable">-10s</button>
+            <button id="btnHudPlayPause" class="hud-btn focusable" data-i18n="play_pause">پخش / توقف</button>
+            <button id="btnHudFf" class="hud-btn focusable">+10s</button>
+            <button id="btnHudVodClose" class="hud-btn danger focusable" data-i18n="close">خروج</button>
           </div>
         </div>
       </div>

@@ -3,10 +3,16 @@
   'use strict';
 
   var STORAGE_KEY = 'tveasy_tizen_v09';
+  var SWEETFOX_BASE = 'https://sweetfox.st';
+  var MOVIELAND_GQL = 'https://api.movieland.af/graphql';
+  var TMDB_IMG_W342 = 'https://image.tmdb.org/t/p/w342/';
+
   var I18N = {
     fa: {
       nav_tv: 'تلویزیون زنده',
       nav_sports: 'برنامه بازی‌ها',
+      nav_cartoons: 'کارتون و انیمه',
+      nav_movies: 'فیلم و سریال',
       nav_custom: 'کانال‌های شخصی',
       nav_settings: 'تنظیمات',
       countries: 'کشورها',
@@ -15,6 +21,19 @@
       remote_hint: 'OK: پخش • ↑/↓: جابجایی • CH+/CH-: تعویض کانال • ◄/►: سرور بعدی • Return: خروج',
       third_country_note: '* کانال‌های این کشور از قبل بارگذاری نشده‌اند. برای دریافت لیست روی OK بزنید.',
       sports_title: 'برنامه بازی‌ها و پخش زنده',
+      cartoons_title: 'کارتون و انیمه',
+      movies_title: 'فیلم و سریال',
+      search: 'جستجو',
+      search_movies_ph: 'جستجوی فیلم یا سریال...',
+      search_cartoons_ph: 'جستجوی کارتون یا انیمه...',
+      media_all: 'همه',
+      media_movies: 'فیلم',
+      media_series: 'سریال',
+      media_iranian: 'ایرانی',
+      media_dubbed: 'دوبله فارسی',
+      cartoons_anime: 'انیمه',
+      cartoons_animations: 'انیمیشن و کارتون',
+      cartoons_tv: 'کانال‌های کودک',
       refresh: 'بروزرسانی',
       custom_title: 'کانال‌های شخصی و لیست GitHub / M3U',
       custom_name_ph: 'نام لیست یا کانال',
@@ -29,6 +48,7 @@
       prev: 'قبلی',
       next_srv: 'سرور بعدی',
       next: 'بعدی',
+      play_pause: 'پخش / توقف',
       close: 'خروج',
       apply: 'اعمال',
       add_country: '+ افزودن کشور',
@@ -36,11 +56,23 @@
       set_playback: 'پخش',
       set_about: 'درباره',
       loading: 'در حال بارگذاری...',
-      no_stream: 'استریم قابل پخش پیدا نشد'
+      no_stream: 'استریم قابل پخش پیدا نشد',
+      no_results: 'موردی پیدا نشد',
+      choose_server: 'انتخاب سرور پخش',
+      server_iran: 'سرور ایران (MovieLand) * — پخش مستقیم داخلی',
+      server_foreign: 'سرور خارج (SweetFox) — پلیر وب با چند سرور',
+      iran_half_price_note: '* سرورهای دارای پرچم ایران داخل کشور نیم‌بها محسوب می‌شوند.',
+      pick_season: 'انتخاب فصل',
+      pick_episode: 'انتخاب قسمت',
+      season_lbl: 'فصل ',
+      episode_lbl: 'قسمت ',
+      watch_portal_ep: 'پخش در سرور خارج (فصل/قسمت دلخواه)'
     },
     en: {
       nav_tv: 'Live TV',
       nav_sports: 'Sports Schedule',
+      nav_cartoons: 'Cartoons & Anime',
+      nav_movies: 'Movies & Series',
       nav_custom: 'Custom',
       nav_settings: 'Settings',
       countries: 'Countries',
@@ -49,6 +81,19 @@
       remote_hint: 'OK: Play • ↑/↓: Navigate • CH+/CH-: Channel • ◄/►: Next Server • Return: Back',
       third_country_note: '* Channels for this country are not preloaded. Press Refresh to fetch.',
       sports_title: 'Live Sports Schedule & Broadcasters',
+      cartoons_title: 'Cartoons & Anime',
+      movies_title: 'Movies & Series',
+      search: 'Search',
+      search_movies_ph: 'Search movies or series...',
+      search_cartoons_ph: 'Search cartoons or anime...',
+      media_all: 'All',
+      media_movies: 'Movies',
+      media_series: 'Series',
+      media_iranian: 'Iranian',
+      media_dubbed: 'Persian Dub',
+      cartoons_anime: 'Anime',
+      cartoons_animations: 'Animations',
+      cartoons_tv: 'Kids TV',
       refresh: 'Refresh',
       custom_title: 'Custom Channels & GitHub / M3U Lists',
       custom_name_ph: 'Playlist or channel name',
@@ -63,6 +108,7 @@
       prev: 'Prev',
       next_srv: 'Next Server',
       next: 'Next',
+      play_pause: 'Play / Pause',
       close: 'Close',
       apply: 'Apply',
       add_country: '+ Add Country',
@@ -70,7 +116,17 @@
       set_playback: 'Playback',
       set_about: 'About',
       loading: 'Loading...',
-      no_stream: 'No playable stream found'
+      no_stream: 'No playable stream found',
+      no_results: 'No results found',
+      choose_server: 'Choose Watch Server',
+      server_iran: 'Iran Server (MovieLand) * — Direct Native HLS',
+      server_foreign: 'Foreign Server (SweetFox) — Multi-Server Web Player',
+      iran_half_price_note: '* Servers marked with the Iran flag count as half-price domestic traffic inside Iran.',
+      pick_season: 'Select Season',
+      pick_episode: 'Select Episode',
+      season_lbl: 'Season ',
+      episode_lbl: 'Episode ',
+      watch_portal_ep: 'Open in Foreign Server (Season/Episode)'
     }
   };
 
@@ -133,10 +189,20 @@
   var activeChannel = null;
   var activeChannelIdx = 0;
   var activeServerIdx = 0;
+  var activeMovieFilter = 'all';
+  var activeCartoonFilter = 'all';
+  var moviesLoadedOnce = false;
+  var cartoonsLoadedOnce = false;
   var hlsInstance = null;
   var playerOpen = false;
+  var isVodMode = false;
+  var portalOpen = false;
+  var vodModalOpen = false;
+  var countryModalOpen = false;
   var usingAvplay = false;
   var hudTimer = null;
+  var vodTimeTimer = null;
+  var portalServers = [];
 
   function loadState() {
     var def = { lang: 'fa', theme: 'dark', fontScale: 1.0, preferIranHp: false, favorites: [], customItems: [], enabledCountries: DEFAULT_ENABLED.slice() };
@@ -174,6 +240,19 @@
     return u;
   }
 
+  function normKey(s) {
+    return String(s || '')
+      .replace(/ي/g, 'ی')
+      .replace(/ك/g, 'ک')
+      .replace(/[\u200c\u200d\u200e\u200f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9\u0600-\u06ff]+/g, '');
+  }
+
+  function isBrokenPoster(url) {
+    return /^https?:\/\/cdn\d*\.movieland\.af\//i.test(String(url || ''));
+  }
+
   function xhrGet(url, cb) {
     var x = new XMLHttpRequest();
     x.open('GET', url, true);
@@ -187,6 +266,42 @@
     x.ontimeout = function () { cb(new Error('timeout'), null); };
     x.onerror = function () { cb(new Error('network'), null); };
     try { x.send(); } catch (e) { cb(e, null); }
+  }
+
+  function movielandGql(query, variables, cb) {
+    var x = new XMLHttpRequest();
+    x.open('POST', MOVIELAND_GQL, true);
+    x.setRequestHeader('Content-Type', 'application/json');
+    x.setRequestHeader('Accept', 'application/json');
+    x.timeout = 10000;
+    x.onreadystatechange = function () {
+      if (x.readyState === 4) {
+        if (x.status >= 200 && x.status < 300) {
+          try {
+            var j = JSON.parse(x.responseText);
+            cb(null, j && j.data ? j.data : {});
+          } catch (e) {
+            cb(e, null);
+          }
+        } else {
+          cb(new Error('HTTP ' + x.status), null);
+        }
+      }
+    };
+    x.ontimeout = function () { cb(new Error('timeout'), null); };
+    x.onerror = function () { cb(new Error('network'), null); };
+    try { x.send(JSON.stringify({ query: query, variables: variables || {} })); } catch (e2) { cb(e2, null); }
+  }
+
+  function formatSec(sec) {
+    var s = Math.floor(Number(sec) || 0);
+    if (s < 0) s = 0;
+    var h = Math.floor(s / 3600);
+    var m = Math.floor((s % 3600) / 60);
+    var r = s % 60;
+    var mm = (m < 10 ? '0' : '') + m;
+    var rr = (r < 10 ? '0' : '') + r;
+    return h > 0 ? (h + ':' + mm + ':' + rr) : (mm + ':' + rr);
   }
 
   function applySettings() {
@@ -272,7 +387,13 @@
     var enArr = state.enabledCountries && state.enabledCountries.length ? state.enabledCountries : DEFAULT_ENABLED;
     for (var e = 0; e < enArr.length; e++) workingCountrySet[enArr[e]] = true;
     renderCountryModalGrid();
+    countryModalOpen = true;
     document.getElementById('countryModal').className = 'tz-modal';
+  }
+
+  function closeCountryModal() {
+    countryModalOpen = false;
+    document.getElementById('countryModal').className = 'tz-modal hidden';
   }
 
   function renderCountryModalGrid() {
@@ -317,7 +438,8 @@
     }
     for (var j = 0; j < starterChannels.length; j++) {
       var ch = starterChannels[j];
-      if (ch.country === code || (code === 'SPORTS' && ch.category === 'SPORTS') || (code === 'KIDS' && ch.category === 'KIDS')) {
+      var cat = String(ch.category || '').toUpperCase();
+      if (ch.country === code || (code === 'SPORTS' && cat === 'SPORTS') || (code === 'KIDS' && cat === 'KIDS')) {
         out.push(ch);
       }
     }
@@ -379,6 +501,7 @@
   }
 
   function stopPlaybackEngines() {
+    if (vodTimeTimer) { clearInterval(vodTimeTimer); vodTimeTimer = null; }
     if (hlsInstance) {
       try { hlsInstance.destroy(); } catch (e) {}
       hlsInstance = null;
@@ -400,12 +523,15 @@
   function closePlayer() {
     stopPlaybackEngines();
     playerOpen = false;
+    isVodMode = false;
     document.getElementById('playerOverlay').className = 'player-overlay hidden';
     if (hudTimer) clearTimeout(hudTimer);
   }
 
   function openPlayer(ch, idx, srvIdx) {
     if (!ch || !ch.servers || !ch.servers.length) return;
+    closePortal();
+    isVodMode = false;
     activeChannel = ch;
     activeChannelIdx = idx;
     var srvs = sortServers(ch.servers);
@@ -413,63 +539,663 @@
     var srv = srvs[activeServerIdx];
 
     playerOpen = true;
+    document.getElementById('hudModeBadge').textContent = 'LIVE';
+    document.getElementById('hudModeBadge').className = 'live-badge';
+    document.getElementById('hudLiveActions').className = 'hud-actions';
+    document.getElementById('hudVodActions').className = 'hud-actions hidden';
     document.getElementById('playerOverlay').className = 'player-overlay';
     document.getElementById('hudChannelName').textContent = ch.name;
     document.getElementById('hudServerInfo').textContent = 'S' + (activeServerIdx + 1) + '/' + srvs.length + (isHalfPriceUrl(srv.url) ? ' IR*' : '');
     document.getElementById('hudStatus').textContent = t('loading');
     showHud();
-    stopPlaybackEngines();
+    playStreamUrl(srv.url, function () { failoverNextServer(ch, idx, srvIdx); });
+  }
 
-    // Prefer Samsung AVPlay hardware decoder on physical TVs
+  function playDirectVod(title, streamUrl, isIranHp) {
+    if (!streamUrl) return;
+    closePortal();
+    closeVodModal();
+    isVodMode = true;
+    playerOpen = true;
+    document.getElementById('hudModeBadge').textContent = 'VOD';
+    document.getElementById('hudModeBadge').className = 'live-badge vod-badge';
+    document.getElementById('hudLiveActions').className = 'hud-actions hidden';
+    document.getElementById('hudVodActions').className = 'hud-actions';
+    document.getElementById('hudVodTime').textContent = '00:00 / 00:00';
+    document.getElementById('playerOverlay').className = 'player-overlay';
+    document.getElementById('hudChannelName').textContent = title;
+    document.getElementById('hudServerInfo').textContent = isIranHp ? 'IR * (MovieLand)' : 'Direct HLS';
+    document.getElementById('hudStatus').textContent = t('loading');
+    showHud();
+    playStreamUrl(streamUrl, function () {
+      document.getElementById('hudStatus').textContent = t('no_stream');
+    });
+    vodTimeTimer = setInterval(updateVodTimeText, 1000);
+  }
+
+  function updateVodTimeText() {
+    if (!playerOpen || !isVodMode) return;
+    var lbl = document.getElementById('hudVodTime');
+    if (usingAvplay && window.webapis && window.webapis.avplay) {
+      try {
+        var curMs = window.webapis.avplay.getCurrentTime() || 0;
+        var durMs = window.webapis.avplay.getDuration() || 0;
+        lbl.textContent = formatSec(curMs / 1000) + ' / ' + formatSec(durMs / 1000);
+        return;
+      } catch (e) {}
+    }
+    var video = document.getElementById('hlsVideo');
+    lbl.textContent = formatSec(video.currentTime || 0) + ' / ' + formatSec(video.duration || 0);
+  }
+
+  function seekVodBy(deltaSec) {
+    if (!playerOpen || !isVodMode) return;
+    showHud();
+    if (usingAvplay && window.webapis && window.webapis.avplay) {
+      try {
+        if (deltaSec > 0) window.webapis.avplay.jumpForward(deltaSec * 1000);
+        else window.webapis.avplay.jumpBackward(Math.abs(deltaSec) * 1000);
+      } catch (e) {}
+      return;
+    }
+    var video = document.getElementById('hlsVideo');
+    var nextT = (video.currentTime || 0) + deltaSec;
+    if (nextT < 0) nextT = 0;
+    if (video.duration && nextT > video.duration) nextT = video.duration;
+    video.currentTime = nextT;
+  }
+
+  function toggleVodPlayPause() {
+    if (!playerOpen || !isVodMode) return;
+    showHud();
+    if (usingAvplay && window.webapis && window.webapis.avplay) {
+      try {
+        var st = window.webapis.avplay.getState();
+        if (st === 'PLAYING') window.webapis.avplay.pause();
+        else window.webapis.avplay.play();
+      } catch (e) {}
+      return;
+    }
+    var video = document.getElementById('hlsVideo');
+    if (video.paused) video.play();
+    else video.pause();
+  }
+
+  function playStreamUrl(url, onFail) {
+    stopPlaybackEngines();
     if (window.webapis && window.webapis.avplay) {
       try {
         var avObj = document.getElementById('av-player');
         avObj.className = 'av-player';
         usingAvplay = true;
-        window.webapis.avplay.open(srv.url);
+        window.webapis.avplay.open(url);
         window.webapis.avplay.setDisplayRect(0, 0, 1920, 1080);
         window.webapis.avplay.setListener({
           onbufferingcomplete: function () { document.getElementById('hudStatus').textContent = 'Playing (AVPlay)'; },
-          onerror: function () { failoverNextServer(ch, idx, srvIdx); }
+          onerror: function () { if (onFail) onFail(); }
         });
         window.webapis.avplay.prepareAsync(function () {
-          try { window.webapis.avplay.play(); } catch (ep) { failoverNextServer(ch, idx, srvIdx); }
-        }, function () { failoverNextServer(ch, idx, srvIdx); });
+          try { window.webapis.avplay.play(); } catch (ep) { if (onFail) onFail(); }
+        }, function () { if (onFail) onFail(); });
         return;
       } catch (e) {
         usingAvplay = false;
       }
     }
 
-    // Fallback: hls.js / HTML5 video (emulator, Tizen WebView, desktop preview)
     var video = document.getElementById('hlsVideo');
     video.className = 'hls-video';
-    if (window.Hls && window.Hls.isSupported() && srv.url.indexOf('.m3u8') !== -1) {
+    if (window.Hls && window.Hls.isSupported() && url.indexOf('.m3u8') !== -1) {
       hlsInstance = new window.Hls({ enableWorker: false, lowLatencyMode: false });
-      hlsInstance.loadSource(srv.url);
+      hlsInstance.loadSource(url);
       hlsInstance.attachMedia(video);
       hlsInstance.on(window.Hls.Events.MANIFEST_PARSED, function () {
         document.getElementById('hudStatus').textContent = 'Playing (HLS.js)';
         video.play();
       });
       hlsInstance.on(window.Hls.Events.ERROR, function (_e, data) {
-        if (data && data.fatal) failoverNextServer(ch, idx, srvIdx);
+        if (data && data.fatal && onFail) onFail();
       });
     } else {
-      video.src = srv.url;
+      video.src = url;
       video.play();
-      video.onerror = function () { failoverNextServer(ch, idx, srvIdx); };
+      video.onerror = function () { if (onFail) onFail(); };
     }
   }
 
   function failoverNextServer(ch, idx, prevSrvIdx) {
-    if (!playerOpen || !ch || !ch.servers) return;
+    if (!playerOpen || isVodMode || !ch || !ch.servers) return;
     if (prevSrvIdx + 1 < ch.servers.length) {
       openPlayer(ch, idx, prevSrvIdx + 1);
     } else {
       document.getElementById('hudStatus').textContent = t('no_stream');
     }
   }
+
+  /* ---- SweetFox / MovieLand / Kitsu Media Parsing & Rendering (ES5) ---- */
+
+  function parseTmdbList(jsonText) {
+    var out = [];
+    try {
+      var root = JSON.parse(jsonText);
+      var arr = root && root.results ? root.results : [];
+      for (var i = 0; i < arr.length; i++) {
+        var o = arr[i];
+        var tid = Number(o.id || 0);
+        if (!tid) continue;
+        var mt = o.media_type === 'tv' || (!o.title && o.name) ? 'tv' : 'movie';
+        var poster = o.poster_path ? (TMDB_IMG_W342 + o.poster_path) : '';
+        var yr = String(o.release_date || o.first_air_date || '').slice(0, 4);
+        var rt = o.vote_average ? Number(o.vote_average).toFixed(1) : '';
+        var titleFa = o.title || o.name || '';
+        var titleEn = o.original_title || o.original_name || titleFa;
+        var isIr = o.original_language === 'fa';
+        out.push({
+          title: state.lang === 'fa' ? (titleFa || titleEn) : (titleEn || titleFa),
+          titleEn: titleEn,
+          titleFa: titleFa,
+          mediaType: mt,
+          tmdbId: tid,
+          mlUid: '',
+          mlSlug: '',
+          posterUrl: poster,
+          year: yr,
+          rating: rt,
+          isIranian: isIr,
+          dubbed: false,
+          source: 'sf'
+        });
+      }
+    } catch (e) {}
+    return out;
+  }
+
+  function parseMovieLandEntity(o, forcedMt) {
+    if (!o) return null;
+    var mt = forcedMt || (o.__typename === 'SeriesEntity' ? 'tv' : 'movie');
+    var titleFa = o.title || o.secondary_title || '';
+    var titleEn = o.secondary_title || o.title || '';
+    var rawThumb = o.thumbnail_url || o.cover_url || '';
+    var poster = rawThumb && !isBrokenPoster(rawThumb) ? rawThumb : '';
+    var cName = o.country && o.country.name ? String(o.country.name).toLowerCase() : '';
+    var isIr = cName.indexOf('iran') !== -1 || cName.indexOf('ایران') !== -1;
+    return {
+      title: state.lang === 'fa' ? (titleFa || titleEn) : (titleEn || titleFa),
+      titleEn: titleEn,
+      titleFa: titleFa,
+      mediaType: mt,
+      tmdbId: 0,
+      mlUid: o.uid || '',
+      mlSlug: o.slug || '',
+      posterUrl: poster,
+      year: o.release_year ? String(o.release_year) : '',
+      rating: o.rating ? String(o.rating) : '',
+      isIranian: isIr,
+      dubbed: Boolean(o.dubbed || o.bilingual),
+      source: 'ml'
+    };
+  }
+
+  function parseKitsuList(jsonText) {
+    var out = [];
+    try {
+      var root = JSON.parse(jsonText);
+      var arr = root && root.data ? root.data : [];
+      for (var i = 0; i < arr.length; i++) {
+        var attr = arr[i].attributes || {};
+        var titles = attr.titles || {};
+        var title = attr.canonicalTitle || titles.en || titles.en_jp || '';
+        if (!title) continue;
+        var pi = attr.posterImage || {};
+        var poster = pi.small || pi.medium || pi.original || '';
+        var yr = String(attr.startDate || '').slice(0, 4);
+        var rt = attr.averageRating ? (Number(attr.averageRating) / 10).toFixed(1) : '';
+        out.push({
+          title: title,
+          titleEn: title,
+          titleFa: title,
+          mediaType: attr.subtype === 'movie' ? 'movie' : 'tv',
+          tmdbId: 0,
+          mlUid: '',
+          mlSlug: '',
+          posterUrl: poster,
+          year: yr,
+          rating: rt,
+          isIranian: false,
+          dubbed: false,
+          source: 'kitsu'
+        });
+      }
+    } catch (e) {}
+    return out;
+  }
+
+  function mergeMedia(listA, listB) {
+    var map = {};
+    var out = [];
+    function ingest(arr) {
+      for (var i = 0; i < arr.length; i++) {
+        var it = arr[i];
+        if (!it) continue;
+        var k = it.mediaType + ':' + normKey(it.titleEn || it.title);
+        if (map[k]) {
+          var ex = map[k];
+          if (!ex.tmdbId && it.tmdbId) ex.tmdbId = it.tmdbId;
+          if (!ex.mlUid && it.mlUid) ex.mlUid = it.mlUid;
+          if (!ex.mlSlug && it.mlSlug) ex.mlSlug = it.mlSlug;
+          if (!ex.posterUrl && it.posterUrl) ex.posterUrl = it.posterUrl;
+          if (it.dubbed) ex.dubbed = true;
+          if (it.isIranian) ex.isIranian = true;
+        } else {
+          map[k] = it;
+          out.push(it);
+        }
+      }
+    }
+    ingest(listA || []);
+    ingest(listB || []);
+    return out;
+  }
+
+  function renderPosterGrid(gridId, statusId, items) {
+    var grid = document.getElementById(gridId);
+    var status = document.getElementById(statusId);
+    grid.innerHTML = '';
+    if (!items || !items.length) {
+      status.textContent = t('no_results');
+      return;
+    }
+    status.textContent = items.length + ' items';
+    for (var i = 0; i < items.length; i++) {
+      (function (item) {
+        var card = document.createElement('button');
+        card.className = 'poster-card focusable';
+        var fb = document.createElement('div');
+        fb.className = 'poster-fallback';
+        fb.textContent = item.title;
+        card.appendChild(fb);
+        if (item.posterUrl) {
+          var img = document.createElement('img');
+          img.className = 'poster-img';
+          img.alt = item.title;
+          img.src = item.posterUrl;
+          img.onload = function () { fb.style.display = 'none'; };
+          img.onerror = function () { img.style.display = 'none'; fb.style.display = 'flex'; };
+          card.appendChild(img);
+        }
+        var badges = document.createElement('div');
+        badges.className = 'poster-badges';
+        var leftBadge = item.rating ? ('<span class="poster-badge rating">★ ' + item.rating + '</span>') : '<span></span>';
+        var rightBadge = '';
+        if (item.isIranian) rightBadge = '<span class="poster-badge ir">IR</span>';
+        else if (item.dubbed) rightBadge = '<span class="poster-badge ir">DUB</span>';
+        badges.innerHTML = leftBadge + rightBadge;
+        card.appendChild(badges);
+
+        var meta = document.createElement('div');
+        meta.className = 'poster-meta';
+        var subParts = [item.mediaType === 'tv' ? t('media_series') : t('media_movies')];
+        if (item.year) subParts.push(item.year);
+        meta.innerHTML = '<div class="poster-title"></div><div class="poster-sub"></div>';
+        meta.firstChild.textContent = item.title;
+        meta.lastChild.textContent = subParts.join(' • ');
+        card.appendChild(meta);
+
+        card.onclick = function () { openMediaPicker(item); };
+        grid.appendChild(card);
+      })(items[i]);
+    }
+  }
+
+  function loadMovies(query) {
+    moviesLoadedOnce = true;
+    var q = String(query || '').trim();
+    var status = document.getElementById('moviesStatus');
+    var grid = document.getElementById('moviesGrid');
+    status.textContent = t('loading');
+    grid.innerHTML = '';
+
+    var sfList = [];
+    var mlList = [];
+    var pending = 2;
+    var lang = state.lang === 'fa' ? 'fa-IR' : 'en-US';
+
+    function finish() {
+      pending--;
+      if (pending > 0) return;
+      var merged = mergeMedia(sfList, mlList);
+      if (activeMovieFilter === 'iranian') {
+        var irOnly = [];
+        for (var i = 0; i < merged.length; i++) { if (merged[i].isIranian) irOnly.push(merged[i]); }
+        merged = irOnly;
+      } else if (activeMovieFilter === 'dubbed') {
+        var dOnly = [];
+        for (var j = 0; j < merged.length; j++) { if (merged[j].dubbed) dOnly.push(merged[j]); }
+        merged = dOnly;
+      }
+      renderPosterGrid('moviesGrid', 'moviesStatus', merged);
+    }
+
+    var sfUrl;
+    if (q) {
+      sfUrl = SWEETFOX_BASE + '/tmdb/search/multi?language=' + lang + '&query=' + encodeURIComponent(q) + '&page=1';
+    } else if (activeMovieFilter === 'movie') {
+      sfUrl = SWEETFOX_BASE + '/tmdb/discover/movie?language=' + lang + '&sort_by=popularity.desc&page=1';
+    } else if (activeMovieFilter === 'tv') {
+      sfUrl = SWEETFOX_BASE + '/tmdb/discover/tv?language=' + lang + '&sort_by=popularity.desc&page=1';
+    } else {
+      sfUrl = SWEETFOX_BASE + '/tmdb/trending/all/week?language=' + lang;
+    }
+    xhrGet(sfUrl, function (err, txt) {
+      if (!err && txt) sfList = parseTmdbList(txt);
+      finish();
+    });
+
+    if (q) {
+      var sq = 'query($term: String) { search(filterInput: {}, paginationInput: { page: 1, pageSize: 18 }, sortingInput: {}, term: $term) { result { __typename ... on MoviesEntity { uid title secondary_title slug release_year rating dubbed bilingual thumbnail_url cover_url country { name } } ... on SeriesEntity { title secondary_title slug release_year rating dubbed thumbnail_url cover_url country { name } } } } }';
+      movielandGql(sq, { term: q }, function (err, data) {
+        if (!err && data && data.search && data.search.result) {
+          for (var i = 0; i < data.search.result.length; i++) {
+            var parsed = parseMovieLandEntity(data.search.result[i], null);
+            if (parsed) mlList.push(parsed);
+          }
+        }
+        finish();
+      });
+    } else {
+      var fi = {};
+      if (activeMovieFilter === 'iranian') fi.countrySlugs = ['iran'];
+      if (activeMovieFilter === 'dubbed') fi.dubbed = true;
+      var mq = 'query($fi: MediaFilterInput!) { movies(filterInput: $fi, paginationInput: { page: 1, pageSize: 18 }, sortingInput: {}) { movies { uid title secondary_title slug release_year rating dubbed bilingual thumbnail_url cover_url country { name } } } }';
+      movielandGql(mq, { fi: fi }, function (err, data) {
+        if (!err && data && data.movies && data.movies.movies) {
+          for (var i = 0; i < data.movies.movies.length; i++) {
+            var pm = parseMovieLandEntity(data.movies.movies[i], 'movie');
+            if (pm) mlList.push(pm);
+          }
+        }
+        finish();
+      });
+    }
+  }
+
+  function loadCartoons(query) {
+    cartoonsLoadedOnce = true;
+    var q = String(query || '').trim();
+    var status = document.getElementById('cartoonsStatus');
+    var grid = document.getElementById('cartoonsGrid');
+    status.textContent = t('loading');
+    grid.innerHTML = '';
+
+    if (activeCartoonFilter === 'channels' && !q) {
+      var kidsCh = getChannelsFor('KIDS');
+      status.textContent = kidsCh.length + ' channels';
+      for (var kc = 0; kc < kidsCh.length; kc++) {
+        (function (ch, idx) {
+          var card = document.createElement('button');
+          card.className = 'poster-card focusable';
+          var fb = document.createElement('div');
+          fb.className = 'poster-fallback';
+          fb.textContent = ch.name;
+          card.appendChild(fb);
+          card.onclick = function () { visibleChannels = kidsCh; openPlayer(ch, idx, 0); };
+          grid.appendChild(card);
+        })(kidsCh[kc], kc);
+      }
+      return;
+    }
+
+    var animeList = [];
+    var animList = [];
+    var mlList = [];
+    var pending = 3;
+    var lang = state.lang === 'fa' ? 'fa-IR' : 'en-US';
+
+    function finish() {
+      pending--;
+      if (pending > 0) return;
+      var out = [];
+      if (activeCartoonFilter === 'anime') out = animeList;
+      else if (activeCartoonFilter === 'animations') out = mergeMedia(animList, mlList);
+      else if (activeCartoonFilter === 'iranian') {
+        var comb = mergeMedia(mlList, animList);
+        for (var i = 0; i < comb.length; i++) { if (comb[i].isIranian) out.push(comb[i]); }
+      } else if (activeCartoonFilter === 'dubbed') {
+        var dcomb = mergeMedia(mlList, animList);
+        for (var j = 0; j < dcomb.length; j++) { if (dcomb[j].dubbed) out.push(dcomb[j]); }
+      } else {
+        out = mergeMedia(animeList, mergeMedia(animList, mlList));
+      }
+      renderPosterGrid('cartoonsGrid', 'cartoonsStatus', out);
+    }
+
+    var kitsuUrl = q
+      ? ('https://kitsu.io/api/edge/anime?page[limit]=18&filter[text]=' + encodeURIComponent(q))
+      : 'https://kitsu.io/api/edge/trending/anime?limit=18';
+    xhrGet(kitsuUrl, function (err, txt) {
+      if (!err && txt) animeList = parseKitsuList(txt);
+      finish();
+    });
+
+    var sfUrl = q
+      ? (SWEETFOX_BASE + '/tmdb/search/multi?language=' + lang + '&query=' + encodeURIComponent(q) + '&page=1')
+      : (SWEETFOX_BASE + '/tmdb/discover/movie?language=' + lang + '&with_genres=16&sort_by=popularity.desc&page=1');
+    xhrGet(sfUrl, function (err, txt) {
+      if (!err && txt) animList = parseTmdbList(txt);
+      finish();
+    });
+
+    var fi = { genreSlugs: ['animation'] };
+    if (activeCartoonFilter === 'iranian') fi.countrySlugs = ['iran'];
+    if (activeCartoonFilter === 'dubbed') fi.dubbed = true;
+    var mq = 'query($fi: MediaFilterInput!) { movies(filterInput: $fi, paginationInput: { page: 1, pageSize: 16 }, sortingInput: {}) { movies { uid title secondary_title slug release_year rating dubbed bilingual thumbnail_url cover_url country { name } } } }';
+    movielandGql(mq, { fi: fi }, function (err, data) {
+      if (!err && data && data.movies && data.movies.movies) {
+        for (var i = 0; i < data.movies.movies.length; i++) {
+          var pm = parseMovieLandEntity(data.movies.movies[i], 'movie');
+          if (pm) mlList.push(pm);
+        }
+      }
+      finish();
+    });
+  }
+
+  /* ---- Server / Season-Episode Picker & Foreign Web Portal ---- */
+
+  function closeVodModal() {
+    vodModalOpen = false;
+    document.getElementById('vodModal').className = 'tz-modal hidden';
+  }
+
+  function buildSweetFoxEmbedServers(mediaType, tmdbId, season, episode) {
+    var path = (mediaType === 'tv' ? 'tv/' : 'movie/') + tmdbId + (mediaType === 'tv' ? ('/' + season + '/' + episode) : '');
+    return [
+      { label: 'S1 VidQueen', url: 'https://player.vidqueen.st/embed/' + path + '?autoplay=true' },
+      { label: 'S2 VidGold', url: 'https://player.vidgold.net/embed/' + path + '?autoplay=true' },
+      { label: 'S3 VidRift', url: 'https://embed.vidrift.net/embed/' + path + '?brandColor=ffffff&hide=next,episodes' },
+      { label: 'S4 Vidora', url: 'https://vidora.ac/' + path + '?autoplay=true' }
+    ];
+  }
+
+  function openPortal(title, servers) {
+    if (!servers || !servers.length) return;
+    closeVodModal();
+    stopPlaybackEngines();
+    portalServers = servers;
+    portalOpen = true;
+    document.getElementById('portalTitle').textContent = title;
+    var btnsHost = document.getElementById('portalServerBtns');
+    btnsHost.innerHTML = '';
+    for (var i = 0; i < servers.length; i++) {
+      (function (srv, idx) {
+        var b = document.createElement('button');
+        b.className = 'hud-btn focusable';
+        b.textContent = srv.label;
+        b.onclick = function () {
+          document.getElementById('portalFrame').src = srv.url;
+        };
+        btnsHost.appendChild(b);
+      })(servers[i], i);
+    }
+    document.getElementById('portalFrame').src = servers[0].url;
+    document.getElementById('portalOverlay').className = 'portal-overlay';
+  }
+
+  function closePortal() {
+    if (!portalOpen) return;
+    portalOpen = false;
+    document.getElementById('portalFrame').src = 'about:blank';
+    document.getElementById('portalOverlay').className = 'portal-overlay hidden';
+  }
+
+  function openMediaPicker(item) {
+    var modal = document.getElementById('vodModal');
+    var list = document.getElementById('vodModalList');
+    document.getElementById('vodModalTitle').textContent = item.title;
+    document.getElementById('vodModalSubtitle').textContent = t('loading');
+    list.innerHTML = '';
+    vodModalOpen = true;
+    modal.className = 'tz-modal';
+
+    var needMl = !item.mlUid && !item.mlSlug;
+    var needSf = !item.tmdbId;
+    var pending = (needMl ? 1 : 0) + (needSf ? 1 : 0);
+
+    function renderOptions() {
+      document.getElementById('vodModalSubtitle').textContent = t('choose_server');
+      list.innerHTML = '';
+      var hasMl = Boolean(item.mlUid || item.mlSlug);
+      var hasSf = Boolean(item.tmdbId && item.tmdbId > 0);
+      var opts = [];
+      if (hasMl) opts.push({ ir: true, label: t('server_iran'), fn: function () { launchMovieLand(item); } });
+      if (hasSf) opts.push({ ir: false, label: t('server_foreign'), fn: function () { launchSweetFox(item); } });
+      if (state.preferIranHp) {
+        opts.sort(function (a, b) { return (a.ir ? 0 : 1) - (b.ir ? 0 : 1); });
+      }
+      if (!opts.length) {
+        document.getElementById('vodModalSubtitle').textContent = t('no_stream');
+        return;
+      }
+      for (var i = 0; i < opts.length; i++) {
+        (function (opt) {
+          var b = document.createElement('button');
+          b.className = 'list-item focusable';
+          b.innerHTML = (opt.ir ? flagHtml('IR') : '<span class="tz-flag-badge">🌐</span>') + '<span>' + opt.label + '</span>';
+          b.onclick = opt.fn;
+          list.appendChild(b);
+        })(opts[i]);
+      }
+    }
+
+    if (pending === 0) { renderOptions(); return; }
+
+    function doneOne() {
+      pending--;
+      if (pending <= 0 && vodModalOpen) renderOptions();
+    }
+
+    if (needMl) {
+      var sq = 'query($term: String) { search(filterInput: {}, paginationInput: { page: 1, pageSize: 5 }, sortingInput: {}, term: $term) { result { __typename ... on MoviesEntity { uid title secondary_title slug } ... on SeriesEntity { title secondary_title slug } } } }';
+      movielandGql(sq, { term: item.titleEn || item.title }, function (err, data) {
+        if (!err && data && data.search && data.search.result && data.search.result.length) {
+          var hit = data.search.result[0];
+          if (hit.uid) item.mlUid = hit.uid;
+          if (hit.slug) item.mlSlug = hit.slug;
+        }
+        doneOne();
+      });
+    }
+    if (needSf) {
+      var url = SWEETFOX_BASE + '/tmdb/search/multi?language=en-US&query=' + encodeURIComponent(item.titleEn || item.title) + '&page=1';
+      xhrGet(url, function (err, txt) {
+        if (!err && txt) {
+          var arr = parseTmdbList(txt);
+          if (arr.length && arr[0].tmdbId) item.tmdbId = arr[0].tmdbId;
+        }
+        doneOne();
+      });
+    }
+  }
+
+  function launchMovieLand(item) {
+    var sub = document.getElementById('vodModalSubtitle');
+    var list = document.getElementById('vodModalList');
+    sub.textContent = t('loading');
+    if (item.mediaType === 'tv' && item.mlSlug) {
+      var q = 'query($slug: String!) { seriesDetails(slug: $slug) { seasonsWithEpisodes { number episodes { uid number } } } }';
+      movielandGql(q, { slug: item.mlSlug }, function (err, data) {
+        var seasons = (data && data.seriesDetails && data.seriesDetails.seasonsWithEpisodes) ? data.seriesDetails.seasonsWithEpisodes : [];
+        if (err || !seasons.length) { sub.textContent = t('no_stream'); return; }
+        showMlSeasons(item, seasons);
+      });
+      return;
+    }
+    if (!item.mlUid) { sub.textContent = t('no_stream'); return; }
+    var mq = 'query($id: String!) { movieById(id: $id) { online_url } }';
+    movielandGql(mq, { id: String(item.mlUid) }, function (err, data) {
+      var url = data && data.movieById ? data.movieById.online_url : '';
+      if (!err && url) playDirectVod(item.title, url, true);
+      else sub.textContent = t('no_stream');
+    });
+  }
+
+  function showMlSeasons(item, seasons) {
+    var list = document.getElementById('vodModalList');
+    document.getElementById('vodModalSubtitle').textContent = t('pick_season');
+    list.innerHTML = '';
+    for (var i = 0; i < seasons.length; i++) {
+      (function (s) {
+        var b = document.createElement('button');
+        b.className = 'list-item focusable';
+        b.textContent = t('season_lbl') + s.number + ' (' + (s.episodes ? s.episodes.length : 0) + ')';
+        b.onclick = function () {
+          document.getElementById('vodModalSubtitle').textContent = t('pick_episode');
+          list.innerHTML = '';
+          var eps = s.episodes || [];
+          for (var j = 0; j < eps.length; j++) {
+            (function (ep) {
+              var eb = document.createElement('button');
+              eb.className = 'list-item focusable';
+              eb.textContent = t('season_lbl') + s.number + ' • ' + t('episode_lbl') + ep.number;
+              eb.onclick = function () {
+                var eq = 'query($id: String!) { episode(id: $id) { online_url } }';
+                movielandGql(eq, { id: String(ep.uid) }, function (err, data) {
+                  var u = data && data.episode ? data.episode.online_url : '';
+                  if (!err && u) playDirectVod(item.title + ' S' + s.number + 'E' + ep.number, u, true);
+                  else document.getElementById('vodModalSubtitle').textContent = t('no_stream');
+                });
+              };
+              list.appendChild(eb);
+            })(eps[j]);
+          }
+        };
+        list.appendChild(b);
+      })(seasons[i]);
+    }
+  }
+
+  function launchSweetFox(item) {
+    if (item.mediaType === 'tv') {
+      var list = document.getElementById('vodModalList');
+      document.getElementById('vodModalSubtitle').textContent = t('pick_episode') + ' (Season 1)';
+      list.innerHTML = '';
+      for (var ep = 1; ep <= 12; ep++) {
+        (function (eNum) {
+          var b = document.createElement('button');
+          b.className = 'list-item focusable';
+          b.textContent = t('season_lbl') + '1 • ' + t('episode_lbl') + eNum;
+          b.onclick = function () {
+            openPortal(item.title + ' S1E' + eNum, buildSweetFoxEmbedServers('tv', item.tmdbId, 1, eNum));
+          };
+          list.appendChild(b);
+        })(ep);
+      }
+      return;
+    }
+    openPortal(item.title, buildSweetFoxEmbedServers('movie', item.tmdbId, 1, 1));
+  }
+
+  /* ---- Sports Schedule (real broadcasters only) ---- */
 
   function loadSchedule() {
     var status = document.getElementById('scheduleStatus');
@@ -496,11 +1222,19 @@
                 var ev = evs[e];
                 var st = (ev.status && ev.status.type) ? ev.status.type : {};
                 var comp = (ev.competitions && ev.competitions[0]) ? ev.competitions[0] : {};
-                var bcs = (comp.broadcasts && comp.broadcasts[0] && comp.broadcasts[0].names) ? comp.broadcasts[0].names.join(', ') : 'IRIB TV3 / Varzesh / beIN SPORTS';
+                var bcNames = [];
+                if (comp.broadcasts && comp.broadcasts.length) {
+                  for (var bi = 0; bi < comp.broadcasts.length; bi++) {
+                    var ns = comp.broadcasts[bi].names || [];
+                    for (var nj = 0; nj < ns.length; nj++) {
+                      if (bcNames.indexOf(ns[nj]) === -1) bcNames.push(ns[nj]);
+                    }
+                  }
+                }
                 var comps = comp.competitors || [];
                 var logo0 = (comps[0] && comps[0].team && comps[0].team.logo) ? comps[0].team.logo : '';
                 var logo1 = (comps[1] && comps[1].team && comps[1].team.logo) ? comps[1].team.logo : '';
-                items.push({ league: lg.name, name: ev.shortName || ev.name, state: st.state || 'pre', detail: st.shortDetail || '', bcs: bcs, logo0: logo0, logo1: logo1 });
+                items.push({ league: lg.name, name: ev.shortName || ev.name, state: st.state || 'pre', detail: st.shortDetail || '', bcs: bcNames.join(', '), logo0: logo0, logo1: logo1 });
               }
             } catch (pe) {}
           }
@@ -520,7 +1254,7 @@
               card.innerHTML = '<div class="sched-top"><span>' + items[k].league + '</span><span class="' + (items[k].state === 'in' ? 'sched-live' : '') + '">' + items[k].detail + '</span></div>' +
                 crests +
                 '<div class="sched-title">' + items[k].name + '</div>' +
-                '<div class="sched-bcs">TV: ' + items[k].bcs + '</div>';
+                (items[k].bcs ? '<div class="sched-bcs">TV: ' + items[k].bcs + '</div>' : '');
               grid.appendChild(card);
             }
           }
@@ -563,23 +1297,40 @@
       btns[j].className = btns[j].getAttribute('data-tab') === tab ? 'nav-btn active focusable' : 'nav-btn focusable';
     }
     if (tab === 'sports') loadSchedule();
+    else if (tab === 'movies' && !moviesLoadedOnce) loadMovies('');
+    else if (tab === 'cartoons' && !cartoonsLoadedOnce) loadCartoons('');
   }
 
   function registerKeys() {
     if (window.tizen && window.tizen.tvinputdevice) {
-      var keys = ['ChannelUp', 'ChannelDown', 'MediaPlay', 'MediaPause', 'MediaStop', 'ColorF0Red', 'ColorF1Green'];
+      var keys = ['ChannelUp', 'ChannelDown', 'MediaPlay', 'MediaPause', 'MediaStop', 'MediaFastForward', 'MediaRewind', 'ColorF0Red', 'ColorF1Green'];
       for (var i = 0; i < keys.length; i++) {
         try { window.tizen.tvinputdevice.registerKey(keys[i]); } catch (e) {}
       }
     }
     document.addEventListener('keydown', function (ev) {
       var code = ev.keyCode;
+      if (portalOpen) {
+        if (code === 10009 || code === 27 || code === 8) { closePortal(); ev.preventDefault(); }
+        return;
+      }
+      if (vodModalOpen) {
+        if (code === 10009 || code === 27 || code === 8) { closeVodModal(); ev.preventDefault(); }
+        return;
+      }
+      if (countryModalOpen) {
+        if (code === 10009 || code === 27 || code === 8) { closeCountryModal(); ev.preventDefault(); }
+        return;
+      }
       if (playerOpen) {
         showHud();
         if (code === 10009 || code === 27 || code === 8) { closePlayer(); ev.preventDefault(); }
-        else if (code === 39 || code === 415) { failoverNextServer(activeChannel, activeChannelIdx, activeServerIdx); }
-        else if (code === 427 && visibleChannels.length) { openPlayer(visibleChannels[(activeChannelIdx + 1) % visibleChannels.length], (activeChannelIdx + 1) % visibleChannels.length, 0); }
-        else if (code === 428 && visibleChannels.length) { var p = (activeChannelIdx - 1 + visibleChannels.length) % visibleChannels.length; openPlayer(visibleChannels[p], p, 0); }
+        else if (isVodMode && code === 39) { seekVodBy(10); }
+        else if (isVodMode && code === 37) { seekVodBy(-10); }
+        else if (isVodMode && (code === 13 || code === 415 || code === 19 || code === 32)) { toggleVodPlayPause(); }
+        else if (!isVodMode && (code === 39 || code === 415)) { failoverNextServer(activeChannel, activeChannelIdx, activeServerIdx); }
+        else if (!isVodMode && code === 427 && visibleChannels.length) { openPlayer(visibleChannels[(activeChannelIdx + 1) % visibleChannels.length], (activeChannelIdx + 1) % visibleChannels.length, 0); }
+        else if (!isVodMode && code === 428 && visibleChannels.length) { var p = (activeChannelIdx - 1 + visibleChannels.length) % visibleChannels.length; openPlayer(visibleChannels[p], p, 0); }
         return;
       }
       if (code === 10009 && window.tizen && window.tizen.application) {
@@ -606,6 +1357,35 @@
       updateSpotlight(activeChannel, activeChannelIdx);
     };
     document.getElementById('btnRefreshSchedule').onclick = loadSchedule;
+
+    // Movies filters & search
+    var mfBtns = document.querySelectorAll('[data-mfilter]');
+    for (var mi = 0; mi < mfBtns.length; mi++) {
+      (function (b) {
+        b.onclick = function () {
+          activeMovieFilter = b.getAttribute('data-mfilter');
+          for (var j = 0; j < mfBtns.length; j++) mfBtns[j].className = mfBtns[j] === b ? 'filter-btn active focusable' : 'filter-btn focusable';
+          loadMovies(document.getElementById('moviesSearch').value);
+        };
+      })(mfBtns[mi]);
+    }
+    document.getElementById('btnMoviesSearch').onclick = function () { loadMovies(document.getElementById('moviesSearch').value); };
+    document.getElementById('btnMoviesRefresh').onclick = function () { loadMovies(document.getElementById('moviesSearch').value); };
+
+    // Cartoons filters & search
+    var cfBtns = document.querySelectorAll('[data-cfilter]');
+    for (var ci = 0; ci < cfBtns.length; ci++) {
+      (function (b) {
+        b.onclick = function () {
+          activeCartoonFilter = b.getAttribute('data-cfilter');
+          for (var j = 0; j < cfBtns.length; j++) cfBtns[j].className = cfBtns[j] === b ? 'filter-btn active focusable' : 'filter-btn focusable';
+          loadCartoons(document.getElementById('cartoonsSearch').value);
+        };
+      })(cfBtns[ci]);
+    }
+    document.getElementById('btnCartoonsSearch').onclick = function () { loadCartoons(document.getElementById('cartoonsSearch').value); };
+    document.getElementById('btnCartoonsRefresh').onclick = function () { loadCartoons(document.getElementById('cartoonsSearch').value); };
+
     document.getElementById('btnAddCustom').onclick = function () {
       var n = document.getElementById('customName').value.trim();
       var u = rewriteGithubUrl(document.getElementById('customUrl').value.trim());
@@ -630,16 +1410,18 @@
     document.getElementById('btnFontMinus').onclick = function () { state.fontScale = Math.max(0.6, Math.round(((state.fontScale || 1) - 0.05) * 100) / 100); saveState(); applySettings(); };
     document.getElementById('btnFontPlus').onclick = function () { state.fontScale = Math.min(2.0, Math.round(((state.fontScale || 1) + 0.05) * 100) / 100); saveState(); applySettings(); };
     document.getElementById('btnToggleIranHp').onclick = function () { state.preferIranHp = !state.preferIranHp; saveState(); applySettings(); };
-    document.getElementById('btnCountryCancel').onclick = function () { document.getElementById('countryModal').className = 'tz-modal hidden'; };
+    document.getElementById('btnCountryCancel').onclick = closeCountryModal;
     document.getElementById('btnCountryApply').onclick = function () {
       var next = [];
       for (var code in workingCountrySet) { if (workingCountrySet.hasOwnProperty(code)) next.push(code); }
       state.enabledCountries = next;
       saveState();
-      document.getElementById('countryModal').className = 'tz-modal hidden';
+      closeCountryModal();
       renderCountries();
       renderChannels();
     };
+    document.getElementById('btnVodModalClose').onclick = closeVodModal;
+    document.getElementById('btnPortalClose').onclick = closePortal;
     var stNavs = document.querySelectorAll('.st-nav[data-sec]');
     for (var s = 0; s < stNavs.length; s++) {
       (function (nb) {
@@ -652,6 +1434,10 @@
       })(stNavs[s]);
     }
     document.getElementById('btnHudClose').onclick = closePlayer;
+    document.getElementById('btnHudVodClose').onclick = closePlayer;
+    document.getElementById('btnHudRw').onclick = function () { seekVodBy(-10); };
+    document.getElementById('btnHudFf').onclick = function () { seekVodBy(10); };
+    document.getElementById('btnHudPlayPause').onclick = toggleVodPlayPause;
     document.getElementById('btnHudNextSrv').onclick = function () { failoverNextServer(activeChannel, activeChannelIdx, activeServerIdx); };
     document.getElementById('btnHudNext').onclick = function () { if (visibleChannels.length) openPlayer(visibleChannels[(activeChannelIdx + 1) % visibleChannels.length], (activeChannelIdx + 1) % visibleChannels.length, 0); };
     document.getElementById('btnHudPrev').onclick = function () { if (visibleChannels.length) { var p = (activeChannelIdx - 1 + visibleChannels.length) % visibleChannels.length; openPlayer(visibleChannels[p], p, 0); } };

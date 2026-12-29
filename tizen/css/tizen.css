@@ -475,3 +475,174 @@ html, body {
   cursor: pointer;
 }
 .hud-btn.danger { background: #7f1d1d; border-color: #ef4444; }
+
+/* Movies, Series, Cartoons & Anime */
+.tv-input.sm {
+  flex: none;
+  width: 380px;
+  padding: 10px 14px;
+  font-size: 0.72em;
+}
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+  margin-bottom: 6px;
+}
+.filter-btn {
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 2px solid var(--border);
+  background: var(--panel-alt);
+  color: var(--muted);
+  font-size: 0.72em;
+  font-weight: 700;
+  cursor: pointer;
+}
+.filter-btn.active {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+.media-status {
+  font-size: 0.7em;
+  margin: 4px 0 8px 0;
+}
+.poster-grid {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-content: flex-start;
+  padding-top: 4px;
+  padding-bottom: 24px;
+}
+.poster-card {
+  width: 282px;
+  height: 416px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 2px solid var(--border);
+  background: var(--panel-alt);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  text-align: start;
+  cursor: pointer;
+  color: #f8fafc;
+}
+.poster-card:focus {
+  border-color: var(--accent);
+  transform: scale(1.04);
+  z-index: 10;
+  outline: none;
+}
+.poster-img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.poster-fallback {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  text-align: center;
+  font-weight: 800;
+  font-size: 0.88em;
+  color: #cbd5e1;
+  background: #172033;
+}
+.poster-badges {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  justify-content: space-between;
+  z-index: 4;
+}
+.poster-badge {
+  background: rgba(11, 16, 27, 0.86);
+  color: #f8fafc;
+  font-size: 0.56em;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.poster-badge.rating { color: #fbbf24; }
+.poster-badge.ir { background: rgba(22, 163, 74, 0.9); color: #ffffff; }
+.poster-meta {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 26px 12px 12px 12px;
+  background: linear-gradient(to top, rgba(6, 10, 18, 0.96) 55%, rgba(6, 10, 18, 0) 100%);
+  z-index: 4;
+}
+.poster-title {
+  font-size: 0.72em;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.poster-sub {
+  font-size: 0.58em;
+  color: #cbd5e1;
+  margin-top: 2px;
+}
+
+.tz-modal-sm { width: 980px; }
+.tz-modal-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 540px;
+}
+.note-inline { font-size: 0.65em; margin: 0; }
+.vod-badge { background: #2563eb; }
+
+.portal-overlay {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 1920px;
+  height: 1080px;
+  background: #05080f;
+  z-index: 9500;
+  display: flex;
+  flex-direction: column;
+}
+.portal-topbar {
+  height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 28px;
+  background: #0f172a;
+  border-bottom: 1px solid var(--border);
+}
+.portal-iframe {
+  flex: 1;
+  width: 1920px;
+  border: 0;
+  background: #000000;
+}
