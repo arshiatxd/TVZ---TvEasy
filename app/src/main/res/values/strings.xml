@@ -370,4 +370,16 @@
     <string name="doh_engine_fallback">Switching to DoH-protected player…</string>
     <string name="all_servers_failed_ir_sat">This satellite channel is blocked by ISP filtering in Iran. Enable VPN or configure a Proxy in Settings.</string>
     <string name="font_tv_jumbo">TV Jumbo (145%)</string>
+    <string name="font_custom_label">Custom Font Size</string>
+    <string name="github_m3u_hint">Paste .m3u URL or GitHub repo/blob link</string>
+    <string name="third_country_note">* Channels for this country are not preloaded. Tap Refresh to load them.</string>
+    <string name="sport_tab_schedule">Schedule &amp; TV</string>
+    <string name="sport_tab_aparat">Aparat &amp; Anten</string>
+    <string name="cartoons_tab_anime">Anime</string>
+    <string name="aparat_geoblock_note">* Aparat Sport may be geo-blocked outside Iran. Use IRIB TV3, IRIB Varzesh, or Persiana Sport.</string>
+    <string name="see_all">See All</string>
+    <string name="search_clear">Clear search</string>
+    <string name="featured_label">Featured</string>
+    <string name="kitsu_trending">Kitsu Trending Anime</string>
+    <string name="kitsu_airing">Kitsu Top Airing Anime</string>
 </resources>

@@ -123,8 +123,123 @@ function aggregateChannels(entries, countryCode = 'CUSTOM', favSet = new Set(), 
   return out;
 }
 
+function isValidPlayableEntry(entry) {
+  if (!entry || !entry.url) return false;
+  const u = String(entry.url).trim();
+  if (!/^https?:\/\//i.test(u)) return false;
+  const lower = u.toLowerCase();
+  if (/\.(jpg|jpeg|png|webp|gif|svg|ico|pdf|zip|exe|apk)(\?|$)/i.test(lower)) return false;
+  if (lower.includes('example.com/placeholder') || lower.includes('localhost:0')) return false;
+  return true;
+}
+
+function parseGithubUrl(rawUrl) {
+  const input = String(rawUrl || '').trim();
+  if (!input) return null;
+  let u;
+  try {
+    u = new URL(input);
+  } catch (_) {
+    return null;
+  }
+  const host = u.hostname.toLowerCase();
+  if (host === 'raw.githubusercontent.com') {
+    return { kind: 'raw', rawUrl: u.toString(), fileName: pathBase(u.pathname) };
+  }
+  if (host !== 'github.com' && host !== 'www.github.com') {
+    return null;
+  }
+  const parts = u.pathname.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
+  if (parts.length < 2) return null;
+  const owner = parts[0];
+  const repo = parts[1].replace(/\.git$/i, '');
+
+  // https://github.com/<owner>/<repo>/blob/<branch>/<path...>
+  if (parts.length >= 4 && (parts[2] === 'blob' || parts[2] === 'raw')) {
+    const branch = parts[3];
+    const filePath = parts.slice(4).join('/');
+    if (!filePath) return null;
+    return {
+      kind: 'raw',
+      owner,
+      repo,
+      branch,
+      filePath,
+      rawUrl: `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${filePath}`,
+      fileName: pathBase(filePath)
+    };
+  }
+
+  // https://github.com/<owner>/<repo>/tree/<branch>/<dir...>
+  if (parts.length >= 4 && parts[2] === 'tree') {
+    const branch = parts[3];
+    const dir = parts.slice(4).join('/');
+    const apiBase = `https://api.github.com/repos/${owner}/${repo}/contents`;
+    return {
+      kind: 'repo',
+      owner,
+      repo,
+      branch,
+      dir,
+      apiUrl: `${apiBase}${dir ? '/' + dir : ''}?ref=${encodeURIComponent(branch)}`
+    };
+  }
+
+  // https://github.com/<owner>/<repo>
+  return {
+    kind: 'repo',
+    owner,
+    repo,
+    branch: '',
+    dir: '',
+    apiUrl: `https://api.github.com/repos/${owner}/${repo}/contents`
+  };
+}
+
+function pathBase(p) {
+  const segs = String(p || '').split('/').filter(Boolean);
+  return segs.length ? decodeURIComponent(segs[segs.length - 1]) : 'playlist.m3u';
+}
+
+const STORE_COUNTRIES = [
+  { code: 'IR_SAT', nameEn: 'Iran (Satellite)', nameFa: 'ماهواره ایران', flag: 'IR_SAT', pinned: true },
+  { code: 'IR', nameEn: 'Iran (National)', nameFa: 'ایران (ملی)', flag: 'IR', pinned: true },
+  { code: 'TR', nameEn: 'Turkey', nameFa: 'ترکیه', flag: 'TR', pinned: true },
+  { code: 'US', nameEn: 'USA', nameFa: 'آمریکا', flag: 'US', pinned: true },
+  { code: 'UK', nameEn: 'UK', nameFa: 'انگلیس', flag: 'UK', pinned: true },
+  { code: 'DE', nameEn: 'Germany', nameFa: 'آلمان', flag: 'DE', pinned: true },
+  { code: 'FR', nameEn: 'France', nameFa: 'فرانسه', flag: 'FR', pinned: true },
+  { code: 'AE', nameEn: 'UAE', nameFa: 'امارات', flag: 'AE', pinned: true },
+  { code: 'ES', nameEn: 'Spain', nameFa: 'اسپانیا', flag: 'ES', pinned: true },
+  { code: 'IT', nameEn: 'Italy', nameFa: 'ایتالیا', flag: 'IT', pinned: true },
+  { code: 'RU', nameEn: 'Russia', nameFa: 'روسیه', flag: 'RU', pinned: true },
+  { code: 'NL', nameEn: 'Netherlands', nameFa: 'هلند', flag: 'NL', pinned: true },
+  { code: 'CA', nameEn: 'Canada', nameFa: 'کانادا', flag: 'CA', pinned: true },
+  { code: 'AU', nameEn: 'Australia', nameFa: 'استرالیا', flag: 'AU', pinned: false },
+  { code: 'BR', nameEn: 'Brazil', nameFa: 'برزیل', flag: 'BR', pinned: false },
+  { code: 'AR', nameEn: 'Argentina', nameFa: 'آرژانتین', flag: 'AR', pinned: false },
+  { code: 'IN', nameEn: 'India', nameFa: 'هند', flag: 'IN', pinned: false },
+  { code: 'JP', nameEn: 'Japan', nameFa: 'ژاپن', flag: 'JP', pinned: false },
+  { code: 'KR', nameEn: 'South Korea', nameFa: 'کره جنوبی', flag: 'KR', pinned: false },
+  { code: 'SA', nameEn: 'Saudi Arabia', nameFa: 'عربستان', flag: 'SA', pinned: true },
+  { code: 'IQ', nameEn: 'Iraq', nameFa: 'عراق', flag: 'IQ', pinned: true },
+  { code: 'AF', nameEn: 'Afghanistan', nameFa: 'افغانستان', flag: 'AF', pinned: true },
+  { code: 'AZ', nameEn: 'Azerbaijan', nameFa: 'آذربایجان', flag: 'AZ', pinned: true },
+  { code: 'SE', nameEn: 'Sweden', nameFa: 'سوئد', flag: 'SE', pinned: false },
+  { code: 'CH', nameEn: 'Switzerland', nameFa: 'سوئیس', flag: 'CH', pinned: false },
+  { code: 'PL', nameEn: 'Poland', nameFa: 'لهستان', flag: 'PL', pinned: false },
+  { code: 'GR', nameEn: 'Greece', nameFa: 'یونان', flag: 'GR', pinned: false },
+  { code: 'PT', nameEn: 'Portugal', nameFa: 'پرتغال', flag: 'PT', pinned: false }
+];
+
+const STORE_PINNED_CODES = STORE_COUNTRIES.filter((c) => c.pinned).map((c) => c.code);
+
 module.exports = {
+  STORE_COUNTRIES,
+  STORE_PINNED_CODES,
   parseM3u,
   classifyCategory,
-  aggregateChannels
+  aggregateChannels,
+  isValidPlayableEntry,
+  parseGithubUrl
 };

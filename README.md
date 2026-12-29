@@ -5,7 +5,7 @@
 <h1 align="center">TvEasy</h1>
 
 <p align="center">
-  <strong>v0.8</strong> — Lightweight, ad-free Live TV, Sports, Cartoons &amp; Movies for <strong>Android TV</strong>, <strong>Android Phone</strong>, and <strong>Windows Desktop</strong>.
+  <strong>v0.9</strong> — Lightweight, ad-free Live TV, Sports, Cartoons, Anime &amp; Movies for <strong>Android TV</strong>, <strong>Android Phone</strong>, <strong>Windows Desktop</strong>, <strong>Microsoft Store</strong>, and <strong>Samsung Smart TV (Tizen)</strong>.
 </p>
 
 <p align="center">
@@ -65,18 +65,21 @@
   - Soccer-ball Sports tab with live count, sport filters, and unrelated streams removed; dedicated **Cartoons** tab (Live 24/7, Cartoon TV, Animations); dedicated **`+` Custom Channels** tab (multi-server channels + M3U playlists).
   - Built-in direct + HLS (AES-128) downloader, **IDM / FDM** (Windows) & **ADM / 1DM** (Android) handoff, and custom download folder.
 
-## Release Downloads (`v0.8` — 9 Files)
+## Release Downloads (`v0.9` — 12 Files)
 
-Attach all **9 files** when publishing GitHub Release `v0.8`:
-- `releases/windows/TvEasy-Windows-v0.8-Setup.exe` — Windows x64 Installer (**NSIS**)
-- `releases/windows/TvEasy-Windows-v0.8-Portable.exe` — Windows x64 Portable
-- `releases/windows/TvEasy-Windows-v0.8-Store.appx` — **Windows Microsoft Store Package (`.appx`)**
-- `releases/android-tv/TvEasy-TV-v0.8.apk` — Android TV Universal (`arm64-v8a` + `armeabi-v7a`, no `x86`)
-- `releases/android-tv/TvEasy-TV-v0.8_arm64.apk` — Android TV 64-bit (`arm64-v8a`)
-- `releases/android-tv/TvEasy-TV-v0.8_arm32.apk` — Android TV 32-bit (`armeabi-v7a`)
-- `releases/android-phone/TvEasy-Phone-v0.8.apk` — Android Phone Universal (`arm64-v8a` + `armeabi-v7a`, no `x86`)
-- `releases/android-phone/TvEasy-Phone-v0.8_arm64.apk` — Android Phone 64-bit (`arm64-v8a`)
-- `releases/android-phone/TvEasy-Phone-v0.8_arm32.apk` — Android Phone 32-bit (`armeabi-v7a`)
+Attach all **12 files** when publishing GitHub Release `v0.9`:
+- `releases/windows/TvEasy-Windows-v0.9-Setup.exe` — Windows x64 Installer (**NSIS**)
+- `releases/windows/TvEasy-Windows-v0.9-Portable.exe` — Windows x64 Portable (SFX)
+- `releases/windows/TvEasy-Windows-v0.9-Portable.zip` — **Windows x64 Portable ZIP** (Defender-friendly, no SFX packer)
+- `releases/windows/TvEasy-Windows-v0.9-Store.appx` — **Windows Microsoft Store Package (`.appx` v0.9.0.0 — DMCA-safe official FTA broadcasters + M3U/local)**
+- `releases/windows/SHA256SUMS.txt` — SHA-256 checksums for Windows builds
+- `releases/samsung-tizen/TvEasy-Tizen-v0.9.wgt` — **Samsung Smart TV Widget (Tizen 3.0–8.0+)**
+- `releases/android-tv/TvEasy-TV-v0.9.apk` — Android TV Universal (`arm64-v8a` + `armeabi-v7a`, no `x86`)
+- `releases/android-tv/TvEasy-TV-v0.9_arm64.apk` — Android TV 64-bit (`arm64-v8a`)
+- `releases/android-tv/TvEasy-TV-v0.9_arm32.apk` — Android TV 32-bit (`armeabi-v7a`)
+- `releases/android-phone/TvEasy-Phone-v0.9.apk` — Android Phone Universal (`arm64-v8a` + `armeabi-v7a`, no `x86`)
+- `releases/android-phone/TvEasy-Phone-v0.9_arm64.apk` — Android Phone 64-bit (`arm64-v8a`)
+- `releases/android-phone/TvEasy-Phone-v0.9_arm32.apk` — Android Phone 32-bit (`armeabi-v7a`)
 
 Using `_arm64` / `_arm32` keeps the Universal APK (`'.'` ASCII 46) alphabetically **before** the ABI splits (`'_'` ASCII 95) so older auto-updaters always download the safe Universal APK. Keep the same signing keystore across Android releases for seamless in-place upgrades.
 

@@ -25,6 +25,7 @@ import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import com.tveasy.app.R
 import com.tveasy.app.TvEasyApp
+import com.tveasy.app.data.KitsuAnimeClient
 import com.tveasy.app.data.MovieLandApiClient
 import com.tveasy.app.data.MovieLandSeason
 import com.tveasy.app.data.PpvEvent
@@ -57,12 +58,13 @@ class CartoonsFragment : Fragment() {
     private lateinit var channelAdapter: ChannelRowAdapter
     private lateinit var animAdapter: AnimAdapter
 
-    private var activeSubTab = SUB_LIVE
+    private var activeSubTab = SUB_ANIME
     private var animSubFilter = "all"
     private var animOriginFilter = "all"
     private var allLiveCartoons: List<PpvEvent> = emptyList()
     private var currentChannels: List<Channel> = emptyList()
     private var animItems: List<SweetFoxItem> = emptyList()
+    private var animeItems: List<SweetFoxItem> = emptyList()
     private var currentQuery: String = ""
     private var searchJob: Job? = null
 
@@ -130,12 +132,14 @@ class CartoonsFragment : Fragment() {
         binding.cartoonsAnimGrid.adapter = animAdapter
         binding.cartoonsAnimGrid.itemAnimator = null
 
-        binding.tabCartoonsLive.setOnClickListener { switchSubTab(SUB_LIVE) }
-        binding.tabCartoonsChannels.setOnClickListener { switchSubTab(SUB_CHANNELS) }
+        binding.tabCartoonsAnime.setOnClickListener { switchSubTab(SUB_ANIME) }
         binding.tabCartoonsAnimations.setOnClickListener { switchSubTab(SUB_ANIMATIONS) }
+        binding.tabCartoonsChannels.setOnClickListener { switchSubTab(SUB_CHANNELS) }
+        binding.tabCartoonsLive.setOnClickListener { switchSubTab(SUB_LIVE) }
 
         binding.btnRefreshCartoons.setOnClickListener {
             when (activeSubTab) {
+                SUB_ANIME -> loadAnime()
                 SUB_LIVE -> loadLiveCartoons()
                 SUB_CHANNELS -> syncCartoonChannels()
                 SUB_ANIMATIONS -> loadAnimations()
@@ -157,18 +161,20 @@ class CartoonsFragment : Fragment() {
                     applyLiveFilter()
                     loadCartoonChannels()
                     if (activeSubTab == SUB_ANIMATIONS) loadAnimations()
+                    if (activeSubTab == SUB_ANIME) loadAnime()
                 }
             }
         })
 
         renderAnimFilterChips()
         val legacyWv = AudioRouteFixer.detectWebViewMajorVersion(requireContext()) in 1..79
-        switchSubTab(if (legacyWv) SUB_CHANNELS else SUB_LIVE)
+        switchSubTab(if (legacyWv) SUB_CHANNELS else SUB_ANIME)
 
         viewLifecycleOwner.lifecycleScope.launch {
             app.repository.ensureStarterSeeded()
             loadCartoonChannels()
         }
+        loadAnime()
         loadLiveCartoons()
         loadAnimations()
     }
@@ -181,17 +187,43 @@ class CartoonsFragment : Fragment() {
 
     private fun switchSubTab(tab: Int) {
         activeSubTab = tab
+        binding.tabCartoonsAnime.isSelected = tab == SUB_ANIME
         binding.tabCartoonsLive.isSelected = tab == SUB_LIVE
         binding.tabCartoonsChannels.isSelected = tab == SUB_CHANNELS
         binding.tabCartoonsAnimations.isSelected = tab == SUB_ANIMATIONS
         binding.cartoonsLiveList.visibility = if (tab == SUB_LIVE) View.VISIBLE else View.GONE
         binding.cartoonsChannelList.visibility = if (tab == SUB_CHANNELS) View.VISIBLE else View.GONE
-        binding.cartoonsAnimGrid.visibility = if (tab == SUB_ANIMATIONS) View.VISIBLE else View.GONE
+        binding.cartoonsAnimGrid.visibility = if (tab == SUB_ANIMATIONS || tab == SUB_ANIME) View.VISIBLE else View.GONE
         binding.cartoonsAnimChips.visibility = if (tab == SUB_ANIMATIONS) View.VISIBLE else View.GONE
-        if (tab == SUB_CHANNELS && currentChannels.size <= 4) {
+        if (tab == SUB_ANIME) {
+            if (animeItems.isEmpty()) loadAnime() else animAdapter.submit(animeItems)
+        } else if (tab == SUB_ANIMATIONS) {
+            applyAnimFilter()
+        } else if (tab == SUB_CHANNELS && currentChannels.size <= 4) {
             syncCartoonChannels()
         }
         updateEmptyState()
+    }
+
+    private fun loadAnime() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            _binding?.cartoonsProgress?.visibility = View.VISIBLE
+            val list = if (currentQuery.isNotBlank()) {
+                KitsuAnimeClient.search(app.network, currentQuery)
+            } else {
+                val (tr, air) = coroutineScope {
+                    val tDef = async { KitsuAnimeClient.fetchTrending(app.network) }
+                    val aDef = async { KitsuAnimeClient.fetchTopAiring(app.network) }
+                    tDef.await() to aDef.await()
+                }
+                (tr + air).distinctBy { it.title.lowercase() }
+            }
+            if (_binding == null) return@launch
+            binding.cartoonsProgress.visibility = View.INVISIBLE
+            animeItems = list
+            if (activeSubTab == SUB_ANIME) animAdapter.submit(animeItems)
+            updateEmptyState()
+        }
     }
 
     private fun renderAnimFilterChips() {
@@ -599,5 +631,6 @@ class CartoonsFragment : Fragment() {
         private const val SUB_LIVE = 0
         private const val SUB_CHANNELS = 1
         private const val SUB_ANIMATIONS = 2
+        private const val SUB_ANIME = 3
     }
 }

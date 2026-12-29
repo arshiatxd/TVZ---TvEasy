@@ -225,13 +225,82 @@
         android:layout_marginTop="4dp"
         android:layout_weight="1">
 
-        <!-- Trending SweetFox Posters Grid -->
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/sweetfoxGrid"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:clipToPadding="false"
-            android:paddingBottom="8dp" />
+            android:orientation="vertical">
+
+            <!-- Featured Cinematic Hero Banner (hidden during search) -->
+            <FrameLayout
+                android:id="@+id/moviesHeroCard"
+                android:layout_width="match_parent"
+                android:layout_height="156dp"
+                android:layout_marginBottom="8dp"
+                android:background="@drawable/bg_panel"
+                android:visibility="gone">
+
+                <ImageView
+                    android:id="@+id/moviesHeroBackdrop"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="@null"
+                    android:scaleType="centerCrop" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="#990B101B" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="bottom"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <TextView
+                        android:id="@+id/moviesHeroTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="@color/white"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/moviesHeroMeta"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:textColor="#CBD5E1"
+                        android:textSize="12sp" />
+
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/btnMoviesHeroWatch"
+                        android:layout_width="wrap_content"
+                        android:layout_height="34dp"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_focusable_button"
+                        android:paddingStart="18dp"
+                        android:paddingEnd="18dp"
+                        android:text="@string/movie_action_watch"
+                        android:textAllCaps="false"
+                        android:textColor="@color/focus_button_text"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </FrameLayout>
+
+            <!-- Trending SweetFox Posters Grid -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/sweetfoxGrid"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:clipToPadding="false"
+                android:paddingBottom="8dp" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/moviesEmptyText"

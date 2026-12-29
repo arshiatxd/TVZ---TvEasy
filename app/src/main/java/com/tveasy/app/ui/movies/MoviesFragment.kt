@@ -422,7 +422,7 @@ class MoviesFragment : Fragment() {
                     return@launch
                 }
                 if (seasons.size == 1) {
-                    showMovieLandEpisodePicker(displayTitle, seasons.first(), fallbackSfItem, autoDownload)
+                    showMovieLandEpisodePicker(displayTitle, seasons, seasons.first(), fallbackSfItem, autoDownload)
                     return@launch
                 }
                 val labels = seasons.map {
@@ -432,7 +432,7 @@ class MoviesFragment : Fragment() {
                     .setTitle("$displayTitle — ${getString(R.string.select_season)}")
                     .setItems(labels) { dialog, which ->
                         dialog.dismiss()
-                        showMovieLandEpisodePicker(displayTitle, seasons[which], fallbackSfItem, autoDownload)
+                        showMovieLandEpisodePicker(displayTitle, seasons, seasons[which], fallbackSfItem, autoDownload)
                     }
                     .setNegativeButton(R.string.cancel, null)
                     .show()
@@ -460,6 +460,7 @@ class MoviesFragment : Fragment() {
 
     private fun showMovieLandEpisodePicker(
         seriesTitle: String,
+        allSeasons: List<MovieLandSeason>,
         season: MovieLandSeason,
         fallbackSfItem: SweetFoxItem?,
         autoDownload: Boolean
@@ -483,11 +484,30 @@ class MoviesFragment : Fragment() {
                         fallbackToSweetFox(seriesTitle, fallbackSfItem, autoDownload)
                         return@launch
                     }
+                    val seasonsJson = org.json.JSONArray().apply {
+                        allSeasons.forEach { s ->
+                            put(org.json.JSONObject().apply {
+                                put("seasonNumber", s.seasonNumber)
+                                put("episodes", org.json.JSONArray().apply {
+                                    s.episodes.forEach { e ->
+                                        put(org.json.JSONObject().apply {
+                                            put("number", e.number)
+                                            put("uid", e.uid)
+                                        })
+                                    }
+                                })
+                            })
+                        }
+                    }.toString()
                     launchOrDownloadMovieLandStream(
                         "$seriesTitle (S${season.seasonNumber} E${ep.number})",
                         stream.url,
                         stream.referer,
-                        autoDownload
+                        autoDownload,
+                        seriesTitle,
+                        seasonsJson,
+                        season.seasonNumber,
+                        ep.number
                     )
                 }
             }
@@ -499,7 +519,11 @@ class MoviesFragment : Fragment() {
         displayTitle: String,
         streamUrl: String,
         referer: String,
-        autoDownload: Boolean
+        autoDownload: Boolean,
+        seriesTitle: String = "",
+        seriesSeasonsJson: String = "",
+        seriesSeason: Int = 1,
+        seriesEpisode: Int = 1
     ) {
         if (autoDownload) {
             Toast.makeText(requireContext(), getString(R.string.download_started, displayTitle), Toast.LENGTH_SHORT).show()
@@ -529,6 +553,12 @@ class MoviesFragment : Fragment() {
                 putExtra(PlayerActivity.EXTRA_REFERER, referer)
                 putExtra(PlayerActivity.EXTRA_USER_AGENT, app.prefs.customUserAgent)
                 putExtra(PlayerActivity.EXTRA_IS_VOD, true)
+                if (seriesSeasonsJson.isNotBlank()) {
+                    putExtra(PlayerActivity.EXTRA_SERIES_TITLE, seriesTitle)
+                    putExtra(PlayerActivity.EXTRA_SERIES_SEASONS_JSON, seriesSeasonsJson)
+                    putExtra(PlayerActivity.EXTRA_SERIES_SEASON, seriesSeason)
+                    putExtra(PlayerActivity.EXTRA_SERIES_EPISODE, seriesEpisode)
+                }
             }
         )
     }
@@ -560,7 +590,7 @@ class MoviesFragment : Fragment() {
             }
 
             if (effectiveSeasons.size == 1) {
-                showEpisodePicker(seriesTitle, tmdbId, effectiveSeasons.first(), autoDownload)
+                showEpisodePicker(seriesTitle, tmdbId, effectiveSeasons, effectiveSeasons.first(), autoDownload)
                 return@launch
             }
 
@@ -572,14 +602,14 @@ class MoviesFragment : Fragment() {
                 .setTitle("$seriesTitle — ${getString(R.string.select_season)}")
                 .setItems(labels) { dialog, which ->
                     dialog.dismiss()
-                    showEpisodePicker(seriesTitle, tmdbId, effectiveSeasons[which], autoDownload)
+                    showEpisodePicker(seriesTitle, tmdbId, effectiveSeasons, effectiveSeasons[which], autoDownload)
                 }
                 .setNegativeButton(R.string.cancel, null)
                 .show()
         }
     }
 
-    private fun showEpisodePicker(seriesTitle: String, tmdbId: Int, season: SweetFoxSeason, autoDownload: Boolean) {
+    private fun showEpisodePicker(seriesTitle: String, tmdbId: Int, allSeasons: List<SweetFoxSeason>, season: SweetFoxSeason, autoDownload: Boolean) {
         val count = season.episodeCount.coerceIn(1, 200)
         val labels = Array(count) { idx ->
             getString(R.string.episode_number, idx + 1)
@@ -589,7 +619,24 @@ class MoviesFragment : Fragment() {
             .setItems(labels) { dialog, which ->
                 dialog.dismiss()
                 val ep = which + 1
-                openDirectMoviePlayer("$seriesTitle (S${season.seasonNumber} E$ep)", "tv", tmdbId, season.seasonNumber, ep, autoDownload)
+                val seasonsJson = org.json.JSONArray().apply {
+                    allSeasons.forEach { s ->
+                        put(org.json.JSONObject().apply {
+                            put("seasonNumber", s.seasonNumber)
+                            put("episodeCount", s.episodeCount)
+                        })
+                    }
+                }.toString()
+                openDirectMoviePlayer(
+                    "$seriesTitle (S${season.seasonNumber} E$ep)",
+                    "tv",
+                    tmdbId,
+                    season.seasonNumber,
+                    ep,
+                    autoDownload,
+                    seriesTitle,
+                    seasonsJson
+                )
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
@@ -601,7 +648,9 @@ class MoviesFragment : Fragment() {
         tmdbId: Int,
         season: Int,
         episode: Int,
-        autoDownload: Boolean
+        autoDownload: Boolean,
+        seriesTitle: String = "",
+        seriesSeasonsJson: String = ""
     ) {
         val legacyWv = AudioRouteFixer.detectWebViewMajorVersion(requireContext()) in 1..79
         val servers = SweetFoxEmbedBuilder.buildServers(mediaType, tmdbId, season, episode, forLegacyWebView = legacyWv)
@@ -619,6 +668,13 @@ class MoviesFragment : Fragment() {
                 putExtra(WebPortalActivity.EXTRA_AUTO_DOWNLOAD, autoDownload)
                 putStringArrayListExtra(WebPortalActivity.EXTRA_ALT_URLS, altUrls)
                 putStringArrayListExtra(WebPortalActivity.EXTRA_ALT_LABELS, altLabels)
+                if (mediaType.equals("tv", true) && seriesSeasonsJson.isNotBlank()) {
+                    putExtra(WebPortalActivity.EXTRA_SERIES_TITLE, seriesTitle)
+                    putExtra(WebPortalActivity.EXTRA_SERIES_TMDB_ID, tmdbId)
+                    putExtra(WebPortalActivity.EXTRA_SERIES_SEASONS_JSON, seriesSeasonsJson)
+                    putExtra(WebPortalActivity.EXTRA_SERIES_SEASON, season)
+                    putExtra(WebPortalActivity.EXTRA_SERIES_EPISODE, episode)
+                }
             }
         )
     }
@@ -758,6 +814,7 @@ class MoviesFragment : Fragment() {
             }
             hasMorePages = sfList.isNotEmpty() || mlList.isNotEmpty()
             sweetFoxAdapter.submit(displayedItems.toList())
+            binding.moviesHeroCard.visibility = View.GONE
             binding.moviesEmptyText.visibility = if (displayedItems.isEmpty()) View.VISIBLE else View.GONE
             if (displayedItems.isEmpty() && reset && openWebOnEmpty) {
                 val base = app.prefs.sweetfoxUrl.trimEnd('/')
@@ -781,6 +838,7 @@ class MoviesFragment : Fragment() {
             }
         }
         sweetFoxAdapter.submit(filtered)
+        binding.moviesHeroCard.visibility = if (q.isBlank() && trendingItems.isNotEmpty()) View.VISIBLE else View.GONE
         binding.moviesEmptyText.setText(R.string.sweetfox_no_local_results)
         binding.moviesEmptyText.visibility =
             if (filtered.isEmpty() && currentQuery.isNotBlank() && binding.moviesProgress.visibility != View.VISIBLE) {
@@ -831,9 +889,32 @@ class MoviesFragment : Fragment() {
             hasMorePages = sfList.isNotEmpty() || mlList.isNotEmpty()
             if (currentQuery.isBlank()) {
                 sweetFoxAdapter.submit(displayedItems.toList())
+                updateHeroCard(displayedItems.firstOrNull())
                 binding.moviesEmptyText.visibility = if (displayedItems.isEmpty()) View.VISIBLE else View.GONE
+            } else {
+                binding.moviesHeroCard.visibility = View.GONE
             }
         }
+    }
+
+    private fun updateHeroCard(item: SweetFoxItem?) {
+        val b = _binding ?: return
+        if (item == null || currentQuery.isNotBlank()) {
+            b.moviesHeroCard.visibility = View.GONE
+            return
+        }
+        b.moviesHeroCard.visibility = View.VISIBLE
+        b.moviesHeroTitle.text = MovieLandApiClient.pickLocalizedTitle(item, app.prefs.language)
+        b.moviesHeroMeta.text = listOf(item.type, item.year, if (item.rating.isNotBlank()) "★ ${item.rating}" else "")
+            .filter { it.isNotBlank() }
+            .joinToString(" • ")
+        val imgUrl = item.posterUrl
+        if (imgUrl.isNotBlank()) {
+            b.moviesHeroBackdrop.load(imgUrl) { size(800, 320) }
+        } else {
+            b.moviesHeroBackdrop.setImageDrawable(null)
+        }
+        b.btnMoviesHeroWatch.setOnClickListener { onItemSelected(item, autoDownload = false) }
     }
 
     private fun loadTrendingCatalog() = loadCatalogPage(reset = true)

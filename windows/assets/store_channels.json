@@ -1,0 +1,668 @@
+[
+  {
+    "country": "IR_SAT",
+    "tvgId": "IranInternational.uk",
+    "name": "Iran International",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://d234zyvf3b6a4t.cloudfront.net/out/v1/abe3211a88b84dafa7a48b8fb2678895/index.m3u8", "sourceName": "Official CloudFront", "qualityHint": "HD" },
+      { "url": "https://1681299670.rsc.cdn77.org/LS-63503-4/index.m3u8", "sourceName": "Official CDN77", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "IR_SAT",
+    "tvgId": "VOAPersian.us",
+    "name": "VOA Persian",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://voa-ingest.akamaized.net/hls/live/2033876/tvmc07/playlist.m3u8", "sourceName": "Official Akamai", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "IR_SAT",
+    "tvgId": "PersianaCinema.fr",
+    "name": "Persiana Cinema",
+    "category": "MOVIES",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://cinehls.persiana.live/hls/stream.m3u8", "sourceName": "Official FTA", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "IR_SAT",
+    "tvgId": "PersianaDocs.fr",
+    "name": "Persiana Docs",
+    "category": "DOCUMENTARY",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://scihls.persiana.live/hls/stream.m3u8", "sourceName": "Official FTA", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "IR_SAT",
+    "tvgId": "PersianaJunior.fr",
+    "name": "Persiana Junior",
+    "category": "KIDS",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://junhls.persiana.live/hls/stream.m3u8", "sourceName": "Official FTA", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "IR_SAT",
+    "tvgId": "PersianaSeries.fr",
+    "name": "Persiana Series",
+    "category": "MOVIES",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://onehls.persiana.live/hls/stream.m3u8", "sourceName": "Official FTA", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "IR_SAT",
+    "tvgId": "PersianaIranian.fr",
+    "name": "Persiana Iranian",
+    "category": "MOVIES",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://irhls.persiana.live/hls/stream.m3u8", "sourceName": "Official FTA", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "IR_SAT",
+    "tvgId": "PersianaFamily.fr",
+    "name": "Persiana Family",
+    "category": "MOVIES",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://familyhls.persiana.live/hls/stream.m3u8", "sourceName": "Official FTA", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "IR_SAT",
+    "tvgId": "PersianaComedy.fr",
+    "name": "Persiana Comedy",
+    "category": "ENTERTAINMENT",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://comedyhls.persiana.live/hls/stream.m3u8", "sourceName": "Official FTA", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "IR_SAT",
+    "tvgId": "4Music.fr",
+    "name": "4 Music",
+    "category": "MUSIC",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://musichls.persiana.live/hls/stream.m3u8", "sourceName": "Official FTA", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "IR_SAT",
+    "tvgId": "4UTV.ir",
+    "name": "4U TV",
+    "category": "ENTERTAINMENT",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://hls.4utv.live/hls/stream.m3u8", "sourceName": "Official FTA", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "IR_SAT",
+    "tvgId": "AvangTV.us",
+    "name": "Avang TV",
+    "category": "MUSIC",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://hls.avang.live/hls/stream.m3u8", "sourceName": "Official FTA", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "IR",
+    "tvgId": "IRIBTV1.ir",
+    "name": "IRIB TV1",
+    "category": "GENERAL",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://live-aburayhan1108.telewebion.ir/ek/tv1/live/1080p/index.m3u8", "sourceName": "Telewebion Official", "qualityHint": "1080p" },
+      { "url": "https://ncdn.telewebion.ir/tv1/live/playlist.m3u8", "sourceName": "Telewebion Official", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "IR",
+    "tvgId": "IRIBTV2.ir",
+    "name": "IRIB TV2",
+    "category": "GENERAL",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://live-aburayhan1111.telewebion.ir/ek/tv2/live/1080p/index.m3u8", "sourceName": "Telewebion Official", "qualityHint": "1080p" },
+      { "url": "https://ncdn.telewebion.ir/tv2/live/playlist.m3u8", "sourceName": "Telewebion Official", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "IR",
+    "tvgId": "IRIBTV3.ir",
+    "name": "IRIB TV3",
+    "category": "SPORTS",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://live-aburayhan1112.telewebion.ir/ek/tv3/live/108050p/index.m3u8", "sourceName": "Telewebion Official", "qualityHint": "1080p" },
+      { "url": "https://ncdn.telewebion.ir/tv3/live/playlist.m3u8", "sourceName": "Telewebion Official", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "IR",
+    "tvgId": "IRIBVarzesh.ir",
+    "name": "IRIB Varzesh",
+    "category": "SPORTS",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://live-aburayhan1108.telewebion.ir/ek/varzesh/live/108050p/index.m3u8", "sourceName": "Telewebion Official", "qualityHint": "1080p" },
+      { "url": "https://ncdn.telewebion.ir/varzesh/live/playlist.m3u8", "sourceName": "Telewebion Official", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "IR",
+    "tvgId": "IRIBTV4.ir",
+    "name": "IRIB TV4",
+    "category": "DOCUMENTARY",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://ncdn.telewebion.ir/tv4/live/playlist.m3u8", "sourceName": "Telewebion Official", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "IR",
+    "tvgId": "IRIBTV5.ir",
+    "name": "IRIB TV5",
+    "category": "GENERAL",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://ncdn.telewebion.ir/tehran/live/playlist.m3u8", "sourceName": "Telewebion Official", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "IR",
+    "tvgId": "IRIBPooya.ir",
+    "name": "IRIB Pooya",
+    "category": "KIDS",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://live-aburayhan1112.telewebion.ir/ek/pooya/live/1080p/index.m3u8", "sourceName": "Telewebion Official", "qualityHint": "1080p" },
+      { "url": "https://ncdn.telewebion.ir/pooya/live/playlist.m3u8", "sourceName": "Telewebion Official", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "IR",
+    "tvgId": "IRIBNasim.ir",
+    "name": "IRIB Nasim",
+    "category": "ENTERTAINMENT",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://ncdn.telewebion.ir/nasim/live/playlist.m3u8", "sourceName": "Telewebion Official", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "IR",
+    "tvgId": "IRIBNamayesh.ir",
+    "name": "IRIB Namayesh",
+    "category": "MOVIES",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://ncdn.telewebion.ir/namayesh/live/playlist.m3u8", "sourceName": "Telewebion Official", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "IR",
+    "tvgId": "IRIBMostanad.ir",
+    "name": "IRIB Mostanad",
+    "category": "DOCUMENTARY",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://ncdn.telewebion.ir/mostanad/live/playlist.m3u8", "sourceName": "Telewebion Official", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "IR",
+    "tvgId": "IRINN.ir",
+    "name": "IRINN News",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://ncdn.telewebion.ir/irinn/live/playlist.m3u8", "sourceName": "Telewebion Official", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "IR",
+    "tvgId": "iFilmPersian.ir",
+    "name": "iFilm Persian",
+    "category": "MOVIES",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://live.presstv.co.uk/hls/ifilmfa.m3u8", "sourceName": "Official Public", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "IR",
+    "tvgId": "iFilm2.ir",
+    "name": "iFilm 2",
+    "category": "MOVIES",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://live.presstv.co.uk/hls/ifilm2.m3u8", "sourceName": "Official Public", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "IR",
+    "tvgId": "PressTV.ir",
+    "name": "Press TV",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://live.presstv.co.uk/hls/presstv.m3u8", "sourceName": "Official Public", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "TR",
+    "tvgId": "TRT1.tr",
+    "name": "TRT 1",
+    "category": "GENERAL",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://tv-trt1.medya.trt.com.tr/master.m3u8", "sourceName": "TRT Official", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "TR",
+    "tvgId": "TRTHaber.tr",
+    "name": "TRT Haber",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://tv-trthaber.medya.trt.com.tr/master.m3u8", "sourceName": "TRT Official", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "TR",
+    "tvgId": "TRTSpor.tr",
+    "name": "TRT Spor",
+    "category": "SPORTS",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://tv-trtspor1.medya.trt.com.tr/master.m3u8", "sourceName": "TRT Official", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "TR",
+    "tvgId": "TRTWorld.tr",
+    "name": "TRT World",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://tv-trtworld.medya.trt.com.tr/master.m3u8", "sourceName": "TRT Official", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "TR",
+    "tvgId": "TRTCocuk.tr",
+    "name": "TRT Cocuk",
+    "category": "KIDS",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://tv-trtcocuk.medya.trt.com.tr/master.m3u8", "sourceName": "TRT Official", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "TR",
+    "tvgId": "TRTBelgesel.tr",
+    "name": "TRT Belgesel",
+    "category": "DOCUMENTARY",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://tv-trtbelgesel.medya.trt.com.tr/master.m3u8", "sourceName": "TRT Official", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "TR",
+    "tvgId": "TRTMuzik.tr",
+    "name": "TRT Muzik",
+    "category": "MUSIC",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://tv-trtmuzik.medya.trt.com.tr/master.m3u8", "sourceName": "TRT Official", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "US",
+    "tvgId": "NASATV.us",
+    "name": "NASA TV Media",
+    "category": "DOCUMENTARY",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://ntv2.akamaized.net/hls/live/2013923/NASA-NTV2-HLS/master.m3u8", "sourceName": "NASA Public", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "US",
+    "tvgId": "ABCNewsLive.us",
+    "name": "ABC News Live",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://abcnews-streams.akamaized.net/hls/live/2023560/abcnewshudson1/master.m3u8", "sourceName": "Official Akamai", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "US",
+    "tvgId": "NBCNewsNOW.us",
+    "name": "NBC News NOW",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://d1bl6tskrpq9ze.cloudfront.net/hls/master.m3u8?ads.xumo_channelId=99984003", "sourceName": "Official FTA", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "US",
+    "tvgId": "FOXLiveNow.us",
+    "name": "FOX Live Now",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://fox-foxnewsnow-vizio.amagi.tv/playlist.m3u8", "sourceName": "Official FAST", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "UK",
+    "tvgId": "S4C.uk",
+    "name": "S4C",
+    "category": "GENERAL",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://live-uk.s4c-cdn.co.uk/out/v1/a0134f1fd5a2461b9422b574566d4442/live_uk.m3u8", "sourceName": "Public Broadcaster", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "UK",
+    "tvgId": "GBNews.uk",
+    "name": "GB News",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://live-gbnews.simplestreamcdn.com/live5/gbnews/bitrate1.isml/manifest.m3u8", "sourceName": "Official FTA", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "UK",
+    "tvgId": "TJC.uk",
+    "name": "TJC UK",
+    "category": "ENTERTAINMENT",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://cdn-shop-lc-01.akamaized.net/Content/HLS_HLS/Live/channel(TJCOTT)/index.m3u8", "sourceName": "Official FTA", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "DE",
+    "tvgId": "DWEnglish.de",
+    "name": "DW English",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8", "sourceName": "DW Official", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "DE",
+    "tvgId": "DWDeutsch.de",
+    "name": "DW Deutsch",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://dwamdstream106.akamaized.net/hls/live/2017965/dwstream106/index.m3u8", "sourceName": "DW Official", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "FR",
+    "tvgId": "France24EN.fr",
+    "name": "France 24 English",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://live.france24.com/hls/live/2037218-b/F24_EN_HI_HLS/master_5000.m3u8", "sourceName": "France 24 Official", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "FR",
+    "tvgId": "France24FR.fr",
+    "name": "France 24 Français",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://live.france24.com/hls/live/2037179-b/F24_FR_HI_HLS/master_5000.m3u8", "sourceName": "France 24 Official", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "FR",
+    "tvgId": "CGTNFrench.fr",
+    "name": "CGTN Français",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://news.cgtn.com/resource/live/french/cgtn-f.m3u8", "sourceName": "Official Public", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "AE",
+    "tvgId": "AlJazeeraAR.qa",
+    "name": "Al Jazeera Arabic",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://live-hls-web-aja.getaj.net/AJA/index.m3u8", "sourceName": "Official Public", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "AE",
+    "tvgId": "SkyNewsArabia.ae",
+    "name": "Sky News Arabia",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://live-stream.skynewsarabia.com/c-horizontal-channel/horizontal-stream/index.m3u8", "sourceName": "Official FTA", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "ES",
+    "tvgId": "TVEInternacional.es",
+    "name": "TVE Internacional",
+    "category": "GENERAL",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://rtvelivestream-rtveplayplus.rtve.es/rtvesec/int/tvei_eu_main_dvr_1080.m3u8", "sourceName": "RTVE Official", "qualityHint": "1080p" }
+    ]
+  },
+  {
+    "country": "IT",
+    "tvgId": "Rai1.it",
+    "name": "Rai 1",
+    "category": "GENERAL",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://d3k8wzt41aflvx.cloudfront.net/RAI1/Live.m3u8", "sourceName": "Official CloudFront", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "IT",
+    "tvgId": "La7.it",
+    "name": "La7",
+    "category": "GENERAL",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://d1chghleocc9sm.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-evfku205gqrtf/Live.m3u8", "sourceName": "Official CloudFront", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "RU",
+    "tvgId": "Mir24.ru",
+    "name": "Mir 24",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://hls-mirtv.cdnvideo.ru/mirtv-parampublish/mir24_2500/playlist.m3u8", "sourceName": "Official FTA", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "NL",
+    "tvgId": "RTVUtrecht.nl",
+    "name": "RTV Utrecht",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://d18rwjdhpr8dcw.cloudfront.net/live/rtvutrecht/rtvutrecht/index.m3u8", "sourceName": "Regional Public", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "CA",
+    "tvgId": "GlobalNews.ca",
+    "name": "Global News Canada",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://live.corusdigitaldev.com/groupd/live/49a91e7f-1023-430f-8d66-561055f3d0f7/live.isml/.m3u8", "sourceName": "Official FTA", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "AU",
+    "tvgId": "SkyNewsAU.au",
+    "name": "Sky News Extra AU",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://skynewsau-live.akamaized.net/hls/live/2002689/skynewsau-extra1/master.m3u8", "sourceName": "Official Akamai", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "BR",
+    "tvgId": "TVBrasil.br",
+    "name": "TV Brasil",
+    "category": "GENERAL",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://tvbrasil-stream.ebc.com.br/index.m3u8", "sourceName": "EBC Public", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "BR",
+    "tvgId": "TVCultura.br",
+    "name": "TV Cultura",
+    "category": "DOCUMENTARY",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://player-tvcultura.stream.uol.com.br/live/tvcultura.m3u8", "sourceName": "Public Broadcaster", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "AR",
+    "tvgId": "Canal26.ar",
+    "name": "Canal 26",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://stream-gtlc.telecentro.net.ar/hls/canal26hls/main.m3u8", "sourceName": "Official FTA", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "IN",
+    "tvgId": "IndiaToday.in",
+    "name": "India Today",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://indiatodaylive.akamaized.net/hls/live/2014320/indiatoday/indiatodaylive/playlist.m3u8", "sourceName": "Official Akamai", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "IN",
+    "tvgId": "WION.in",
+    "name": "WION",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://d7x8z4yuq42qn.cloudfront.net/index_7.m3u8", "sourceName": "Official FTA", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "JP",
+    "tvgId": "NHKWorld.jp",
+    "name": "NHK World Japan",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://masterpl.hls.nhkworld.jp/hls/w/live/master.m3u8", "sourceName": "NHK Official", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "KR",
+    "tvgId": "ArirangTV.kr",
+    "name": "Arirang TV",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://amdlive-ch01-ctnd-com.akamaized.net/arirang_1ch/smil:arirang_1ch.smil/playlist.m3u8", "sourceName": "Arirang Official", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "SA",
+    "tvgId": "SaudiQuran.sa",
+    "name": "Saudi Quran TV",
+    "category": "GENERAL",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://cdn-globecast.akamaized.net/live/eds/saudi_quran/hls_roku/index.m3u8", "sourceName": "Official Public", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "SA",
+    "tvgId": "SaudiSunnah.sa",
+    "name": "Saudi Sunnah TV",
+    "category": "GENERAL",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://cdn-globecast.akamaized.net/live/eds/saudi_sunnah/hls_roku/index.m3u8", "sourceName": "Official Public", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "SA",
+    "tvgId": "AlArabiya.sa",
+    "name": "Al Arabiya",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://live.alarabiya.net/alarabiapublish/alarabiya.smil/playlist.m3u8", "sourceName": "Official FTA", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "IQ",
+    "tvgId": "Rudaw.iq",
+    "name": "Rudaw TV",
+    "category": "NEWS",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://svs.itworkscdn.net/rudawlive/rudawlive.smil/playlist.m3u8", "sourceName": "Official FTA", "qualityHint": "HD" }
+    ]
+  },
+  {
+    "country": "AF",
+    "tvgId": "RTAAfghanistan.af",
+    "name": "RTA Afghanistan",
+    "category": "GENERAL",
+    "logoUrl": "",
+    "servers": [
+      { "url": "https://rtalive.com/rta/playlist.m3u8", "sourceName": "Public Broadcaster", "qualityHint": "HD" }
+    ]
+  }
+]

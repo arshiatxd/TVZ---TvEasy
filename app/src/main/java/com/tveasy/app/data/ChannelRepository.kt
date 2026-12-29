@@ -24,7 +24,7 @@ class ChannelRepository(
     private val network: NetworkModule
 ) {
     private val syncTtlMs = 12L * 60L * 60L * 1000L // 12 hours
-    private val starterVersion = 9
+    private val starterVersion = 10
 
     suspend fun ensureStarterSeeded() = withContext(Dispatchers.IO) {
         if (prefs.starterSeededVersion >= starterVersion && db.hasChannelsForCountry("IR_SAT")) {
@@ -113,8 +113,9 @@ class ChannelRepository(
                         val body = resp.body ?: return@use
                         BufferedReader(InputStreamReader(body.byteStream(), Charsets.UTF_8), 16 * 1024).use { reader ->
                             val parsed = M3uParser.parse(reader, sourceName = sourceHostLabel(url))
+                                .filter { it.url.startsWith("https://", true) && !it.url.contains(".jpg", true) && !it.url.contains(".png", true) }
                                 .map { it.copy(groupTitle = "Kids") }
-                            collected.addAll(parsed.take(MAX_ENTRIES_PER_SOURCE))
+                            collected.addAll(parsed.take(60))
                             successCount++
                         }
                     } else {
@@ -135,7 +136,7 @@ class ChannelRepository(
             db.getServerMemoryMap(),
             db.getWatchHistoryMap(),
             prefs.preferIranHalfPrice
-        )
+        ).take(60)
         db.replaceCountryChannels("KIDS", aggregated, updateSyncTime = true)
         Result.success(aggregated.size)
     }
@@ -255,9 +256,10 @@ class ChannelRepository(
     }
 
     suspend fun addCustomPlaylist(name: String, url: String): Result<Int> = withContext(Dispatchers.IO) {
-        val id = db.upsertCustomPlaylist(name, url, CountryCatalog.CODE_CUSTOM)
+        val cleanUrl = GithubM3uResolver.rewriteBlobToRaw(url) ?: url.trim()
+        val id = db.upsertCustomPlaylist(name, cleanUrl, CountryCatalog.CODE_CUSTOM)
         if (id <= 0L) return@withContext Result.failure(IllegalStateException("Failed to save playlist"))
-        syncCustomPlaylist(id, name, url)
+        syncCustomPlaylist(id, name, cleanUrl)
     }
 
     suspend fun addCustomChannel(name: String, urls: List<String>, logoUrl: String, category: ChannelCategory): Channel =

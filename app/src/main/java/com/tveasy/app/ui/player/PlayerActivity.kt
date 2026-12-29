@@ -97,6 +97,13 @@ class PlayerActivity : BaseActivity() {
     private var isVodMode: Boolean = false
     private var isSeekingVod: Boolean = false
     private var playbackSpeed: Float = 1.0f
+    private var seriesTitle: String = ""
+    private var seriesSeasonsJson: String = ""
+    private var seriesSeasonNumber: Int = 1
+    private var seriesEpisodeNumber: Int = 1
+    private data class MlEpRef(val number: Int, val uid: String)
+    private data class MlSeasonRef(val seasonNumber: Int, val episodes: List<MlEpRef>)
+    private var seriesSeasons: List<MlSeasonRef> = emptyList()
     private var triedDohExoFallbackForChannel: Boolean = false
     private var failover: ServerFailoverController? = null
 
@@ -279,6 +286,7 @@ class PlayerActivity : BaseActivity() {
                 )
             )
             binding.btnHudFav.visibility = View.GONE
+            initSeriesSwitcher(targetIntent)
             applyVodChrome()
             updateHudFocusChain()
             playChannel(directChannel, directCookie = directCookieGlobal)
@@ -1028,6 +1036,9 @@ class PlayerActivity : BaseActivity() {
         })
 
         binding.btnHudServers.setOnClickListener { showServersDialog() }
+        binding.btnHudPrevEp.setOnClickListener { stepSeriesEpisode(-1) }
+        binding.btnHudEpisode.setOnClickListener { showInPlayerSeriesDialog() }
+        binding.btnHudNextEp.setOnClickListener { stepSeriesEpisode(1) }
         binding.btnHudAudio.setOnClickListener { showAudioAndSubtitleDialog() }
         binding.btnHudQuality.setOnClickListener { showQualityAndAudioDialog() }
         binding.btnHudAspect.setOnClickListener { cycleAspectRatio() }
@@ -1400,6 +1411,118 @@ class PlayerActivity : BaseActivity() {
             .show()
     }
 
+    private fun initSeriesSwitcher(targetIntent: Intent) {
+        seriesTitle = targetIntent.getStringExtra(EXTRA_SERIES_TITLE).orEmpty()
+        seriesSeasonsJson = targetIntent.getStringExtra(EXTRA_SERIES_SEASONS_JSON).orEmpty()
+        seriesSeasonNumber = targetIntent.getIntExtra(EXTRA_SERIES_SEASON, 1)
+        seriesEpisodeNumber = targetIntent.getIntExtra(EXTRA_SERIES_EPISODE, 1)
+        seriesSeasons = parseSeriesSeasons(seriesSeasonsJson)
+        updateSeriesSwitcherUi()
+    }
+
+    private fun parseSeriesSeasons(raw: String): List<MlSeasonRef> {
+        if (raw.isBlank()) return emptyList()
+        return try {
+            val arr = org.json.JSONArray(raw)
+            val out = mutableListOf<MlSeasonRef>()
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                val sn = obj.optInt("seasonNumber", i + 1)
+                val epsArr = obj.optJSONArray("episodes") ?: continue
+                val eps = mutableListOf<MlEpRef>()
+                for (j in 0 until epsArr.length()) {
+                    val eo = epsArr.optJSONObject(j) ?: continue
+                    val uid = eo.optString("uid")
+                    if (uid.isNotBlank()) eps.add(MlEpRef(eo.optInt("number", j + 1), uid))
+                }
+                if (eps.isNotEmpty()) out.add(MlSeasonRef(sn, eps))
+            }
+            out
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    private fun updateSeriesSwitcherUi() {
+        val show = seriesSeasons.isNotEmpty()
+        binding.btnHudPrevEp.visibility = if (show) View.VISIBLE else View.GONE
+        binding.btnHudEpisode.visibility = if (show) View.VISIBLE else View.GONE
+        binding.btnHudNextEp.visibility = if (show) View.VISIBLE else View.GONE
+        if (show) {
+            binding.btnHudEpisode.text = "S${seriesSeasonNumber} E${seriesEpisodeNumber} ▾"
+        }
+    }
+
+    private fun stepSeriesEpisode(delta: Int) {
+        if (seriesSeasons.isEmpty()) return
+        val sIdx = seriesSeasons.indexOfFirst { it.seasonNumber == seriesSeasonNumber }.coerceAtLeast(0)
+        val curSeason = seriesSeasons[sIdx]
+        val eIdx = curSeason.episodes.indexOfFirst { it.number == seriesEpisodeNumber }.coerceAtLeast(0)
+        var ns = sIdx
+        var ne = eIdx + delta
+        if (ne < 0) {
+            if (ns > 0) { ns -= 1; ne = seriesSeasons[ns].episodes.lastIndex } else return
+        } else if (ne >= curSeason.episodes.size) {
+            if (ns < seriesSeasons.lastIndex) { ns += 1; ne = 0 } else return
+        }
+        switchToMlEpisode(seriesSeasons[ns].seasonNumber, seriesSeasons[ns].episodes[ne])
+    }
+
+    private fun showInPlayerSeriesDialog() {
+        if (seriesSeasons.isEmpty()) return
+        val sLabels = seriesSeasons.map { "${getString(R.string.season_number, it.seasonNumber)} (${it.episodes.size})" }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("$seriesTitle — ${getString(R.string.select_season)}")
+            .setItems(sLabels) { d, sIdx ->
+                d.dismiss()
+                val season = seriesSeasons[sIdx]
+                val eLabels = season.episodes.map { getString(R.string.episode_number, it.number) }.toTypedArray()
+                AlertDialog.Builder(this)
+                    .setTitle("$seriesTitle — S${season.seasonNumber}")
+                    .setItems(eLabels) { d2, eIdx ->
+                        d2.dismiss()
+                        switchToMlEpisode(season.seasonNumber, season.episodes[eIdx])
+                    }
+                    .setNegativeButton(R.string.cancel, null)
+                    .show()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun switchToMlEpisode(seasonNumber: Int, ep: MlEpRef) {
+        lifecycleScope.launch {
+            binding.loadingOverlay.visibility = View.VISIBLE
+            binding.loadingText.text = "S${seasonNumber} E${ep.number}…"
+            val stream = app.movieLandClient.fetchEpisodeStream(ep.uid).getOrNull()
+            if (stream == null || stream.url.isBlank()) {
+                binding.loadingOverlay.visibility = View.GONE
+                Toast.makeText(this@PlayerActivity, R.string.all_servers_failed, Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            seriesSeasonNumber = seasonNumber
+            seriesEpisodeNumber = ep.number
+            updateSeriesSwitcherUi()
+            val newTitle = "$seriesTitle (S${seasonNumber} E${ep.number})"
+            val nextChannel = Channel(
+                id = "DIRECT:${stream.url}",
+                name = newTitle,
+                normalizedKey = "direct",
+                countryCode = "IR",
+                servers = listOf(
+                    ServerStream(
+                        url = stream.url,
+                        label = getString(R.string.server_iran_movieland),
+                        sourceName = "VOD",
+                        userAgent = app.prefs.customUserAgent,
+                        referer = stream.referer
+                    )
+                )
+            )
+            playChannel(nextChannel, directCookie = directCookieGlobal)
+        }
+    }
+
     private fun showServersDialog() {
         val ch = currentChannel ?: return
         val ctrl = failover ?: return
@@ -1693,6 +1816,10 @@ class PlayerActivity : BaseActivity() {
         const val EXTRA_USER_AGENT = "user_agent"
         const val EXTRA_COOKIE = "cookie"
         const val EXTRA_IS_VOD = "is_vod"
+        const val EXTRA_SERIES_TITLE = "series_title"
+        const val EXTRA_SERIES_SEASONS_JSON = "series_seasons_json"
+        const val EXTRA_SERIES_SEASON = "series_season"
+        const val EXTRA_SERIES_EPISODE = "series_episode"
 
         private const val ACTION_PIP_TOGGLE_PLAY = "com.tveasy.app.PIP_TOGGLE_PLAY"
         private const val ACTION_PIP_NEXT_CHANNEL = "com.tveasy.app.PIP_NEXT_CHANNEL"

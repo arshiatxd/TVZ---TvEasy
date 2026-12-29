@@ -45,6 +45,7 @@ class LiveTvFragment : Fragment() {
     private lateinit var btnRefresh: ImageButton
     private lateinit var searchBox: View
     private lateinit var searchInput: EditText
+    private lateinit var btnClearSearch: ImageButton
     private lateinit var syncProgress: ProgressBar
     private lateinit var emptyText: TextView
 
@@ -114,6 +115,7 @@ class LiveTvFragment : Fragment() {
         btnRefresh = v.findViewById(R.id.btnRefresh)
         searchBox = v.findViewById(R.id.searchBox)
         searchInput = v.findViewById(R.id.searchInput)
+        btnClearSearch = v.findViewById(R.id.btnClearSearch)
         syncProgress = v.findViewById(R.id.syncProgress)
         emptyText = v.findViewById(R.id.emptyText)
 
@@ -251,11 +253,19 @@ class LiveTvFragment : Fragment() {
             }
         }
 
+        btnClearSearch.setOnClickListener {
+            searchInput.setText("")
+            currentQuery = ""
+            btnClearSearch.visibility = View.GONE
+            loadChannels(triggerAutoSync = false)
+        }
+
         searchInput.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
             override fun afterTextChanged(s: Editable?) {
                 val query = s?.toString().orEmpty()
+                btnClearSearch.visibility = if (query.isNotEmpty()) View.VISIBLE else View.GONE
                 searchJob?.cancel()
                 searchJob = viewLifecycleOwner.lifecycleScope.launch {
                     delay(200)
@@ -299,10 +309,21 @@ class LiveTvFragment : Fragment() {
 
             if (list.isEmpty()) {
                 emptyText.visibility = View.VISIBLE
+                val isThirdCountry = selectedCountry !in setOf(
+                    CountryCatalog.CODE_FAVORITES,
+                    CountryCatalog.CODE_RECENT,
+                    CountryCatalog.CODE_CUSTOM,
+                    CountryCatalog.CODE_IR_SAT,
+                    CountryCatalog.CODE_IR,
+                    CountryCatalog.CODE_TR,
+                    CountryCatalog.CODE_SPORTS,
+                    "US", "UK", "DE", "FR", "IT", "ES", "CA"
+                ) && currentQuery.isBlank()
                 emptyText.setText(
-                    when (selectedCountry) {
-                        CountryCatalog.CODE_FAVORITES -> R.string.empty_favorites
-                        CountryCatalog.CODE_RECENT -> R.string.empty_recent
+                    when {
+                        selectedCountry == CountryCatalog.CODE_FAVORITES -> R.string.empty_favorites
+                        selectedCountry == CountryCatalog.CODE_RECENT -> R.string.empty_recent
+                        isThirdCountry -> R.string.third_country_note
                         else -> R.string.empty_channels
                     }
                 )

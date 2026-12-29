@@ -16,12 +16,15 @@ import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.widget.AppCompatButton
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.tveasy.app.R
 import com.tveasy.app.TvEasyApp
+import com.tveasy.app.data.GithubM3uResolver
+import com.tveasy.app.data.GithubM3uResult
 import com.tveasy.app.databinding.FragmentCustomBinding
 import com.tveasy.app.model.Channel
 import com.tveasy.app.model.ChannelCategory
@@ -40,6 +43,7 @@ class CustomChannelsFragment : Fragment() {
     private lateinit var app: TvEasyApp
     private lateinit var channelAdapter: ChannelRowAdapter
     private var currentChannels: List<Channel> = emptyList()
+    private var selectedCategory: ChannelCategory = ChannelCategory.ALL
     private var currentQuery = ""
     private var searchJob: Job? = null
 
@@ -70,11 +74,13 @@ class CustomChannelsFragment : Fragment() {
 
         binding.btnAddCustomChannel.setOnClickListener { showAddChannelDialog() }
         binding.btnAddCustomM3u.setOnClickListener { showAddM3uDialog() }
+        binding.btnClearCustomSearch.setOnClickListener { binding.customSearchInput.setText("") }
         binding.customSearchInput.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
             override fun afterTextChanged(s: Editable?) {
                 val q = s?.toString().orEmpty()
+                binding.btnClearCustomSearch.visibility = if (q.isNotEmpty()) View.VISIBLE else View.GONE
                 searchJob?.cancel()
                 searchJob = viewLifecycleOwner.lifecycleScope.launch {
                     delay(180)
@@ -84,6 +90,7 @@ class CustomChannelsFragment : Fragment() {
             }
         })
 
+        renderCategoryChips()
         renderPlaylistsStrip()
         loadChannels()
     }
@@ -102,9 +109,39 @@ class CustomChannelsFragment : Fragment() {
         _binding = null
     }
 
+    private fun renderCategoryChips() {
+        val box = _binding?.customCategoryChips ?: return
+        box.removeAllViews()
+        val ctx = requireContext()
+        val d = resources.displayMetrics.density
+        for (cat in ChannelCategory.entries) {
+            val btn = AppCompatButton(ctx).apply {
+                text = getString(cat.labelRes)
+                textSize = 11.5f
+                isAllCaps = false
+                setBackgroundResource(R.drawable.bg_focusable_chip)
+                setTextColor(ContextCompat.getColorStateList(ctx, R.color.focus_button_text))
+                setPadding((12 * d).toInt(), 0, (12 * d).toInt(), 0)
+                minWidth = 0
+                minimumWidth = 0
+                isSelected = selectedCategory == cat
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    (30 * d).toInt()
+                ).apply { marginEnd = (6 * d).toInt() }
+                setOnClickListener {
+                    selectedCategory = cat
+                    renderCategoryChips()
+                    loadChannels()
+                }
+            }
+            box.addView(btn)
+        }
+    }
+
     private fun loadChannels() {
         viewLifecycleOwner.lifecycleScope.launch {
-            val list = app.repository.getChannels(CountryCatalog.CODE_CUSTOM, ChannelCategory.ALL, currentQuery)
+            val list = app.repository.getChannels(CountryCatalog.CODE_CUSTOM, selectedCategory, currentQuery)
             currentChannels = list
             if (_binding == null) return@launch
             channelAdapter.submitList(list)
@@ -260,7 +297,7 @@ class CustomChannelsFragment : Fragment() {
             setPadding(40, 24, 40, 12)
         }
         val nameInput = EditText(ctx).apply { hint = getString(R.string.playlist_name_hint) }
-        val urlInput = EditText(ctx).apply { hint = getString(R.string.playlist_url_hint) }
+        val urlInput = EditText(ctx).apply { hint = getString(R.string.github_m3u_hint) }
         layout.addView(nameInput)
         layout.addView(urlInput)
 
@@ -268,22 +305,60 @@ class CustomChannelsFragment : Fragment() {
             .setTitle(R.string.custom_add_m3u)
             .setView(layout)
             .setPositiveButton(R.string.save) { _, _ ->
-                val url = urlInput.text.toString().trim()
-                val name = nameInput.text.toString().trim().ifBlank { "My M3U" }
-                if (!url.startsWith("http://", true) && !url.startsWith("https://", true)) {
+                val rawUrl = urlInput.text.toString().trim()
+                val name = nameInput.text.toString().trim()
+                if (!rawUrl.startsWith("http://", true) && !rawUrl.startsWith("https://", true)) {
                     Toast.makeText(ctx, R.string.invalid_url, Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
                 binding.customProgress.visibility = View.VISIBLE
                 viewLifecycleOwner.lifecycleScope.launch {
-                    val res = app.repository.addCustomPlaylist(name, url)
-                    if (_binding != null) binding.customProgress.visibility = View.INVISIBLE
-                    res.onSuccess { count ->
-                        Toast.makeText(ctx, getString(R.string.sync_complete, count), Toast.LENGTH_SHORT).show()
-                        renderPlaylistsStrip()
-                        loadChannels()
-                    }.onFailure {
-                        Toast.makeText(ctx, R.string.sync_failed, Toast.LENGTH_SHORT).show()
+                    val gh = GithubM3uResolver.resolve(rawUrl, app.network)
+                    when (gh) {
+                        is GithubM3uResult.Discovered -> {
+                            if (_binding != null) binding.customProgress.visibility = View.INVISIBLE
+                            if (gh.files.isEmpty()) {
+                                Toast.makeText(ctx, R.string.sync_failed, Toast.LENGTH_SHORT).show()
+                                return@launch
+                            }
+                            val labels = gh.files.map { it.name }.toTypedArray()
+                            AlertDialog.Builder(ctx)
+                                .setTitle(gh.repoName)
+                                .setItems(labels) { d, which ->
+                                    d.dismiss()
+                                    val pick = gh.files[which]
+                                    if (_binding != null) binding.customProgress.visibility = View.VISIBLE
+                                    viewLifecycleOwner.lifecycleScope.launch {
+                                        val res = app.repository.addCustomPlaylist(pick.name, pick.rawUrl)
+                                        if (_binding != null) binding.customProgress.visibility = View.INVISIBLE
+                                        res.onSuccess { count ->
+                                            Toast.makeText(ctx, getString(R.string.sync_complete, count), Toast.LENGTH_SHORT).show()
+                                            renderPlaylistsStrip()
+                                            loadChannels()
+                                        }.onFailure { Toast.makeText(ctx, R.string.sync_failed, Toast.LENGTH_SHORT).show() }
+                                    }
+                                }
+                                .setNegativeButton(R.string.cancel, null)
+                                .show()
+                        }
+                        is GithubM3uResult.RawUrl -> {
+                            val res = app.repository.addCustomPlaylist(name.ifBlank { gh.suggestedName }, gh.url)
+                            if (_binding != null) binding.customProgress.visibility = View.INVISIBLE
+                            res.onSuccess { count ->
+                                Toast.makeText(ctx, getString(R.string.sync_complete, count), Toast.LENGTH_SHORT).show()
+                                renderPlaylistsStrip()
+                                loadChannels()
+                            }.onFailure { Toast.makeText(ctx, R.string.sync_failed, Toast.LENGTH_SHORT).show() }
+                        }
+                        null -> {
+                            val res = app.repository.addCustomPlaylist(name.ifBlank { "My M3U" }, rawUrl)
+                            if (_binding != null) binding.customProgress.visibility = View.INVISIBLE
+                            res.onSuccess { count ->
+                                Toast.makeText(ctx, getString(R.string.sync_complete, count), Toast.LENGTH_SHORT).show()
+                                renderPlaylistsStrip()
+                                loadChannels()
+                            }.onFailure { Toast.makeText(ctx, R.string.sync_failed, Toast.LENGTH_SHORT).show() }
+                        }
                     }
                 }
             }

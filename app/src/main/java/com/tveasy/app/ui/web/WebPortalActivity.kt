@@ -86,6 +86,12 @@ class WebPortalActivity : BaseActivity() {
     private var detectedStream: SniffedStream? = null
     private var autoHandedOffForCurrentUrl: Boolean = false
     private var autoDownloadMode: Boolean = false
+    private var seriesTitle: String = ""
+    private var seriesTmdbId: Int = 0
+    private var seriesSeasonNumber: Int = 1
+    private var seriesEpisodeNumber: Int = 1
+    private data class SfSeasonRef(val seasonNumber: Int, val episodeCount: Int)
+    private var seriesSeasons: List<SfSeasonRef> = emptyList()
     private var webViewMajorVersion: Int = 0
 
     private var lastSysBarsLeft = 0
@@ -174,6 +180,7 @@ class WebPortalActivity : BaseActivity() {
         updateCursorVisibility()
         binding.btnNextServer.visibility = if (portalUrls.size > 1) View.VISIBLE else View.GONE
         binding.btnWebPip.visibility = if (pipSupported) View.VISIBLE else View.GONE
+        initWebSeriesSwitcher()
 
         bindToolbar()
         configureWebView()
@@ -188,6 +195,87 @@ class WebPortalActivity : BaseActivity() {
         if (DeviceUtils.isTv(this) && wrapInIframe) {
             hudHandler.postDelayed(autoFullscreenRunnable, 3_500L)
         }
+    }
+
+    private fun initWebSeriesSwitcher() {
+        seriesTitle = intent.getStringExtra(EXTRA_SERIES_TITLE).orEmpty()
+        seriesTmdbId = intent.getIntExtra(EXTRA_SERIES_TMDB_ID, 0)
+        seriesSeasonNumber = intent.getIntExtra(EXTRA_SERIES_SEASON, 1)
+        seriesEpisodeNumber = intent.getIntExtra(EXTRA_SERIES_EPISODE, 1)
+        val raw = intent.getStringExtra(EXTRA_SERIES_SEASONS_JSON).orEmpty()
+        seriesSeasons = if (raw.isBlank() || seriesTmdbId <= 0) emptyList() else try {
+            val arr = org.json.JSONArray(raw)
+            (0 until arr.length()).mapNotNull { i ->
+                val obj = arr.optJSONObject(i) ?: return@mapNotNull null
+                SfSeasonRef(obj.optInt("seasonNumber", i + 1), obj.optInt("episodeCount", 12).coerceAtLeast(1))
+            }
+        } catch (_: Exception) { emptyList() }
+        updateWebSeriesUi()
+    }
+
+    private fun updateWebSeriesUi() {
+        val show = seriesSeasons.isNotEmpty() && seriesTmdbId > 0
+        binding.btnWebPrevEp.visibility = if (show) View.VISIBLE else View.GONE
+        binding.btnWebEpisode.visibility = if (show) View.VISIBLE else View.GONE
+        binding.btnWebNextEp.visibility = if (show) View.VISIBLE else View.GONE
+        if (show) binding.btnWebEpisode.text = "S${seriesSeasonNumber} E${seriesEpisodeNumber} ▾"
+    }
+
+    private fun stepWebSeriesEpisode(delta: Int) {
+        if (seriesSeasons.isEmpty() || seriesTmdbId <= 0) return
+        val sIdx = seriesSeasons.indexOfFirst { it.seasonNumber == seriesSeasonNumber }.coerceAtLeast(0)
+        val cur = seriesSeasons[sIdx]
+        var ns = sIdx
+        var ne = seriesEpisodeNumber + delta
+        if (ne < 1) {
+            if (ns > 0) { ns -= 1; ne = seriesSeasons[ns].episodeCount } else return
+        } else if (ne > cur.episodeCount) {
+            if (ns < seriesSeasons.lastIndex) { ns += 1; ne = 1 } else return
+        }
+        switchToWebEpisode(seriesSeasons[ns].seasonNumber, ne)
+    }
+
+    private fun showWebSeriesPicker() {
+        if (seriesSeasons.isEmpty() || seriesTmdbId <= 0) return
+        val sLabels = seriesSeasons.map { "${getString(R.string.season_number, it.seasonNumber)} (${it.episodeCount})" }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("$seriesTitle — ${getString(R.string.select_season)}")
+            .setItems(sLabels) { d, sIdx ->
+                d.dismiss()
+                val s = seriesSeasons[sIdx]
+                val count = s.episodeCount.coerceIn(1, 200)
+                val eLabels = Array(count) { i -> getString(R.string.episode_number, i + 1) }
+                AlertDialog.Builder(this)
+                    .setTitle("$seriesTitle — S${s.seasonNumber}")
+                    .setItems(eLabels) { d2, epIdx ->
+                        d2.dismiss()
+                        switchToWebEpisode(s.seasonNumber, epIdx + 1)
+                    }
+                    .setNegativeButton(R.string.cancel, null)
+                    .show()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun switchToWebEpisode(seasonNumber: Int, episodeNumber: Int) {
+        val legacyWv = webViewMajorVersion in 1..79
+        val servers = com.tveasy.app.data.SweetFoxEmbedBuilder.buildServers("tv", seriesTmdbId, seasonNumber, episodeNumber, forLegacyWebView = legacyWv)
+        if (servers.isEmpty()) return
+        seriesSeasonNumber = seasonNumber
+        seriesEpisodeNumber = episodeNumber
+        portalTitle = "$seriesTitle (S${seasonNumber} E${episodeNumber})"
+        portalUrls = servers.map { it.url }
+        portalLabels = servers.map { it.label }
+        currentUrlIndex = 0
+        autoHandedOffForCurrentUrl = false
+        updateWebSeriesUi()
+        binding.webTitle.text = "$portalTitle • ${portalLabels.first()}"
+        binding.webHudTitle.text = binding.webTitle.text
+        binding.btnWebServers.text = "1/${portalUrls.size}"
+        binding.btnNextServer.visibility = if (portalUrls.size > 1) View.VISIBLE else View.GONE
+        binding.webErrorBox.visibility = View.GONE
+        loadPortalUrl(portalUrls.first())
     }
 
     private fun portalLabelsFallback(url: String, index: Int): String {
@@ -252,6 +340,9 @@ class WebPortalActivity : BaseActivity() {
             if (portalUrls.size <= 1) return@setOnClickListener
             switchToPortalServer((currentUrlIndex + 1) % portalUrls.size)
         }
+        binding.btnWebPrevEp.setOnClickListener { stepWebSeriesEpisode(-1) }
+        binding.btnWebEpisode.setOnClickListener { showWebSeriesPicker() }
+        binding.btnWebNextEp.setOnClickListener { stepWebSeriesEpisode(1) }
         binding.btnWebFullscreen.setOnClickListener { setPortalFullscreen(!isImmersiveFullscreen) }
         binding.btnToggleCursor.setOnClickListener {
             cursorModeEnabled = !cursorModeEnabled
@@ -1301,6 +1392,11 @@ class WebPortalActivity : BaseActivity() {
         const val EXTRA_WRAP_IN_IFRAME = "wrap_in_iframe"
         const val EXTRA_AUTO_DOWNLOAD = "auto_download"
         const val EXTRA_IS_VOD = "is_vod"
+        const val EXTRA_SERIES_TITLE = "series_title"
+        const val EXTRA_SERIES_SEASONS_JSON = "series_seasons_json"
+        const val EXTRA_SERIES_TMDB_ID = "series_tmdb_id"
+        const val EXTRA_SERIES_SEASON = "series_season"
+        const val EXTRA_SERIES_EPISODE = "series_episode"
 
         private val FORCE_FULLSCREEN_VIDEO_JS = """
             (function(){
@@ -1323,6 +1419,49 @@ class WebPortalActivity : BaseActivity() {
               if(!String.prototype.replaceAll){String.prototype.replaceAll=function(s,r){return this.split(s).join(r);};}
               try{
                 window.open=function(){return {closed:false,close:function(){},focus:function(){},blur:function(){},postMessage:function(){}};};
+                if(!document.getElementById('__tveasy_adcss')){
+                  var st=document.createElement('style');
+                  st.id='__tveasy_adcss';
+                  st.textContent='[id*="ad-"],[class*="ad-banner"],[class*="popunder"],[class*="adblock-overlay"],.adsbygoogle,ins.adsbygoogle,iframe[src*="doubleclick"],iframe[src*="exoclick"],iframe[src*="adsterra"],iframe[src*="popads"]{display:none!important;pointer-events:none!important;width:0!important;height:0!important;}';
+                  (document.head||document.documentElement).appendChild(st);
+                }
+                if(!window.__tveasyAdTrapInstalled){
+                  window.__tveasyAdTrapInstalled=true;
+                  document.addEventListener('click',function(e){
+                    var el=e.target;
+                    while(el&&el!==document.body){
+                      if(el.tagName==='A'&&el.target==='_blank'){
+                        var href=(el.href||'').toLowerCase();
+                        if(/pop|click|bet|1xbet|melbet|track|zone|redirect|ads|adult|cam/.test(href)){
+                          e.preventDefault();e.stopPropagation();return false;
+                        }
+                      }
+                      el=el.parentElement;
+                    }
+                  },true);
+                  var cleanTraps=function(){
+                    try{
+                      var nodes=document.querySelectorAll('div,a,section');
+                      for(var i=0;i<nodes.length;i++){
+                        var n=nodes[i];
+                        var cs=window.getComputedStyle(n);
+                        var z=parseInt(cs.zIndex,10)||0;
+                        if((cs.position==='fixed'||cs.position==='absolute')&&z>=999){
+                          var r=n.getBoundingClientRect();
+                          var op=parseFloat(cs.opacity);
+                          var isOverlay=r.width>=window.innerWidth*0.65&&r.height>=window.innerHeight*0.65;
+                          var hasVideo=n.querySelector('video,iframe');
+                          if(isOverlay&&!hasVideo&&(op<=0.08||cs.backgroundColor==='rgba(0, 0, 0, 0)'||cs.cursor==='pointer')){
+                            n.parentNode&&n.parentNode.removeChild(n);
+                          }
+                        }
+                      }
+                    }catch(err){}
+                  };
+                  setTimeout(cleanTraps,800);
+                  setTimeout(cleanTraps,2500);
+                  setInterval(cleanTraps,4000);
+                }
               }catch(e){}
             })();
         """.trimIndent()

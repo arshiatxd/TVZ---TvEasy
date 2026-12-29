@@ -14,6 +14,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -26,6 +27,8 @@ import coil.annotation.ExperimentalCoilApi
 import com.tveasy.app.BuildConfig
 import com.tveasy.app.R
 import com.tveasy.app.TvEasyApp
+import com.tveasy.app.data.GithubM3uResolver
+import com.tveasy.app.data.GithubM3uResult
 import com.tveasy.app.data.PrefsManager
 import com.tveasy.app.databinding.FragmentSettingsBinding
 import com.tveasy.app.model.ChannelCategory
@@ -119,14 +122,8 @@ class SettingsFragment : Fragment() {
             PrefsManager.AppThemeMode.SYSTEM -> getString(R.string.theme_system)
         }
         binding.rowTheme.text = "${getString(R.string.settings_theme)}: $themeLabel"
-        val fontLabel = when {
-            prefs.fontScale <= 0.88f -> getString(R.string.font_small)
-            prefs.fontScale >= 1.38f -> getString(R.string.font_tv_jumbo)
-            prefs.fontScale >= 1.25f -> getString(R.string.font_xlarge)
-            prefs.fontScale >= 1.12f -> getString(R.string.font_large)
-            else -> getString(R.string.font_normal)
-        }
-        binding.rowFontSize.text = "${getString(R.string.settings_font_size)}: $fontLabel"
+        val fontPct = (prefs.fontScale * 100).toInt()
+        binding.rowFontSize.text = "${getString(R.string.settings_font_size)}: $fontPct%"
         val dlFolderLabel = if (prefs.customDownloadTreeUri.isBlank()) {
             getString(R.string.download_folder_default)
         } else {
@@ -214,19 +211,69 @@ class SettingsFragment : Fragment() {
     }
 
     private fun showFontSizeDialog() {
-        val labels = arrayOf(
-            getString(R.string.font_small),
-            getString(R.string.font_normal),
-            getString(R.string.font_large),
-            getString(R.string.font_xlarge),
-            getString(R.string.font_tv_jumbo)
-        )
-        val scales = floatArrayOf(0.85f, 1.0f, 1.15f, 1.30f, 1.45f)
-        val currentIdx = scales.indices.minByOrNull { kotlin.math.abs(scales[it] - app.prefs.fontScale) } ?: 1
-        AlertDialog.Builder(requireContext())
+        val ctx = requireContext()
+        val d = resources.displayMetrics.density
+        val container = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((20 * d).toInt(), (14 * d).toInt(), (20 * d).toInt(), (8 * d).toInt())
+        }
+
+        var selectedPct = (((app.prefs.fontScale * 100f) / 5f).toInt() * 5).coerceIn(60, 200)
+        val readout = TextView(ctx).apply {
+            text = "${getString(R.string.font_custom_label)}: $selectedPct%"
+            textSize = 15f
+            setTextColor(ContextCompat.getColor(ctx, R.color.text_primary))
+            setPadding(0, 0, 0, (8 * d).toInt())
+        }
+        val seekBar = SeekBar(ctx).apply {
+            max = 28 // 60% .. 200% in 5% steps
+            progress = ((selectedPct - 60) / 5).coerceIn(0, 28)
+        }
+        seekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
+                selectedPct = 60 + progress * 5
+                readout.text = "${getString(R.string.font_custom_label)}: $selectedPct%"
+            }
+            override fun onStartTrackingTouch(sb: SeekBar?) = Unit
+            override fun onStopTrackingTouch(sb: SeekBar?) = Unit
+        })
+
+        val presetsRow = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(0, (12 * d).toInt(), 0, (4 * d).toInt())
+        }
+        for (preset in intArrayOf(75, 100, 125, 150, 175)) {
+            val btn = TextView(ctx).apply {
+                text = "$preset%"
+                textSize = 12f
+                gravity = Gravity.CENTER
+                setTextColor(ContextCompat.getColor(ctx, R.color.text_primary))
+                setBackgroundResource(R.drawable.bg_focusable_chip)
+                setPadding((10 * d).toInt(), (8 * d).toInt(), (10 * d).toInt(), (8 * d).toInt())
+                isFocusable = true
+                isClickable = true
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginEnd = (4 * d).toInt()
+                }
+                setOnClickListener {
+                    selectedPct = preset
+                    seekBar.progress = ((preset - 60) / 5).coerceIn(0, 28)
+                    readout.text = "${getString(R.string.font_custom_label)}: $selectedPct%"
+                }
+            }
+            presetsRow.addView(btn)
+        }
+
+        container.addView(readout)
+        container.addView(seekBar)
+        container.addView(presetsRow)
+
+        AlertDialog.Builder(ctx)
             .setTitle(R.string.settings_font_size)
-            .setSingleChoiceItems(labels, currentIdx) { dialog, which ->
-                app.prefs.fontScale = scales[which]
+            .setView(container)
+            .setPositiveButton(R.string.save) { dialog, _ ->
+                app.prefs.fontScale = (selectedPct / 100f).coerceIn(0.60f, 2.00f)
                 dialog.dismiss()
                 requireActivity().recreate()
             }
@@ -329,7 +376,7 @@ class SettingsFragment : Fragment() {
             setPadding(40, 24, 40, 12)
         }
         val nameInput = EditText(ctx).apply { hint = getString(R.string.playlist_name_hint) }
-        val urlInput = EditText(ctx).apply { hint = getString(R.string.playlist_url_hint) }
+        val urlInput = EditText(ctx).apply { hint = getString(R.string.github_m3u_hint) }
         layout.addView(nameInput)
         layout.addView(urlInput)
 
@@ -337,20 +384,52 @@ class SettingsFragment : Fragment() {
             .setTitle(R.string.settings_add_m3u)
             .setView(layout)
             .setPositiveButton(R.string.save) { _, _ ->
-                val url = urlInput.text.toString().trim()
-                val name = nameInput.text.toString().trim().ifBlank { "My M3U" }
-                if (!url.startsWith("http://", true) && !url.startsWith("https://", true)) {
+                val rawUrl = urlInput.text.toString().trim()
+                val name = nameInput.text.toString().trim()
+                if (!rawUrl.startsWith("http://", true) && !rawUrl.startsWith("https://", true)) {
                     Toast.makeText(ctx, R.string.invalid_url, Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
                 Toast.makeText(ctx, R.string.syncing, Toast.LENGTH_SHORT).show()
                 viewLifecycleOwner.lifecycleScope.launch {
-                    val res = app.repository.addCustomPlaylist(name, url)
-                    res.onSuccess { count ->
-                        Toast.makeText(ctx, getString(R.string.sync_complete, count), Toast.LENGTH_SHORT).show()
-                        renderCustomPlaylists()
-                    }.onFailure {
-                        Toast.makeText(ctx, R.string.sync_failed, Toast.LENGTH_SHORT).show()
+                    val gh = GithubM3uResolver.resolve(rawUrl, app.network)
+                    when (gh) {
+                        is GithubM3uResult.Discovered -> {
+                            if (gh.files.isEmpty()) {
+                                Toast.makeText(ctx, R.string.sync_failed, Toast.LENGTH_SHORT).show()
+                                return@launch
+                            }
+                            val labels = gh.files.map { it.name }.toTypedArray()
+                            AlertDialog.Builder(ctx)
+                                .setTitle(gh.repoName)
+                                .setItems(labels) { d, which ->
+                                    d.dismiss()
+                                    val pick = gh.files[which]
+                                    viewLifecycleOwner.lifecycleScope.launch {
+                                        val r = app.repository.addCustomPlaylist(pick.name, pick.rawUrl)
+                                        r.onSuccess { c ->
+                                            Toast.makeText(ctx, getString(R.string.sync_complete, c), Toast.LENGTH_SHORT).show()
+                                            renderCustomPlaylists()
+                                        }.onFailure { Toast.makeText(ctx, R.string.sync_failed, Toast.LENGTH_SHORT).show() }
+                                    }
+                                }
+                                .setNegativeButton(R.string.cancel, null)
+                                .show()
+                        }
+                        is GithubM3uResult.RawUrl -> {
+                            val res = app.repository.addCustomPlaylist(name.ifBlank { gh.suggestedName }, gh.url)
+                            res.onSuccess { count ->
+                                Toast.makeText(ctx, getString(R.string.sync_complete, count), Toast.LENGTH_SHORT).show()
+                                renderCustomPlaylists()
+                            }.onFailure { Toast.makeText(ctx, R.string.sync_failed, Toast.LENGTH_SHORT).show() }
+                        }
+                        null -> {
+                            val res = app.repository.addCustomPlaylist(name.ifBlank { "My M3U" }, rawUrl)
+                            res.onSuccess { count ->
+                                Toast.makeText(ctx, getString(R.string.sync_complete, count), Toast.LENGTH_SHORT).show()
+                                renderCustomPlaylists()
+                            }.onFailure { Toast.makeText(ctx, R.string.sync_failed, Toast.LENGTH_SHORT).show() }
+                        }
                     }
                 }
             }

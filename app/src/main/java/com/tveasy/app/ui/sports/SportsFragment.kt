@@ -21,8 +21,11 @@ import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import com.tveasy.app.R
 import com.tveasy.app.TvEasyApp
+import com.tveasy.app.data.AparatLiveItem
 import com.tveasy.app.data.PpvEvent
 import com.tveasy.app.data.PpvStreamBucket
+import com.tveasy.app.data.ScheduledMatch
+import com.tveasy.app.data.SportsScheduleClient
 import com.tveasy.app.databinding.FragmentSportsBinding
 import com.tveasy.app.databinding.ItemPpvEventBinding
 import com.tveasy.app.model.Channel
@@ -45,9 +48,12 @@ class SportsFragment : Fragment() {
     private lateinit var ppvAdapter: PpvEventAdapter
     private lateinit var channelAdapter: ChannelRowAdapter
 
-    private var showingPpvEvents = true
+    private var activeTab = TAB_SCHEDULE
+    private var showingPpvEvents = false
     private var allPpvEvents: List<PpvEvent> = emptyList()
     private var filteredPpvEvents: List<PpvEvent> = emptyList()
+    private var scheduledMatches: List<ScheduledMatch> = emptyList()
+    private var aparatItems: List<AparatLiveItem> = emptyList()
     private var currentChannels: List<Channel> = emptyList()
     private var currentQuery: String = ""
     private var activeSportFilter: String = "ALL"
@@ -107,8 +113,10 @@ class SportsFragment : Fragment() {
         binding.sportsList.adapter = channelAdapter
         binding.sportsList.itemAnimator = null
 
-        binding.tabPpvEvents.setOnClickListener { switchTab(true) }
-        binding.tabSportsChannels.setOnClickListener { switchTab(false) }
+        binding.tabSportSchedule.setOnClickListener { switchSportTab(TAB_SCHEDULE) }
+        binding.tabPpvEvents.setOnClickListener { switchSportTab(TAB_EVENTS) }
+        binding.tabSportAparat.setOnClickListener { switchSportTab(TAB_APARAT) }
+        binding.tabSportsChannels.setOnClickListener { switchSportTab(TAB_CHANNELS) }
 
         binding.btnToggleSportsSearch.setOnClickListener {
             binding.sportsSearchInput.requestFocus()
@@ -143,18 +151,22 @@ class SportsFragment : Fragment() {
         }
         binding.btnEditPpv.setOnClickListener { showEditPpvUrlDialog() }
         binding.btnRefreshSports.setOnClickListener {
-            if (showingPpvEvents) loadPpvEvents() else syncSportsChannels()
+            when (activeTab) {
+                TAB_SCHEDULE -> loadSchedule()
+                TAB_EVENTS -> loadPpvEvents()
+                TAB_APARAT -> loadAparatLives()
+                else -> syncSportsChannels()
+            }
         }
 
-        // WebView < 80 (e.g. Chrome 61 on old Smart TVs) cannot parse streamer.st JS optional chaining,
-        // so default to native Sports TV channels (played via LibVLC) while keeping PPV.ST one click away.
         val legacyWv = AudioRouteFixer.detectWebViewMajorVersion(requireContext()) in 1..79
         renderSportFilterChips()
-        switchTab(!legacyWv)
+        switchSportTab(if (legacyWv) TAB_CHANNELS else TAB_SCHEDULE)
         viewLifecycleOwner.lifecycleScope.launch {
             app.repository.ensureStarterSeeded()
             loadChannels()
         }
+        loadSchedule()
         loadPpvEvents()
     }
 
@@ -164,15 +176,128 @@ class SportsFragment : Fragment() {
         _binding = null
     }
 
-    private fun switchTab(showPpv: Boolean) {
-        showingPpvEvents = showPpv
-        binding.tabPpvEvents.isSelected = showPpv
-        binding.tabSportsChannels.isSelected = !showPpv
-        binding.ppvList.visibility = if (showPpv) View.VISIBLE else View.GONE
-        binding.sportsList.visibility = if (!showPpv) View.VISIBLE else View.GONE
+    private fun switchSportTab(tab: Int) {
+        activeTab = tab
+        showingPpvEvents = tab == TAB_EVENTS
+        binding.tabSportSchedule.isSelected = tab == TAB_SCHEDULE
+        binding.tabPpvEvents.isSelected = tab == TAB_EVENTS
+        binding.tabSportAparat.isSelected = tab == TAB_APARAT
+        binding.tabSportsChannels.isSelected = tab == TAB_CHANNELS
+        binding.ppvList.visibility = if (tab != TAB_CHANNELS) View.VISIBLE else View.GONE
+        binding.sportsList.visibility = if (tab == TAB_CHANNELS) View.VISIBLE else View.GONE
+        when (tab) {
+            TAB_SCHEDULE -> {
+                if (scheduledMatches.isEmpty()) loadSchedule() else applyScheduleFilter()
+            }
+            TAB_EVENTS -> applyPpvFilter()
+            TAB_APARAT -> {
+                if (aparatItems.isEmpty()) loadAparatLives() else renderAparatList()
+            }
+            TAB_CHANNELS -> {
+                if (app.repository.isSyncStale(CountryCatalog.CODE_SPORTS)) syncSportsChannels()
+            }
+        }
         updateEmptyState()
-        if (!showPpv && app.repository.isSyncStale(CountryCatalog.CODE_SPORTS)) {
-            syncSportsChannels()
+    }
+
+    private fun loadSchedule() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            _binding?.sportsProgress?.visibility = View.VISIBLE
+            val list = SportsScheduleClient.fetchSchedule(app.network)
+            if (_binding == null) return@launch
+            binding.sportsProgress.visibility = View.INVISIBLE
+            scheduledMatches = list
+            if (activeTab == TAB_SCHEDULE) applyScheduleFilter()
+        }
+    }
+
+    private fun applyScheduleFilter() {
+        val q = currentQuery.lowercase()
+        val list = scheduledMatches.filter { m ->
+            (!liveOnly || m.status == "LIVE") &&
+                matchesSportFilter("${m.league} ${m.sport} ${m.title}") &&
+                (q.isBlank() || m.title.lowercase().contains(q) || m.league.lowercase().contains(q))
+        }
+        val mapped = list.map { m ->
+            val timeStr = if (m.status == "LIVE") "LIVE" else m.dateIso.take(16).replace("T", " ")
+            val bcText = m.broadcasters.joinToString(" • ") { it.label }
+            PpvEvent(
+                id = m.id,
+                name = if (m.score.isNotBlank()) "${m.title} (${m.score})" else m.title,
+                category = m.league,
+                iframeUrl = "",
+                posterUrl = "",
+                tag = bcText,
+                sourceTag = timeStr,
+                viewers = "",
+                alwaysLive = m.status == "LIVE",
+                substreams = emptyList(),
+                bucket = PpvStreamBucket.SPORTS
+            )
+        }
+        ppvAdapter.submit(mapped)
+        if (_binding != null) {
+            binding.sportsEmptyText.visibility = if (mapped.isEmpty() && binding.sportsProgress.visibility != View.VISIBLE) View.VISIBLE else View.GONE
+        }
+    }
+
+    private fun loadAparatLives() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            _binding?.sportsProgress?.visibility = View.VISIBLE
+            val items = SportsScheduleClient.fetchAparatSportLives(app.network)
+            if (_binding == null) return@launch
+            binding.sportsProgress.visibility = View.INVISIBLE
+            aparatItems = items
+            if (activeTab == TAB_APARAT) renderAparatList()
+        }
+    }
+
+    private fun renderAparatList() {
+        val portals = listOf(
+            PpvEvent(
+                id = "aparat-sport-portal",
+                name = "Aparat Sport (آپارات اسپرت) — انتخاب گزارشگر",
+                category = "Iran Half-Price *",
+                iframeUrl = "https://www.aparatsport.com/",
+                posterUrl = "",
+                tag = "IR",
+                sourceTag = "Aparat Sport",
+                viewers = "",
+                alwaysLive = true,
+                substreams = emptyList(),
+                bucket = PpvStreamBucket.SPORTS
+            ),
+            PpvEvent(
+                id = "anten-portal",
+                name = "Anten (آنتن) — انتخاب گزارشگر فارسی/اصلی",
+                category = "Iran Half-Price *",
+                iframeUrl = "https://www.anten.ir/",
+                posterUrl = "",
+                tag = "IR",
+                sourceTag = "Anten",
+                viewers = "",
+                alwaysLive = true,
+                substreams = emptyList(),
+                bucket = PpvStreamBucket.SPORTS
+            )
+        ) + aparatItems.map { a ->
+            PpvEvent(
+                id = "aparat:${a.id}",
+                name = a.title,
+                category = a.profileName,
+                iframeUrl = a.url,
+                posterUrl = "",
+                tag = "Aparat",
+                sourceTag = "Aparat",
+                viewers = a.viewers.toString(),
+                alwaysLive = true,
+                substreams = emptyList(),
+                bucket = PpvStreamBucket.SPORTS
+            )
+        }
+        ppvAdapter.submit(portals)
+        if (_binding != null) {
+            binding.sportsEmptyText.visibility = View.GONE
         }
     }
 
@@ -332,6 +457,22 @@ class SportsFragment : Fragment() {
     }
 
     private fun openPpvEvent(event: PpvEvent) {
+        if (event.iframeUrl.isBlank()) {
+            // Schedule item — open matching sports TV channel or switch to Sports TV tab
+            val firstBc = event.tag.split("•").map { it.trim() }.firstOrNull().orEmpty()
+            val match = currentChannels.firstOrNull { ch ->
+                firstBc.isNotBlank() && ch.name.contains(firstBc.substringBefore(" "), ignoreCase = true)
+            } ?: currentChannels.firstOrNull()
+            if (match != null) {
+                startActivity(Intent(requireContext(), PlayerActivity::class.java).apply {
+                    putExtra(PlayerActivity.EXTRA_CHANNEL_ID, match.id)
+                    putStringArrayListExtra(PlayerActivity.EXTRA_CHANNEL_IDS, ArrayList(currentChannels.take(250).map { it.id }))
+                })
+            } else {
+                switchSportTab(TAB_CHANNELS)
+            }
+            return
+        }
         val altUrls = ArrayList<String>()
         val altLabels = ArrayList<String>()
         val primaryLabel = event.sourceTag.ifBlank { "Server 1 (JW)" }
@@ -431,5 +572,12 @@ class SportsFragment : Fragment() {
         }
 
         class VH(val binding: ItemPpvEventBinding) : RecyclerView.ViewHolder(binding.root)
+    }
+
+    companion object {
+        private const val TAB_SCHEDULE = 0
+        private const val TAB_EVENTS = 1
+        private const val TAB_APARAT = 2
+        private const val TAB_CHANNELS = 3
     }
 }

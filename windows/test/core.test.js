@@ -235,7 +235,71 @@ https://example.com/news.m3u8`;
   assert.equal(cfg.appx.publisherDisplayName, 'Arshiadxt');
   assert.equal(cfg.files.includes('src/m3uStore.js'), true);
   assert.equal(cfg.files.includes('build-flags.json'), true);
+  assert.equal(cfg.files.includes('assets/store_channels.json'), true);
   assert.equal(cfg.files.includes('assets/starter_channels.json'), false);
   assert.equal(cfg.files.includes('src/**/*'), false);
-  assert.equal(cfg.files.some((f) => /catalog|portal|movieland|downloader|releaseNotes/i.test(f)), false);
+  assert.equal(cfg.files.some((f) => /catalog|portal|movieland|downloader|releaseNotes|sportsSchedule/i.test(f)), false);
+  assert.equal(cfg.appx.artifactName, 'TvEasy-Windows-v0.9-Store.appx');
+
+  const storeChPath = path.resolve(__dirname, '..', 'assets', 'store_channels.json');
+  const storeChannels = JSON.parse(fs.readFileSync(storeChPath, 'utf8'));
+  assert.ok(storeChannels.length >= 40);
+  const countries = new Set(storeChannels.map((c) => c.country));
+  assert.equal(countries.has('IR'), true);
+  assert.equal(countries.has('IR_SAT'), true);
+  assert.equal(countries.has('TR'), true);
+  assert.equal(countries.has('US'), true);
+  assert.ok(countries.size >= 20, `Expected >=20 countries, got ${countries.size}`);
+  const storeRaw = fs.readFileSync(storeChPath, 'utf8');
+  assert.equal(/sweetfox\.st|ppv\.st|ppv\.tj|movieland\.af|iptv-org|vidqueen|streamer\.st|filbox|adabmedia|bbci\.co\.uk|jmp2\.uk/i.test(storeRaw), false);
+});
+
+test('v0.9 GitHub M3U resolver, ESPN sports schedule & Kitsu anime parsers', () => {
+  const sportsSchedule = require('../src/sportsSchedule');
+  assert.equal(typeof m3uStore.parseGithubUrl, 'function');
+  const blobInfo = m3uStore.parseGithubUrl('https://github.com/iptv-org/iptv/blob/master/streams/ir.m3u');
+  assert.equal(blobInfo.kind, 'raw');
+  assert.equal(blobInfo.rawUrl, 'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/ir.m3u');
+  const repoInfo = m3uStore.parseGithubUrl('https://github.com/arshiatxd/demo-list');
+  assert.equal(repoInfo.kind, 'repo');
+  assert.equal(repoInfo.owner, 'arshiatxd');
+  assert.equal(repoInfo.repo, 'demo-list');
+  assert.equal(m3uStore.isValidPlayableEntry({ url: 'https://cdn.example.com/ch1.m3u8' }), true);
+  assert.equal(m3uStore.isValidPlayableEntry({ url: 'ftp://bad.example.com/ch1.m3u8' }), false);
+
+  const espnParsed = sportsSchedule.parseEspnScoreboardJson({
+    events: [{
+      id: '999',
+      date: '2026-12-30T19:00:00Z',
+      status: { type: { state: 'in', shortDetail: "65'" } },
+      competitions: [{
+        competitors: [
+          { homeAway: 'home', score: '2', team: { shortDisplayName: 'Arsenal' } },
+          { homeAway: 'away', score: '1', team: { shortDisplayName: 'Chelsea' } }
+        ],
+        broadcasts: [{ names: ['ESPN', 'beIN SPORTS'] }]
+      }]
+    }]
+  }, sportsSchedule.ESPN_LEAGUES[0]);
+  assert.equal(espnParsed.length, 1);
+  assert.equal(espnParsed[0].status, 'LIVE');
+  assert.equal(espnParsed[0].score, '2 - 1');
+  assert.equal(espnParsed[0].broadcasters.some((b) => b.label === 'beIN SPORTS'), true);
+
+  const kitsuParsed = sportsSchedule.parseKitsuAnimeJson({
+    data: [{
+      id: '12',
+      attributes: {
+        titles: { en: 'Attack on Titan' },
+        startDate: '2013-04-07',
+        averageRating: '84.6',
+        subtype: 'TV',
+        posterImage: { medium: 'https://media.kitsu.app/poster.jpg' }
+      }
+    }]
+  });
+  assert.equal(kitsuParsed.length, 1);
+  assert.equal(kitsuParsed[0].title, 'Attack on Titan');
+  assert.equal(kitsuParsed[0].rating, '8.5');
+  assert.equal(kitsuParsed[0].isAnime, true);
 });

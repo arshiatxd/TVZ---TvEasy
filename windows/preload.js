@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('tveasy', {
   saveWorkingServer: (channelId, serverIndex) => ipcRenderer.invoke('channels:saveWorkingServer', { channelId, serverIndex }),
 
   addPlaylist: (name, url) => ipcRenderer.invoke('playlists:add', { name, url }),
+  resolveGithubPlaylist: (url) => ipcRenderer.invoke('playlists:resolveGithub', url),
   importPlaylistFile: () => ipcRenderer.invoke('playlists:importFile'),
   deletePlaylist: (id) => ipcRenderer.invoke('playlists:delete', id),
   openLocalVideo: () => ipcRenderer.invoke('media:openLocalFile'),
@@ -26,7 +27,10 @@ contextBridge.exposeInMainWorld('tveasy', {
   setStreamHeaders: (payload) => ipcRenderer.invoke('player:setStreamHeaders', payload),
   resetPortalBlocked: () => ipcRenderer.invoke('portal:resetBlocked'),
 
-  fetchPpvEvents: () => ipcRenderer.invoke('ppv:fetch'),
+  fetchPpvEvents: (opts) => ipcRenderer.invoke('ppv:fetch', opts),
+  fetchSportsSchedule: (opts) => ipcRenderer.invoke('sports:schedule', opts),
+  fetchIranLiveSports: (opts) => ipcRenderer.invoke('sports:iranLive', opts),
+  fetchKitsuAnime: (params) => ipcRenderer.invoke('anime:kitsu', params),
   fetchSweetFoxCatalog: (params) => ipcRenderer.invoke('sweetfox:catalog', params),
   searchSweetFox: (payload) => ipcRenderer.invoke('sweetfox:search', payload),
   fetchSweetFoxSeasons: (tmdbId) => ipcRenderer.invoke('sweetfox:seasons', tmdbId),

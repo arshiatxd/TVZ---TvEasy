@@ -21,12 +21,22 @@ const BLOCKED_HOST_SUFFIXES = new Set([
   'rtmark.net', 'acscdn.com', 'onclickalgo.com', 'onclickmax.com', 'al5sm.com',
   'a-ads.com', 'tsyndicate.com', 'trafficjunky.com', 'trafficfactory.biz',
   'adform.net', 'adroll.com', 'zedo.com', 'revcontent.com', 'bet365.com',
-  '1xbet.com', 'melbet.com'
+  '1xbet.com', 'melbet.com', 'monetag.com', 'admaven.com', 'adcash.com',
+  'acint.net', 'adtng.com', 'bidgear.com', 'galaksion.com', 'richpush.co',
+  'evadav.com', 'pushhouse.net', 'magsrv.com', 'exdynsrv.com', 'twinrdengine.com',
+  'dolohen.com', 'clksite.com', 'pemsrv.com', 'adxcore.com', 'popmyads.com',
+  'popunder.net', 'clicksor.com', 'adskeeper.com', 'bidvertiser.com', 'adblade.com',
+  'betway.com', 'mostbet.com', 'pin-up.bet', 'parimatch.com', 'bc.game',
+  'stake.com', 'stripchat.com', 'chaturbate.com', 'bongacams.com', 'cam4.com',
+  'livejasmin.com', 'ero-advertising.com', 'plugrush.com', 'trafficstars.com',
+  'adspyglass.com', 'onclkds.com', 'profitableratecpm.com'
 ]);
 
 const BLOCKED_URL_FRAGMENTS = [
   '/popunder', '/popup.js', '/pagead/', 'doubleclick.net/pagead',
-  'adsystem.com', 'pushsdk', 'click.php?key=', 'zoneid='
+  'adsystem.com', 'pushsdk', 'click.php?key=', 'zoneid=',
+  '/vast.xml', 'ima3.js', '/adserver', '/clicktrack',
+  '/bannerad', '/adscript', 'aclib.runpop', 'pop.js?zone'
 ];
 
 function extractHost(url) {
@@ -219,9 +229,13 @@ function parseTmdbResultsJson(root) {
     const title = String(obj.title || obj.name || '').trim();
     if (!title) continue;
     const posterPath = String(obj.poster_path || obj.backdrop_path || '').trim().replace(/^\/+/, '');
+    const backdropPath = String(obj.backdrop_path || obj.poster_path || '').trim().replace(/^\/+/, '');
     const posterUrl = /^https?:\/\//i.test(posterPath)
       ? posterPath
       : (posterPath && posterPath !== 'null' ? TMDB_IMG_BASE + posterPath : '');
+    const backdropUrl = /^https?:\/\//i.test(backdropPath)
+      ? backdropPath
+      : (backdropPath && backdropPath !== 'null' ? 'https://image.tmdb.org/t/p/w1280/' + backdropPath : posterUrl);
     const dateStr = String(obj.release_date || obj.first_air_date || '');
     const year = dateStr.length >= 4 && dateStr !== 'null' ? dateStr.slice(0, 4) : '';
     const voteAvg = Number(obj.vote_average || 0);
@@ -231,6 +245,8 @@ function parseTmdbResultsJson(root) {
       tmdbId,
       title,
       posterUrl,
+      backdropUrl,
+      overview: String(obj.overview || '').trim().slice(0, 320),
       rating: voteAvg > 0 ? voteAvg.toFixed(1) : '',
       type: mediaType === 'tv' ? 'Series' : 'Movie',
       year,

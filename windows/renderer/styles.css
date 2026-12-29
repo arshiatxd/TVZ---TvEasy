@@ -1382,3 +1382,514 @@ body.store-edition [data-non-store="true"] {
   line-height: 1.55;
   color: var(--text-2);
 }
+
+/* ===== v0.9 Upgrades: Hero Carousel, Horizontal Shelves, Search Clear, Resizers, Sports Schedule, Custom Home ===== */
+.search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.search-wrap.grow { flex: 1; min-width: 140px; }
+.search-wrap > .field {
+  width: 100%;
+  padding-inline-end: 30px;
+}
+.search-clear {
+  position: absolute;
+  inset-inline-end: 5px;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bg-elevated);
+  color: var(--text-2);
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.search-clear:hover { background: var(--bg-hover); color: var(--text-1); }
+
+/* Resizable Live TV 3-column layout */
+.tv-3col {
+  grid-template-columns: var(--tv-col1, 178px) 6px var(--tv-col2, 286px) 6px 1fr !important;
+  gap: 0 !important;
+}
+.col-resizer {
+  width: 6px;
+  cursor: col-resize;
+  position: relative;
+  background: transparent;
+  transition: background 0.15s ease;
+}
+.col-resizer::after {
+  content: '';
+  position: absolute;
+  top: 20%;
+  bottom: 20%;
+  left: 2px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--border);
+  opacity: 0.45;
+}
+.col-resizer:hover::after,
+.col-resizer.dragging::after {
+  background: var(--accent);
+  opacity: 1;
+}
+
+/* Custom font scaling slider */
+.font-size-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: calc(12.5px * var(--font-scale));
+}
+.font-slider {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.panel h2, .panel h3, .toolbar-title, .col-title {
+  font-size: calc(14px * var(--font-scale));
+}
+.btn, .seg-btn, .chip, .country-item, .ch-name, .field {
+  font-size: calc(12.5px * var(--font-scale));
+}
+
+/* Cinematic Hero Banner & Horizontal Shelves (Stremio-inspired matte style) */
+.media-home-scroll {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: 18px;
+}
+.hero-banner {
+  position: relative;
+  min-height: 290px;
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: #0b101b;
+  display: flex;
+  align-items: flex-end;
+  flex-shrink: 0;
+}
+.hero-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  filter: saturate(1.08) brightness(0.76);
+}
+.hero-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(11, 16, 27, 0.94) 0%, rgba(11, 16, 27, 0.68) 48%, rgba(11, 16, 27, 0.22) 100%),
+              linear-gradient(0deg, rgba(11, 16, 27, 0.96) 0%, transparent 45%);
+}
+html[dir="rtl"] .hero-scrim {
+  background: linear-gradient(270deg, rgba(11, 16, 27, 0.94) 0%, rgba(11, 16, 27, 0.68) 48%, rgba(11, 16, 27, 0.22) 100%),
+              linear-gradient(0deg, rgba(11, 16, 27, 0.96) 0%, transparent 45%);
+}
+.hero-content {
+  position: relative;
+  z-index: 2;
+  max-width: 58%;
+  padding: 26px 28px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.hero-title {
+  font-size: calc(28px * var(--font-scale));
+  font-weight: 800;
+  color: #f8fafc;
+  line-height: 1.15;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
+}
+.hero-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: calc(12px * var(--font-scale));
+  color: #cbd5e1;
+}
+.hero-rating-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: #f5c518;
+  color: #111;
+  font-weight: 800;
+  font-size: 11px;
+}
+.hero-synopsis {
+  font-size: calc(12.5px * var(--font-scale));
+  line-height: 1.5;
+  color: #cbd5e1;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.hero-watch-btn {
+  padding: 9px 22px;
+  border: 0;
+  border-radius: 999px;
+  background: #f6d38b;
+  color: #111827;
+  font-weight: 800;
+  font-size: calc(13px * var(--font-scale));
+  cursor: pointer;
+}
+.hero-watch-btn:hover { background: #fbe1a8; }
+.hero-icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(15, 23, 42, 0.65);
+  color: #f8fafc;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.hero-icon-btn:hover { background: rgba(59, 130, 246, 0.4); border-color: #93c5fd; }
+.hero-controls {
+  position: absolute;
+  bottom: 18px;
+  right: 22px;
+  left: auto;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+html[dir="rtl"] .hero-controls {
+  left: 22px;
+  right: auto;
+}
+.hero-dots { display: flex; align-items: center; gap: 5px; }
+.hero-dot {
+  width: 8px;
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+}
+.hero-dot.active { width: 22px; background: #f8fafc; }
+
+.shelves-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.shelf-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.shelf-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px;
+}
+.shelf-title {
+  font-size: calc(15px * var(--font-scale));
+  font-weight: 700;
+  color: var(--text-1);
+}
+.shelf-see-all {
+  background: transparent;
+  border: 0;
+  color: var(--text-2);
+  font-size: calc(12px * var(--font-scale));
+  cursor: pointer;
+}
+.shelf-see-all:hover { color: var(--accent); }
+.shelf-row-wrap {
+  position: relative;
+}
+.shelf-row {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-behavior: smooth;
+  padding: 4px 2px 8px;
+}
+.shelf-row::-webkit-scrollbar { height: 5px; }
+.shelf-card {
+  flex: 0 0 148px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  text-align: start;
+  color: var(--text-1);
+}
+.shelf-poster {
+  position: relative;
+  width: 148px;
+  aspect-ratio: 2 / 3;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--bg-elevated);
+  border: 1.5px solid transparent;
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+.shelf-card:hover .shelf-poster {
+  transform: translateY(-3px);
+  border-color: var(--accent);
+}
+.shelf-poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.shelf-card-title {
+  font-size: calc(12px * var(--font-scale));
+  font-weight: 600;
+  color: var(--text-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.shelf-card-sub {
+  font-size: calc(10.5px * var(--font-scale));
+  color: var(--text-2);
+}
+.cw-play-badge {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.28);
+  color: #fff;
+  font-size: 22px;
+}
+.cw-progress {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 6px;
+  height: 4px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.3);
+  overflow: hidden;
+}
+.cw-progress > i { display: block; height: 100%; background: #f8fafc; }
+
+/* Sports Schedule Cards & Broadcaster Pills */
+.schedule-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+}
+.schedule-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: calc(11px * var(--font-scale));
+  color: var(--text-2);
+}
+.schedule-teams {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 700;
+  font-size: calc(13.5px * var(--font-scale));
+}
+.schedule-score {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.broadcaster-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.bc-pill {
+  padding: 3px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text-1);
+  font-size: calc(11px * var(--font-scale));
+  font-weight: 600;
+  cursor: pointer;
+}
+.bc-pill:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+.iran-portal-banner {
+  grid-column: 1 / -1;
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  font-size: calc(12px * var(--font-scale));
+  line-height: 1.55;
+  color: var(--text-2);
+}
+
+/* Phase 4 Polish: Crisp buttons, Light Mode contrast & In-Player Series Switcher */
+.btn {
+  font-family: inherit;
+  min-height: 32px;
+  font-weight: 600;
+  letter-spacing: 0.1px;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.08s ease;
+}
+.btn:hover:not(:disabled) { border-color: var(--accent); }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:focus-visible, .seg-btn:focus-visible, .chip:focus-visible, .bc-pill:focus-visible, .icon-btn:focus-visible, .hero-watch-btn:focus-visible, .hero-icon-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.btn:disabled, .icon-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+.seg-btn { font-family: inherit; font-weight: 600; transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease; }
+.chip { font-family: inherit; font-weight: 600; transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease; }
+.bc-pill { font-family: inherit; transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease; }
+.shelf-see-all { font-family: inherit; font-weight: 600; padding: 3px 8px; border-radius: var(--r-sm); }
+.shelf-see-all:hover { background: var(--accent-soft); }
+.search-wrap input, .search-wrap .field { padding-inline-end: 30px; }
+.search-clear {
+  inset-inline-end: 6px;
+  color: var(--text-2);
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.search-clear:hover { background: var(--bg-hover); color: var(--text-1); }
+
+.series-nav-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 5px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  flex-shrink: 0;
+}
+.compact-btn {
+  width: 26px;
+  height: 26px;
+  font-size: 16px;
+  font-weight: 700;
+  padding: 0;
+}
+.compact-sel {
+  height: 26px;
+  min-width: 62px;
+  padding: 0 6px;
+  font-size: calc(11.5px * var(--font-scale));
+  font-weight: 700;
+  background: var(--bg-panel);
+  color: var(--text-1);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+}
+
+html[data-theme="light"] .schedule-card,
+html[data-theme="light"] .iran-portal-banner,
+html[data-theme="light"] .third-country-note {
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+html[data-theme="light"] .vod-topbar,
+html[data-theme="light"] .portal-bar {
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-1);
+}
+html[data-theme="light"] .hero-title,
+html[data-theme="light"] .hero-meta,
+html[data-theme="light"] .hero-synopsis {
+  color: #f8fafc;
+}
+html[data-theme="light"] .bc-pill {
+  background: #ffffff;
+  border-color: #b7c4d8;
+  color: #0f172a;
+}
+html[data-theme="light"] .bc-pill:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+html[data-theme="light"] .btn:not(.primary) {
+  background: #f8fafc;
+  border-color: #c5d1e2;
+  color: #111827;
+}
+html[data-theme="light"] .btn:not(.primary):hover:not(:disabled) {
+  background: #eef3fb;
+  border-color: var(--accent);
+}
+html[data-theme="light"] .seg-btn:not(.active),
+html[data-theme="light"] .chip:not(.active) {
+  color: #334155;
+}
+html[data-theme="light"] .hero-watch-btn {
+  background: #f5c518;
+  color: #0f172a;
+}
+html[data-theme="light"] .hero-watch-btn:hover { background: #fbd142; }
+.custom-home-layout {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 230px 1fr;
+  gap: 8px;
+}
+.custom-sources-col,
+.custom-list-col {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 10px;
+  gap: 8px;
+}
+.third-country-note {
+  padding: 14px;
+  margin: 6px;
+  border-radius: var(--r-md);
+  background: var(--bg-elevated);
+  border: 1px dashed var(--border-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: calc(12px * var(--font-scale));
+  color: var(--text-2);
+  line-height: 1.55;
+}

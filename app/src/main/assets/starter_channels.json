@@ -1551,6 +1551,17 @@
     "logo": "",
     "servers": [
       {
+        "url": "https://cp11.adabmedia.com/hls2/persiana.m3u8",
+        "quality": "HD",
+        "source": "AdabMedia",
+        "referer": "https://mytvsat.tv"
+      },
+      {
+        "url": "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/aspor/aspor.m3u8",
+        "quality": "1080p",
+        "source": "TurkNet CDN"
+      },
+      {
         "url": "https://fighthls.persiana.live/hls/stream.m3u8",
         "quality": "HD",
         "source": "Starter",
@@ -1773,6 +1784,11 @@
     "category": "Sports",
     "logo": "https://i.ibb.co/HT49GPmB/XTRA-2.png",
     "servers": [
+      {
+        "url": "https://dc1644a9jazgj.cloudfront.net/beIN_Sports_Xtra_Espanol.m3u8",
+        "quality": "1080p",
+        "source": "CloudFront ES"
+      },
       {
         "url": "https://bein-xtra-bein.amagi.tv/playlist.m3u8",
         "quality": "1080P",
@@ -2123,6 +2139,11 @@
     "category": "Sports",
     "logo": "",
     "servers": [
+      {
+        "url": "https://live.msnetworks.net/a-sports/master.m3u8",
+        "quality": "720p",
+        "source": "MSNetworks"
+      },
       {
         "url": "https://m3u8-byte.alwaysdata.net/live/9.m3u8",
         "quality": "1080P",
@@ -3155,6 +3176,683 @@
         "quality": "HD",
         "source": "AdabMedia 2",
         "referer": "https://mytvsat.tv"
+      }
+    ]
+  },
+  {
+    "country": "SPORTS",
+    "tvgId": "IRIBVarzesh.ir",
+    "name": "IRIB Varzesh (شبکه ورزش)",
+    "category": "Sports",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://live-aburayhan1108.telewebion.ir/ek/varzesh/live/108050p/index.m3u8",
+        "quality": "1080p50",
+        "source": "Telewebion IR (Half-price)"
+      },
+      {
+        "url": "https://live-aburayhan1106.telewebion.ir/ek/varzesh/live/1080p/index.m3u8",
+        "quality": "1080p",
+        "source": "Telewebion IR 2"
+      },
+      {
+        "url": "https://ncdn.telewebion.ir/varzesh/live/playlist.m3u8",
+        "quality": "Auto",
+        "source": "Telewebion CDN"
+      }
+    ]
+  },
+  {
+    "country": "SPORTS",
+    "tvgId": "IRIBTV3.ir",
+    "name": "IRIB TV3 (شبکه سه)",
+    "category": "Sports",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://live-aburayhan1112.telewebion.ir/ek/tv3/live/108050p/index.m3u8",
+        "quality": "1080p50",
+        "source": "Telewebion IR (Half-price)"
+      },
+      {
+        "url": "https://live-aburayhan1109.telewebion.ir/ek/tv3/live/1080p/index.m3u8",
+        "quality": "1080p",
+        "source": "Telewebion IR 2"
+      },
+      {
+        "url": "https://ncdn.telewebion.ir/tv3/live/playlist.m3u8",
+        "quality": "Auto",
+        "source": "Telewebion CDN"
+      }
+    ]
+  },
+  {
+    "country": "SPORTS",
+    "tvgId": "CBSSportsHQ.us",
+    "name": "CBS Sports HQ",
+    "category": "Sports",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://jmp2.uk/plu-5e9f2c05172a0f0007db4786.m3u8",
+        "quality": "720p",
+        "source": "Pluto TV"
+      }
+    ]
+  },
+  {
+    "country": "SPORTS",
+    "tvgId": "ESPN2.us",
+    "name": "ESPN 2",
+    "category": "Sports",
+    "logo": "",
+    "servers": [
+      {
+        "url": "http://23.237.104.27:8080/USA_ESPN2/index.m3u8",
+        "quality": "1080p",
+        "source": "Mirror 1"
+      },
+      {
+        "url": "http://85.237.89.160:9590/usa-s/ESPN-2-HD/index.m3u8",
+        "quality": "720p",
+        "source": "Mirror 2"
+      }
+    ]
+  },
+  {
+    "country": "US",
+    "tvgId": "BloombergTV.us",
+    "name": "Bloomberg TV",
+    "category": "News",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://bloomberg.com/media-manifest/streams/us.m3u8",
+        "quality": "1080p",
+        "source": "Bloomberg CDN"
+      }
+    ]
+  },
+  {
+    "country": "US",
+    "tvgId": "ABCNewsLive.us",
+    "name": "ABC News Live",
+    "category": "News",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://abcnews-streams.akamaized.net/hls/live/2023560/abcnewshudson1/master.m3u8",
+        "quality": "1080p",
+        "source": "Akamai CDN"
+      }
+    ]
+  },
+  {
+    "country": "US",
+    "tvgId": "NBCNewsNow.us",
+    "name": "NBC News NOW",
+    "category": "News",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://d1bl6tskrpq9ze.cloudfront.net/hls/master.m3u8?ads.xumo_channelId=99984003",
+        "quality": "1080p",
+        "source": "CloudFront"
+      }
+    ]
+  },
+  {
+    "country": "US",
+    "tvgId": "FoxLiveNow.us",
+    "name": "FOX Live Now",
+    "category": "News",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://fox-foxnewsnow-vizio.amagi.tv/playlist.m3u8",
+        "quality": "1080p",
+        "source": "Amagi CDN"
+      }
+    ]
+  },
+  {
+    "country": "US",
+    "tvgId": "NASATV.us",
+    "name": "NASA TV Media",
+    "category": "Documentary",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://ntv2.akamaized.net/hls/live/2013923/NASA-NTV2-HLS/master.m3u8",
+        "quality": "1080p",
+        "source": "Akamai CDN"
+      }
+    ]
+  },
+  {
+    "country": "US",
+    "tvgId": "AmericaTeVe.us",
+    "name": "America TeVe",
+    "category": "General",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://live.gideo.video/americateve2/master.m3u8",
+        "quality": "HD",
+        "source": "Gideo CDN"
+      }
+    ]
+  },
+  {
+    "country": "US",
+    "tvgId": "beINSPORTSXTRA.us",
+    "name": "beIN SPORTS XTRA",
+    "category": "Sports",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://bein-xtra-bein.amagi.tv/playlist.m3u8",
+        "quality": "1080p",
+        "source": "Amagi CDN"
+      }
+    ]
+  },
+  {
+    "country": "US",
+    "tvgId": "CBSSportsGolazo.us",
+    "name": "CBS Sports Golazo",
+    "category": "Sports",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://dai.google.com/linear/hls/event/7f3Wv6f7QEKfQna22jHqLQ/master.m3u8",
+        "quality": "720p",
+        "source": "Google DAI"
+      }
+    ]
+  },
+  {
+    "country": "UK",
+    "tvgId": "S4C.uk",
+    "name": "S4C",
+    "category": "General",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://live-uk.s4c-cdn.co.uk/out/v1/a0134f1fd5a2461b9422b574566d4442/live_uk.m3u8",
+        "quality": "HD",
+        "source": "S4C CDN"
+      }
+    ]
+  },
+  {
+    "country": "UK",
+    "tvgId": "TJC.uk",
+    "name": "TJC",
+    "category": "General",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://cdn-shop-lc-01.akamaized.net/Content/HLS_HLS/Live/channel(TJCOTT)/index.m3u8",
+        "quality": "HD",
+        "source": "Akamai"
+      }
+    ]
+  },
+  {
+    "country": "UK",
+    "tvgId": "GemsTV.uk",
+    "name": "GemsTV",
+    "category": "General",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://lo3.gemporia.com/abrgemporiaukgfx/smil:livestream.smil/playlist.m3u8",
+        "quality": "HD",
+        "source": "Gemporia"
+      }
+    ]
+  },
+  {
+    "country": "DE",
+    "tvgId": "DasErste.de",
+    "name": "Das Erste",
+    "category": "General",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://daserste-live.ard-mcdn.de/daserste/live/hls/de/master.m3u8",
+        "quality": "1080p",
+        "source": "ARD CDN"
+      }
+    ]
+  },
+  {
+    "country": "DE",
+    "tvgId": "ARDAlpha.de",
+    "name": "ARD Alpha",
+    "category": "Documentary",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://mcdn.br.de/br/fs/ard_alpha/hls/de/master.m3u8",
+        "quality": "HD",
+        "source": "BR CDN"
+      }
+    ]
+  },
+  {
+    "country": "DE",
+    "tvgId": "DeluxeMusic.de",
+    "name": "Deluxe Music",
+    "category": "Music",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://sdn-global-live-streaming-packager-cache.3qsdn.com/13456/13456_264_live.m3u8",
+        "quality": "HD",
+        "source": "3QSDN"
+      }
+    ]
+  },
+  {
+    "country": "DE",
+    "tvgId": "KiKa.de",
+    "name": "KiKA",
+    "category": "Kids",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://kikageohls.akamaized.net/hls/live/2022693/livetvkika_de/master.m3u8",
+        "quality": "HD",
+        "source": "Akamai"
+      }
+    ]
+  },
+  {
+    "country": "FR",
+    "tvgId": "CGTNFrancais.fr",
+    "name": "CGTN Français",
+    "category": "News",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://news.cgtn.com/resource/live/french/cgtn-f.m3u8",
+        "quality": "HD",
+        "source": "CGTN CDN"
+      }
+    ]
+  },
+  {
+    "country": "FR",
+    "tvgId": "TVMulhouse.fr",
+    "name": "TV Mulhouse",
+    "category": "General",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://tvs.kasumay.international/hls/radiomulhouse.m3u8",
+        "quality": "HD",
+        "source": "Kasumay"
+      }
+    ]
+  },
+  {
+    "country": "IT",
+    "tvgId": "Rai1.it",
+    "name": "Rai 1",
+    "category": "General",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://d3k8wzt41aflvx.cloudfront.net/RAI1/Live.m3u8",
+        "quality": "HD",
+        "source": "CloudFront"
+      }
+    ]
+  },
+  {
+    "country": "IT",
+    "tvgId": "Rai2.it",
+    "name": "Rai 2",
+    "category": "General",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://d3k8wzt41aflvx.cloudfront.net/RAI2/Live.m3u8",
+        "quality": "HD",
+        "source": "CloudFront"
+      }
+    ]
+  },
+  {
+    "country": "IT",
+    "tvgId": "Rai3.it",
+    "name": "Rai 3",
+    "category": "General",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://d3k8wzt41aflvx.cloudfront.net/RAI3/Live.m3u8",
+        "quality": "HD",
+        "source": "CloudFront"
+      }
+    ]
+  },
+  {
+    "country": "IT",
+    "tvgId": "La7.it",
+    "name": "La7",
+    "category": "General",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://d1chghleocc9sm.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-evfku205gqrtf/Live.m3u8",
+        "quality": "HD",
+        "source": "CloudFront"
+      }
+    ]
+  },
+  {
+    "country": "IT",
+    "tvgId": "Nove.it",
+    "name": "Nove",
+    "category": "Entertainment",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://streaming.aurora.enhanced.live/live/mpc/enl0eG1mLmVncmVzcy5mZDJ2eHI=/out/v1/IT_SIMULCAST/NOVE/CMAF/index.m3u8",
+        "quality": "HD",
+        "source": "Aurora CDN"
+      }
+    ]
+  },
+  {
+    "country": "ES",
+    "tvgId": "TVEInt.es",
+    "name": "TVE Internacional",
+    "category": "General",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://rtvelivestream-rtveplayplus.rtve.es/rtvesec/int/tvei_eu_main_dvr_1080.m3u8",
+        "quality": "1080p",
+        "source": "RTVE CDN"
+      }
+    ]
+  },
+  {
+    "country": "ES",
+    "tvgId": "ParamountES.es",
+    "name": "Paramount Network ES",
+    "category": "Movies",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://jmp2.uk/plu-68d566603d3a9580eb461251.m3u8",
+        "quality": "HD",
+        "source": "Pluto TV"
+      }
+    ]
+  },
+  {
+    "country": "CA",
+    "tvgId": "GlobalNews.ca",
+    "name": "Global News",
+    "category": "News",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://jmp2.uk/plu-62cbef9ebb857100072fc187.m3u8",
+        "quality": "HD",
+        "source": "Pluto TV"
+      },
+      {
+        "url": "https://jmp2.uk/plu-62cc00359cb58900088dc840.m3u8",
+        "quality": "HD",
+        "source": "Pluto Saskatoon"
+      }
+    ]
+  },
+  {
+    "country": "CA",
+    "tvgId": "ICIRDI.ca",
+    "name": "ICI RDI",
+    "category": "News",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://rcavlive.akamaized.net/hls/live/704025/xcanrdi/master.m3u8",
+        "quality": "HD",
+        "source": "Akamai"
+      }
+    ]
+  },
+  {
+    "country": "CA",
+    "tvgId": "ICITele.ca",
+    "name": "ICI Télé HD",
+    "category": "General",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://rcavlive.akamaized.net/hls/live/696615/xcancbft/master.m3u8",
+        "quality": "HD",
+        "source": "Akamai"
+      }
+    ]
+  },
+  {
+    "country": "IR",
+    "tvgId": "IRIBPooya.ir",
+    "name": "IRIB Pooya & Nahal",
+    "category": "Kids",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://live-aburayhan1112.telewebion.ir/ek/pooya/live/1080p/index.m3u8",
+        "quality": "1080p",
+        "source": "Telewebion IR (Half-price)"
+      },
+      {
+        "url": "https://live-aburayhan1106.telewebion.ir/ek/pooya/live/720p/index.m3u8",
+        "quality": "720p",
+        "source": "Telewebion IR 2"
+      },
+      {
+        "url": "https://ncdn.telewebion.ir/pooya/live/playlist.m3u8",
+        "quality": "Auto",
+        "source": "Telewebion CDN"
+      }
+    ]
+  },
+  {
+    "country": "KIDS",
+    "tvgId": "IRIBPooya.ir",
+    "name": "IRIB Pooya & Nahal (پویا و نهال)",
+    "category": "Kids",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://live-aburayhan1112.telewebion.ir/ek/pooya/live/1080p/index.m3u8",
+        "quality": "1080p",
+        "source": "Telewebion IR (Half-price)"
+      },
+      {
+        "url": "https://live-aburayhan1106.telewebion.ir/ek/pooya/live/720p/index.m3u8",
+        "quality": "720p",
+        "source": "Telewebion IR 2"
+      },
+      {
+        "url": "https://ncdn.telewebion.ir/pooya/live/playlist.m3u8",
+        "quality": "Auto",
+        "source": "Telewebion CDN"
+      }
+    ]
+  },
+  {
+    "country": "KIDS",
+    "tvgId": "CartoonCartoons.us",
+    "name": "Cartoon Cartoons",
+    "category": "Kids",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://cartooncartoons.thatsoretro.com/hls/stream.m3u8",
+        "quality": "720p",
+        "source": "Retro CDN"
+      }
+    ]
+  },
+  {
+    "country": "KIDS",
+    "tvgId": "BabySharkTV.us",
+    "name": "Baby Shark TV",
+    "category": "Kids",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://newidco-babysharktv-1-us.roku.wurl.tv/playlist.m3u8",
+        "quality": "1080p",
+        "source": "Wurl CDN"
+      }
+    ]
+  },
+  {
+    "country": "KIDS",
+    "tvgId": "BabyFirst.us",
+    "name": "BabyFirst",
+    "category": "Kids",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://cdn.fast.jwp.services/v1/channel/1_jB6940Ei_TvhvIHDL/manifest.m3u8",
+        "quality": "720p",
+        "source": "JWP CDN"
+      }
+    ]
+  },
+  {
+    "country": "KIDS",
+    "tvgId": "CartoonNetworkUK.uk",
+    "name": "Cartoon Network UK",
+    "category": "Kids",
+    "logo": "",
+    "servers": [
+      {
+        "url": "http://85.237.89.70:9590/uk-s/Cartoon-Network/index.m3u8",
+        "quality": "1080p",
+        "source": "Mirror UK"
+      }
+    ]
+  },
+  {
+    "country": "KIDS",
+    "tvgId": "CartoonNetworkTR.tr",
+    "name": "Cartoon Network TR",
+    "category": "Kids",
+    "logo": "",
+    "servers": [
+      {
+        "url": "http://176.65.153.40:6002/play/a013/index.m3u8",
+        "quality": "HD",
+        "source": "Mirror TR"
+      }
+    ]
+  },
+  {
+    "country": "KIDS",
+    "tvgId": "CartoonNetworkAR.ae",
+    "name": "Cartoon Network Arabic",
+    "category": "Kids",
+    "logo": "",
+    "servers": [
+      {
+        "url": "http://149.100.11.252:8000/play/a056/index.m3u8",
+        "quality": "HD",
+        "source": "Mirror AR"
+      }
+    ]
+  },
+  {
+    "country": "KIDS",
+    "tvgId": "CartoonNetworkPK.pk",
+    "name": "Cartoon Network PK",
+    "category": "Kids",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://vodzong.mjunoon.tv:8087/streamtest/cartoon-network-87/live/87H/chunks.m3u8",
+        "quality": "HD",
+        "source": "MJunoon"
+      }
+    ]
+  },
+  {
+    "country": "KIDS",
+    "tvgId": "BoomerangUK.uk",
+    "name": "Boomerang UK",
+    "category": "Kids",
+    "logo": "",
+    "servers": [
+      {
+        "url": "http://85.237.89.70:9590/uk-s/Boomerang/index.m3u8",
+        "quality": "1080p",
+        "source": "Mirror UK"
+      },
+      {
+        "url": "https://live-us1.thaimomo.com/live-as/chboomerang-2/chunklist_w135479847.m3u8",
+        "quality": "HD",
+        "source": "Mirror 2"
+      }
+    ]
+  },
+  {
+    "country": "KIDS",
+    "tvgId": "BoomerangUS.us",
+    "name": "Boomerang US",
+    "category": "Kids",
+    "logo": "",
+    "servers": [
+      {
+        "url": "http://23.237.104.106:8080/USA_BOOMERANG/index.m3u8",
+        "quality": "720p",
+        "source": "Mirror US"
+      }
+    ]
+  },
+  {
+    "country": "KIDS",
+    "tvgId": "KiKa.de",
+    "name": "KiKA Kids",
+    "category": "Kids",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://kikageohls.akamaized.net/hls/live/2022693/livetvkika_de/master.m3u8",
+        "quality": "HD",
+        "source": "Akamai"
+      }
+    ]
+  },
+  {
+    "country": "KIDS",
+    "tvgId": "BabyTVTR.tr",
+    "name": "BabyTV",
+    "category": "Kids",
+    "logo": "",
+    "servers": [
+      {
+        "url": "https://saran-live.ercdn.net/babytv/index.m3u8",
+        "quality": "HD",
+        "source": "Saran CDN",
+        "geoBlocked": true
+      },
+      {
+        "url": "http://85.237.89.70:9590/uk-s/Baby-TV/index.m3u8",
+        "quality": "HD",
+        "source": "Mirror UK"
       }
     ]
   }

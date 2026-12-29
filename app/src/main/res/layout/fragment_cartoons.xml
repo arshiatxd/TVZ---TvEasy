@@ -77,7 +77,7 @@
             app:tint="@color/focus_icon_tint" />
     </LinearLayout>
 
-    <!-- 3-Tab Switch: Live 24/7 / Cartoon TV / Animations -->
+    <!-- 4-Tab Switch: Anime / Animations / Cartoon TV / Live 24/7 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="42dp"
@@ -85,41 +85,54 @@
         android:orientation="horizontal">
 
         <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/tabCartoonsLive"
+            android:id="@+id/tabCartoonsAnime"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_marginEnd="6dp"
+            android:layout_marginEnd="4dp"
             android:layout_weight="1"
             android:background="@drawable/bg_focusable_chip"
-            android:text="@string/cartoons_tab_live"
+            android:text="@string/cartoons_tab_anime"
             android:textAllCaps="false"
             android:textColor="@color/focus_button_text"
-            android:textSize="12sp"
-            android:textStyle="bold" />
-
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/tabCartoonsChannels"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_marginEnd="6dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_focusable_chip"
-            android:text="@string/cartoons_tab_channels"
-            android:textAllCaps="false"
-            android:textColor="@color/focus_button_text"
-            android:textSize="12sp"
+            android:textSize="11.5sp"
             android:textStyle="bold" />
 
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/tabCartoonsAnimations"
             android:layout_width="0dp"
             android:layout_height="match_parent"
+            android:layout_marginEnd="4dp"
             android:layout_weight="1"
             android:background="@drawable/bg_focusable_chip"
             android:text="@string/cartoons_tab_animations"
             android:textAllCaps="false"
             android:textColor="@color/focus_button_text"
-            android:textSize="12sp"
+            android:textSize="11.5sp"
+            android:textStyle="bold" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/tabCartoonsChannels"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="4dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_focusable_chip"
+            android:text="@string/cartoons_tab_channels"
+            android:textAllCaps="false"
+            android:textColor="@color/focus_button_text"
+            android:textSize="11.5sp"
+            android:textStyle="bold" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/tabCartoonsLive"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/bg_focusable_chip"
+            android:text="@string/cartoons_tab_live"
+            android:textAllCaps="false"
+            android:textColor="@color/focus_button_text"
+            android:textSize="11.5sp"
             android:textStyle="bold" />
     </LinearLayout>
 

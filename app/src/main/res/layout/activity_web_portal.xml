@@ -108,6 +108,44 @@
             app:tint="@color/accent_primary" />
 
         <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnWebPrevEp"
+            android:layout_width="30dp"
+            android:layout_height="34dp"
+            android:layout_marginEnd="4dp"
+            android:background="@drawable/bg_focusable_button"
+            android:padding="0dp"
+            android:text="‹"
+            android:textColor="@color/focus_button_text"
+            android:textSize="15sp"
+            android:visibility="gone" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnWebEpisode"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:layout_marginEnd="4dp"
+            android:background="@drawable/bg_focusable_button"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:textAllCaps="false"
+            android:textColor="@color/focus_button_text"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnWebNextEp"
+            android:layout_width="30dp"
+            android:layout_height="34dp"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/bg_focusable_button"
+            android:padding="0dp"
+            android:text="›"
+            android:textColor="@color/focus_button_text"
+            android:textSize="15sp"
+            android:visibility="gone" />
+
+        <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnNextServer"
             android:layout_width="wrap_content"
             android:layout_height="34dp"

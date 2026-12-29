@@ -370,4 +370,16 @@
     <string name="doh_engine_fallback">تلاش مجدد با پلیر مجهز به DNS هوشمند…</string>
     <string name="all_servers_failed_ir_sat">این کانال ماهواره‌ای روی اینترنت ایران فیلتر شده است. لطفاً فیلترشکن (VPN) را روشن کنید یا در تنظیمات پروکسی وارد نمایید.</string>
     <string name="font_tv_jumbo">درشت ویژه تلویزیون (۱۴۵٪)</string>
+    <string name="font_custom_label">اندازه فونت دلخواه</string>
+    <string name="github_m3u_hint">لینک مستقیم .m3u یا ریپو/فایل GitHub را وارد کنید</string>
+    <string name="third_country_note">* کانال‌های این کشور از قبل بارگذاری نشده‌اند. برای دریافت کانال‌ها روی دکمه بروزرسانی بزنید.</string>
+    <string name="sport_tab_schedule">برنامه بازی‌ها</string>
+    <string name="sport_tab_aparat">آپارات و آنتن</string>
+    <string name="cartoons_tab_anime">انیمه</string>
+    <string name="aparat_geoblock_note">* آپارات اسپرت از خارج ایران ممکن است محدودیت IP داشته باشد. می‌توانید از شبکه ۳، ورزش یا پرشیانا اسپرت استفاده کنید.</string>
+    <string name="see_all">مشاهده همه</string>
+    <string name="search_clear">پاک کردن جستجو</string>
+    <string name="featured_label">برگزیده</string>
+    <string name="kitsu_trending">انیمه‌های ترند — Kitsu</string>
+    <string name="kitsu_airing">در حال پخش — Kitsu</string>
 </resources>

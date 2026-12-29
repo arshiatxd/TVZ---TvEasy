@@ -4,6 +4,81 @@
 
 ---
 
+## v0.9 (2026-12-29)
+
+<div dir="rtl">
+
+### فارسی (Patch Notes)
+- **طراحی سینمایی جدید برای فیلم، سریال، کارتون و انیمه (الهام‌گرفته از Stremio):**
+  - افزودن **بنر اسلایدشو (Hero Banner Carousel)** با دکمه پخش، دانلود، نقطه‌های ناوبری، مکث و جابجایی خودکار، همراه با **قفسه‌های افقی پوستر** (`ادامه تماشا`، `فیلم‌های برگزیده`، `سریال‌های برگزیده`، `سینمای ایران` و `دوبله فارسی`) در دسکتاپ و هدر سینمایی در اندروید.
+  - اصلاح تداخل کنترل‌های اسلایدر در حالت فارسی (RTL) و انتقال کامل دکمه‌های ناوبری بنر به سمت مقابل دکمه پخش.
+- **جستجوی سریع با ضربدر پاک‌کردن (`✕`) و رفرش خودکار زنده:**
+  - افزودن دکمه **`✕`** به تمام نوارهای جستجو در دسکتاپ و اندروید؛ با تایپ به‌صورت خودکار (Debounce) نتایج بروز می‌شوند و با پاک کردن کامل، صفحه خودکار به ویترین خانه برمی‌گردد.
+- **تقویت مسدودکننده تبلیغات (Ad-Blocker) و کاهش حساسیت Windows Defender:**
+  - گسترش لیست دامنه‌های تبلیغاتی، پاپ‌آندر و تله‌های کلیک شفاف در اندروید و ویندوز + افزودن نسخه **`TvEasy-Windows-v0.9-Portable.zip`** (بدون پکر SFX) و **`SHA256SUMS.txt`** در کنار `Setup.exe`، `Portable.exe` و نسخه امضاشده **Microsoft Store (`.appx` v0.9.0.0)**.
+- **انتخابگر و سوییچر فصل و قسمت داخل پلیر سریال (اندروید و ویندوز):**
+  - افزودن کنترل‌های فشرده **`‹  [S1 ▾]  [E2 ▾]  ›`** داخل پلیر ویدیو (`#vodOverlay` و `#portalOverlay` در ویندوز، و `PlayerActivity` / `WebPortalActivity` در اندروید) برای تعویض مستقیم فصل و قسمت بدون بستن و باز کردن مجدد سریال.
+- **افزایش سرعت بازشدن تب‌ها (TTL Cache و Prefetch پس‌زمینه):**
+  - افزودن کش حافظه ۵ تا ۱۰ دقیقه‌ای و تایم‌اوت کوتاه‌تر (`4.5s`) در ویندوز و اندروید برای **برنامه ورزشی (ESPN)**، **انیمه (Kitsu)**، **آپارات/آنتن** و **کاتالوگ فیلم**، به‌همراه Prefetch غیرمسدودکننده پس از بالا آمدن برنامه دسکتاپ تا تب‌ها تقریباً آنی باز شوند، و رمزگشایی کاراکترهای HTML (`&ndash;` / `&zwnj;`) در عناوین آپارات.
+- **افزودن شبکه‌های رسمی و رایگان (FTA) به نسخه Microsoft Store بدون ریسک DMCA:**
+  - افزودن **`store_channels.json`** شامل **۶۶ شبکه رسمی و رایگان عمومی** از **۲۲ کشور** (از جمله **IRIB TV1–5، ورزش، پویا، نسیم، نمایش، مستند، خبر، iFilm، Press TV، ایران اینترنشنال، VOA Persian و شبکه‌های رسمی Persiana** به‌همراه `TRT`، `NASA TV`، `ABC News Live`، `DW`، `France 24`، `Sky News Arabia`، `Al Jazeera AR`، `Rai 1`، `NHK World`، `Arirang`، `TV Brasil`، `WION`، `Rudaw`، `RTA Afghanistan` و...) بدون هیچ لینک فیلم/سریال کپی‌رایت‌شده یا ری‌استریم غیرمجاز (`BAD_FILES=0`، `BAD_DOMAINS=0`).
+- **پولیش دکمه‌ها و راستی‌آزمایی ۴حالته (`Dark/Light × EN/FA`):**
+  - هماهنگ‌سازی فونت، حاشیه، فوکوس و کنتراست تمام دکمه‌ها و چیپ‌ها در تم تیره و روشن و هر دو جهت `RTL`/`LTR` به‌همراه بروزرسانی آنی بنر و قفسه‌ها هنگام تغییر زبان.
+- **اسلایدر اندازه فونت دلخواه و پریست‌های ۲۵ درصدی:**
+  - افزودن پریست‌های **`75%`، `100%`، `125%`، `150%` و `175%`** همراه با **اسلایدر دقیق `60%` تا `200%` (گام ۵٪)** در دسکتاپ، نسخه Store و اندروید.
+- **برنامه زنده مسابقات ورزشی (ESPN)، آپارات اسپرت و آنتن، و سرورهای جدید:**
+  - افزودن تب **«برنامه بازی‌ها»** در بخش ورزش با دریافت آنلاین جدول بازی‌ها و نتایج زنده از **ESPN** (لیگ برتر، لالیگا، سری آ، بوندسلیگا، لیگ ۱، لیگ قهرمانان، سوپرلیگ ترکیه، عربستان، NBA و UFC) همراه با دکمه‌های قابل کلیک شبکه‌های پخش‌کننده.
+  - افزودن تب **«آپارات و آنتن»** شامل پورتال **انتخاب گزارشگر** و استریم‌های زنده آپارات (نیم‌بها `*` داخل ایران) به همراه اعلان شفاف محدودیت IP آپارات اسپرت از خارج ایران و دکمه‌های جایگزین (`IRIB TV3`، `IRIB Varzesh`، `Persiana Sport`، `beIN SPORTS`).
+  - افزودن سرورهای پشتیبان جدید برای **آمریکا، بریتانیا، آلمان، فرانسه، ایتالیا، اسپانیا، کانادا، ورزش جهانی** (`beIN SPORTS XTRA`، `CBS Sports`، `DAZN`، `A Spor`، `A Sports`، `Al Iraqia Sport`، `ESPN 2`) و **ورزش/کودک نیم‌بها ایران** (`157` کانال / `389` سرور).
+- **انیمه (`Kitsu API`)، پاک‌سازی کانال‌های کارتون و یادداشت کشورهای ثالث:**
+  - افزودن تب **«انیمه»** در بخش کارتون با لیست‌های `Trending` و `Top Airing` از **Kitsu API** و پالایش کانال‌های کارتون از لینک‌های غیرقابل‌پخش.
+  - افزودن یادداشت `*` برای کشورهای ثالث غیرپیش‌بارگذاری‌شده جهت رفرش دستی توسط کاربر.
+- **تغییر اندازه ستون‌های خانه (دسکتاپ)، پرچم‌های اصلاح‌شده و GitHub M3U:**
+  - قابلیت **تغییر اندازه با درگ (Resize)** ستون‌های تلویزیون زنده در دسکتاپ و نسخه Store (ذخیره در حافظه + دابل‌کلیک برای بازنشانی).
+  - طراحی مجدد پرچم **عراق (`IQ`)**، **عربستان (`SA`)** و **افغانستان (`AF`)** بر اساس پرچم اصلی در تمام پلتفرم‌ها.
+  - بازطراحی تب **کانال‌های شخصی (`+`)** با چیدمان مشابه خانه + **پشتیبانی خودکار از لینک‌های GitHub** (`blob` ← `raw` و کشف خودکار `.m3u/.m3u8` از ریپوها).
+- **نسخه جدید تلویزیون هوشمند سامسونگ (`Samsung Tizen .wgt`):**
+  - انتشار **`TvEasy-Tizen-v0.9.wgt`** سازگار با Tizen 3.0 تا 8.0+ (کدنویسی ES5، دیکودر سخت‌افزاری `AVPlay` + جایگزین `hls.js`، پشتیبانی کامل از کنترل سامسونگ، برنامه بازی‌ها و لینک GitHub / M3U).
+
+</div>
+
+<div dir="ltr">
+
+### English (Patch Notes)
+- **Cinematic Hero Carousel & Poster Shelves (Movies, Series, Cartoons & Anime):**
+  - Added a **Stremio-style Hero Banner Carousel** (Watch, Download, dots, Prev/Next, Pause, auto-advance) and **horizontal poster shelves** (`Continue Watching`, `Featured Movies`, `Featured Series`, `Iranian Cinema`, `Persian Dubbed`) on Windows Desktop, plus a featured Hero banner on Android.
+  - Fixed RTL hero carousel controls overlapping the Watch button by explicitly anchoring `.hero-controls` to the opposite inline edge.
+- **Search Clear (`✕`) + Debounced Live Auto-Refresh:**
+  - Added `✕` clear buttons across Desktop and Android search inputs with debounced live filtering and automatic return to Home/Showcase when cleared.
+- **Stronger Ad-Blocker & Windows Defender Mitigation:**
+  - Expanded blocked ad/popunder/gambling hosts & cosmetic click-trap removal on Android and Windows portals, switched Windows builds to `asInvoker`, and added **`TvEasy-Windows-v0.9-Portable.zip`** + **`SHA256SUMS.txt`** alongside `Setup.exe`, `Portable.exe`, and the DMCA-safe **Microsoft Store (`.appx` v0.9.0.0)**.
+- **In-Player Season & Episode Selector / Switcher (Windows & Android):**
+  - Added compact inline **`‹  [S1 ▾]  [E2 ▾]  ›`** controls inside both Windows players (`#vodOverlay` & `#portalOverlay`) and Android players (`PlayerActivity` & `WebPortalActivity`) so users can switch seasons/episodes seamlessly without closing and reopening a series.
+- **Faster Tab Loading (TTL Caching & Background Prefetch):**
+  - Added 5–10 minute in-memory TTL caches and tighter timeouts (`4.5s`) across Windows & Android for **ESPN Schedule**, **Kitsu Anime**, **Aparat/Anten**, and **Movies Catalog**, plus non-blocking background prefetch on Desktop startup and HTML entity decoding (`&ndash;`, `&zwnj;`) on Aparat titles.
+- **Official DMCA-Safe Free-to-Air (FTA) Channels in Microsoft Store Edition:**
+  - Bundled **`store_channels.json`** with verified official first-party/public broadcasters across **22 countries** (66 channels total, including **Iran** `IRIB TV1–5`, `Varzesh`, `Pooya`, `iFilm`, `Press TV`, `Iran International`, `VOA Persian`, official `Persiana`, plus `TRT`, `NASA TV`, `ABC News Live`, `DW`, `France 24`, `Al Jazeera AR`, `Sky News Arabia`, `Rai 1`, `NHK World`, `Arirang`, `TV Brasil`, `WION`, `Rudaw`, `RTA Afghanistan`, etc.) — strictly zero pirated restreams, movies, or PPV embeds (`BAD_FILES=0`, `BAD_DOMAINS=0`).
+- **Button Polish & 4-Matrix Theme × Language Verification:**
+  - Unified button heights, focus-visible rings, disabled states, Light Mode shadows/contrast, and instant dynamic tab re-rendering when switching between Dark/Light and English/Persian (`RTL`/`LTR`).
+- **25% Font Presets + Custom `60%–200%` Slider:**
+  - Added `75%`, `100%`, `125%`, `150%`, and `175%` presets plus a smooth **5%-step custom slider (`60%–200%`)** on Desktop, Store, and Android.
+- **Live ESPN Sports Schedule, Aparat Sport / Anten & Expanded Servers:**
+  - Added **Schedule & TV** sub-tab pulling live fixtures, scores, and clickable broadcaster pills from ESPN (`Premier League`, `La Liga`, `Serie A`, `Bundesliga`, `Ligue 1`, `Champions League`, `Süper Lig`, `Saudi Pro League`, `NBA`, `UFC`).
+  - Added **Aparat & Anten** sub-tab with commentator-selection portals and live Aparat sport streams (Iran half-price `*`), plus honest geo-block notice outside Iran with one-click fallback buttons (`IRIB TV3`, `IRIB Varzesh`, `Persiana Sport`, `beIN SPORTS`).
+  - Expanded backup servers across `US`, `UK`, `DE`, `FR`, `IT`, `ES`, `CA`, global sports, and Iran domestic sports/kids (**157 channels / 389 servers**).
+- **Kitsu Anime Tab, Curated Cartoons & Third-Country Note:**
+  - Added **Anime** (`Trending` + `Top Airing`) powered by **Kitsu API**, filtered broken Cartoon TV clutter, and added a `*Note` prompt on non-preloaded third-country lists.
+- **Resizable Live TV Columns (Desktop), Fixed Flags & GitHub M3U Auto-Importer:**
+  - Added draggable RTL/LTR-aware Live TV column resizers (`localStorage` + double-click reset) on Desktop & Store.
+  - Replaced `IQ`, `SA`, and `AF` flags with authentic designs across all platforms.
+  - Redesigned the **`+` Custom Channels** tab into a Home-style layout with **automatic GitHub M3U discovery & `blob`→`raw` rewriting**.
+- **New Samsung Smart TV Edition (`Tizen .wgt`):**
+  - Added ES5-compatible **`TvEasy-Tizen-v0.9.wgt`** (`Tizen 3.0–8.0+`) featuring `webapis.avplay` hardware playback + `hls.js` fallback, Samsung remote keys, ESPN sports schedule, GitHub/M3U support, and bilingual settings.
+
+</div>
+
+---
+
 ## v0.8 (2026-12-29)
 
 <div dir="rtl">

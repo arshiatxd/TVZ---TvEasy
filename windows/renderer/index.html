@@ -13,7 +13,7 @@
       <div class="titlebar-brand">
         <img src="../assets/logo-transparent.png" alt="TvEasy" class="brand-logo" />
         <span class="brand-name">TvEasy</span>
-        <span class="version-tag" id="versionPill">v0.8</span>
+        <span class="version-tag" id="versionPill">v0.9</span>
       </div>
 
       <div class="titlebar-actions">
@@ -89,12 +89,14 @@
       <main class="stage">
         <!-- ===== TAB: LIVE TV (TV-Style 3-Column Layout) ===== -->
         <section class="tab-view active" id="tab-tv">
-          <div class="tv-3col">
+          <div class="tv-3col" id="tv3Col">
             <!-- Column 1: Vertical Country Selector -->
             <div class="tv-countries panel">
               <div class="col-title" data-i18n="nav_tv">تلویزیون زنده</div>
               <div class="country-list" id="countryStrip"></div>
             </div>
+
+            <div class="col-resizer" id="resizerCol1" title="Drag to resize / تغییر عرض (دابل‌کلیک برای بازنشانی)"></div>
 
             <!-- Column 2: Channels List -->
             <div class="tv-channels panel">
@@ -104,10 +106,15 @@
                   <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8m0-5v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
               </div>
-              <input type="text" class="field" id="tvSearchInput" data-i18n-placeholder="search_channels" placeholder="جستجوی کانال…" />
+              <div class="search-wrap">
+                <input type="text" class="field" id="tvSearchInput" data-i18n-placeholder="search_channels" placeholder="جستجوی کانال…" />
+                <button type="button" class="search-clear hidden" data-clear="tvSearchInput" aria-label="Clear">✕</button>
+              </div>
               <div class="chip-row" id="categoryChips"></div>
               <div class="channel-list" id="channelList"></div>
             </div>
+
+            <div class="col-resizer" id="resizerCol2" title="Drag to resize / تغییر عرض (دابل‌کلیک برای بازنشانی)"></div>
 
             <!-- Column 3: Cinema Live Player -->
             <div class="tv-player panel" id="cinemaPanel">
@@ -217,10 +224,15 @@
         <section class="tab-view" id="tab-sports" data-non-store="true">
           <div class="toolbar panel">
             <div class="segmented">
-              <button class="seg-btn active" data-sport-sub="events" type="button" data-i18n="live_matches">مسابقات زنده</button>
+              <button class="seg-btn active" data-sport-sub="schedule" type="button" data-i18n="sport_schedule">برنامه بازی‌ها</button>
+              <button class="seg-btn" data-sport-sub="events" type="button" data-i18n="live_matches">مسابقات زنده</button>
+              <button class="seg-btn" data-sport-sub="iranlive" type="button" data-i18n="sport_iran_live">آپارات و آنتن</button>
               <button class="seg-btn" data-sport-sub="channels" type="button" data-i18n="sports_channels">کانال‌های ورزشی</button>
             </div>
-            <input type="text" class="field grow" id="sportsSearchInput" data-i18n-placeholder="search_sports" placeholder="جستجوی مسابقه یا کانال…" />
+            <div class="search-wrap grow">
+              <input type="text" class="field" id="sportsSearchInput" data-i18n-placeholder="search_sports" placeholder="جستجوی مسابقه یا کانال…" />
+              <button type="button" class="search-clear hidden" data-clear="sportsSearchInput" aria-label="Clear">✕</button>
+            </div>
             <button class="btn" id="btnRefreshPpv" type="button" data-i18n="refresh">بروزرسانی</button>
             <button class="btn primary" id="btnOpenPpvSite" type="button" data-i18n="open_in_browser">باز کردن در مرورگر</button>
           </div>
@@ -232,11 +244,15 @@
         <section class="tab-view" id="tab-cartoons" data-non-store="true">
           <div class="toolbar panel">
             <div class="segmented">
-              <button class="seg-btn active" data-cartoon-sub="live" type="button" data-i18n="cartoons_live">زنده ۲۴/۷</button>
-              <button class="seg-btn" data-cartoon-sub="channels" type="button" data-i18n="cartoons_channels">کانال‌های کارتون</button>
+              <button class="seg-btn active" data-cartoon-sub="anime" type="button" data-i18n="cartoons_anime">انیمه</button>
               <button class="seg-btn" data-cartoon-sub="animations" type="button" data-i18n="cartoons_animations">انیمیشن‌ها</button>
+              <button class="seg-btn" data-cartoon-sub="channels" type="button" data-i18n="cartoons_channels">کانال‌های کارتون</button>
+              <button class="seg-btn" data-cartoon-sub="live" type="button" data-i18n="cartoons_live">زنده ۲۴/۷</button>
             </div>
-            <input type="text" class="field grow" id="cartoonSearchInput" data-i18n-placeholder="search_cartoons" placeholder="جستجوی کارتون یا انیمیشن…" />
+            <div class="search-wrap grow">
+              <input type="text" class="field" id="cartoonSearchInput" data-i18n-placeholder="search_cartoons" placeholder="جستجوی کارتون یا انیمه…" />
+              <button type="button" class="search-clear hidden" data-clear="cartoonSearchInput" aria-label="Clear">✕</button>
+            </div>
             <select id="cartoonAnimSortSelect" class="field select hidden" aria-label="Sort">
               <option value="popular" data-i18n="sort_popular">محبوب‌ترین</option>
               <option value="newest" data-i18n="sort_newest">جدیدترین</option>
@@ -252,22 +268,38 @@
               <button class="seg-btn" data-cartoon-origin="foreign" type="button" data-i18n="origin_foreign">خارجی</button>
             </div>
           </div>
-          <div class="cards-grid" id="cartoonsGrid"></div>
+          <div class="media-home-scroll" id="cartoonsHomeWrap">
+            <div class="hero-banner hidden" id="cartoonsHero"></div>
+            <div class="shelves-stack" id="cartoonsShelves"></div>
+          </div>
+          <div class="cards-grid hidden" id="cartoonsGrid"></div>
           <div class="poster-grid hidden" id="cartoonAnimsGrid"></div>
         </section>
 
-        <!-- ===== TAB: CUSTOM CHANNELS (+) ===== -->
+        <!-- ===== TAB: CUSTOM CHANNELS (+) — Home-Style Layout + GitHub M3U Auto-Import ===== -->
         <section class="tab-view" id="tab-custom">
           <div class="toolbar panel">
             <h2 class="toolbar-title" data-i18n="custom_title">کانال‌های شخصی</h2>
-            <input type="text" class="field grow" id="customSearchInput" data-i18n-placeholder="search_channels" placeholder="جستجوی کانال…" />
+            <div class="search-wrap grow">
+              <input type="text" class="field" id="customSearchInput" data-i18n-placeholder="search_channels" placeholder="جستجوی کانال…" />
+              <button type="button" class="search-clear hidden" data-clear="customSearchInput" aria-label="Clear">✕</button>
+            </div>
             <button class="btn" id="btnCustomOpenLocal" type="button" data-i18n="open_local_video">باز کردن ویدیوی لوکال</button>
             <button class="btn" id="btnCustomImportM3u" type="button" data-i18n="import_m3u_file">+ فایل M3U</button>
-            <button class="btn" id="btnCustomAddM3u" type="button" data-i18n="custom_add_m3u">+ افزودن M3U</button>
+            <button class="btn" id="btnCustomAddM3u" type="button" data-i18n="custom_add_m3u">+ M3U / GitHub</button>
             <button class="btn primary" id="btnCustomAddChannel" type="button" data-i18n="custom_add_channel">+ افزودن کانال</button>
           </div>
-          <div class="bookmarks-strip hidden" id="customTabPlaylists"></div>
-          <div class="cards-grid" id="customChannelsGrid"></div>
+          <div class="custom-home-layout">
+            <aside class="custom-sources-col panel">
+              <div class="col-title" data-i18n="custom_sources">لیست‌ها و منابع</div>
+              <div class="country-list" id="customSourcesList"></div>
+              <div class="bookmarks-strip hidden" id="customTabPlaylists"></div>
+            </aside>
+            <div class="custom-list-col panel">
+              <div class="chip-row" id="customCategoryChips"></div>
+              <div class="channel-list" id="customChannelsGrid"></div>
+            </div>
+          </div>
         </section>
 
         <!-- ===== TAB: MOVIES & SERIES (Hover Titles + Genre/Type Filters + Infinite Scroll) ===== -->
@@ -279,7 +311,10 @@
               <button class="seg-btn" data-media-type="tv" type="button" data-i18n="media_series">سریال</button>
               <button class="seg-btn" data-media-type="dubbed" type="button" data-i18n="media_dubbed">دوبله فارسی</button>
             </div>
-            <input type="text" class="field grow" id="movieSearchInput" data-i18n-placeholder="search_movies" placeholder="جستجوی فیلم یا سریال…" />
+            <div class="search-wrap grow">
+              <input type="text" class="field" id="movieSearchInput" data-i18n-placeholder="search_movies" placeholder="جستجوی فیلم یا سریال…" />
+              <button type="button" class="search-clear hidden" data-clear="movieSearchInput" aria-label="Clear">✕</button>
+            </div>
             <select id="movieSortSelect" class="field select" aria-label="Sort">
               <option value="popular" data-i18n="sort_popular">محبوب‌ترین</option>
               <option value="newest" data-i18n="sort_newest">جدیدترین</option>
@@ -298,7 +333,11 @@
             </div>
           </div>
           <div class="bookmarks-strip hidden" id="movieBookmarksStrip"></div>
-          <div class="poster-grid" id="moviesGrid"></div>
+          <div class="media-home-scroll" id="moviesHomeWrap">
+            <div class="hero-banner hidden" id="moviesHero"></div>
+            <div class="shelves-stack" id="moviesShelves"></div>
+          </div>
+          <div class="poster-grid hidden" id="moviesGrid"></div>
           <div class="load-more-bar hidden" id="moviesLoadingMore">Loading more…</div>
         </section>
 
@@ -332,15 +371,20 @@
                   <option value="light">روشن / Light</option>
                 </select>
               </label>
-              <label class="setting-row">
-                <span data-i18n="set_font_size">اندازه فونت</span>
+              <div class="setting-row column">
+                <div class="font-size-head">
+                  <span data-i18n="set_font_size">اندازه فونت</span>
+                  <strong id="fontScaleReadout">100%</strong>
+                </div>
                 <select id="settingFontSize" class="field select">
-                  <option value="0.9">کوچک / Small</option>
-                  <option value="1">متوسط / Medium</option>
-                  <option value="1.15">بزرگ / Large</option>
-                  <option value="1.3">خیلی بزرگ / XL</option>
+                  <option value="0.75">75% (کوچک / Small)</option>
+                  <option value="1">100% (معمولی / Normal)</option>
+                  <option value="1.25">125% (بزرگ / Large)</option>
+                  <option value="1.5">150% (خیلی بزرگ / XL)</option>
+                  <option value="1.75">175% (تلویزیون / TV Jumbo)</option>
                 </select>
-              </label>
+                <input type="range" id="settingFontSlider" class="font-slider" min="60" max="200" step="5" value="100" />
+              </div>
             </div>
 
             <div class="settings-card panel">
@@ -397,7 +441,7 @@
 
             <div class="settings-card panel span-2 credit-card">
               <div>
-                <h3 id="creditTitle">TvEasy v0.8</h3>
+                <h3 id="creditTitle">TvEasy v0.9</h3>
                 <p class="muted" id="updateStatusText" data-i18n="credit_sub">پروژه متن‌باز برای تماشای بدون تبلیغ تلویزیون، ورزش و فیلم</p>
                 <p class="dmca-note hidden" id="storeDmcaNote" data-i18n="store_dmca_disclaimer"></p>
               </div>
@@ -418,6 +462,12 @@
       <div class="vod-topbar">
         <button class="icon-btn" id="vodClose" type="button" title="Back / Close">←</button>
         <div class="vod-title" id="vodTitle">TvEasy</div>
+        <div class="series-nav-group hidden" id="vodSeriesNav" dir="ltr">
+          <button class="icon-btn compact-btn" id="vodPrevEp" type="button" title="Previous Episode">‹</button>
+          <select class="field compact-sel" id="vodSeasonSelect" aria-label="Season"></select>
+          <select class="field compact-sel" id="vodEpisodeSelect" aria-label="Episode"></select>
+          <button class="icon-btn compact-btn" id="vodNextEp" type="button" title="Next Episode">›</button>
+        </div>
         <span class="vod-ir-badge hidden" id="vodIranBadge">
           <img src="../assets/ic_flag_ir.png" class="inline-ir-flag" alt="IR" />
           <span data-i18n="iran_hp_badge">نیم‌بها *</span>
@@ -501,6 +551,12 @@
           <span class="muted" id="portalStatus">Ad-Block ON</span>
         </div>
         <select id="portalServerSelect" class="field select hidden"></select>
+        <div class="series-nav-group hidden" id="portalSeriesNav" dir="ltr">
+          <button class="icon-btn compact-btn" id="portalPrevEp" type="button" title="Previous Episode">‹</button>
+          <select class="field compact-sel" id="portalSeasonSelect" aria-label="Season"></select>
+          <select class="field compact-sel" id="portalEpisodeSelect" aria-label="Episode"></select>
+          <button class="icon-btn compact-btn" id="portalNextEp" type="button" title="Next Episode">›</button>
+        </div>
         <button class="btn hidden" id="portalPlayNative" type="button" data-i18n="play_native">پخش در پلیر</button>
         <button class="btn primary hidden" id="portalDownloadBtn" type="button" data-i18n="download_video">دانلود ویدیو</button>
         <button class="btn" id="portalOpenExt" type="button" data-i18n="open_in_browser">باز کردن در مرورگر</button>
@@ -531,5 +587,6 @@
   <script src="../node_modules/hls.js/dist/hls.min.js"></script>
   <script src="flags.js"></script>
   <script src="app.js"></script>
+  <script src="v09.js"></script>
 </body>
 </html>

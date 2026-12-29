@@ -5,7 +5,7 @@
 <h1 align="center">TvEasy</h1>
 
 <p align="center">
-  <strong>نسخه v0.8</strong> — اپلیکیشن سبک، رایگان و بدون تبلیغ برای تماشای تلویزیون زنده، ورزش، کارتون و فیلم روی <strong>اندروید تیوی</strong>، <strong>گوشی اندروید</strong> و <strong>ویندوز</strong>.
+  <strong>نسخه v0.9</strong> — اپلیکیشن سبک، رایگان و بدون تبلیغ برای تماشای تلویزیون زنده، ورزش، کارتون، انیمه و فیلم روی <strong>اندروید تیوی</strong>، <strong>گوشی اندروید</strong>، <strong>ویندوز</strong>، <strong>Microsoft Store</strong> و <strong>تلویزیون هوشمند سامسونگ (Tizen)</strong>.
 </p>
 
 <p align="center">
@@ -77,19 +77,22 @@
 - **ورزش، کارتون، تب شخصی (`+`) و دانلود آفلاین**
   - آیکون توپ فوتبال برای ورزش، تب مجزای **کارتون** (زنده ۲۴/۷، کانال‌های کارتون، انیمیشن‌ها)، تب **`+` کانال‌های شخصی**، دانلود مستقیم/HLS (AES-128)، پشتیبانی از `IDM`/`FDM`/`ADM`/`1DM` و انتخاب پوشه دانلود.
 
-## دانلود و انتشار نسخه‌ها (`v0.8` — ۹ فایل)
+## دانلود و انتشار نسخه‌ها (`v0.9` — ۱۲ فایل)
 
-در بخش **Releases** گیتهاب، هر **۹ فایل** زیر را آپلود کنید:
+در بخش **Releases** گیتهاب، هر **۱۲ فایل** زیر را آپلود کنید:
 
-- `releases/windows/TvEasy-Windows-v0.8-Setup.exe` ← **ویندوز ۶۴بیتی (نسخه نصبی Setup)**
-- `releases/windows/TvEasy-Windows-v0.8-Portable.exe` ← **ویندوز ۶۴بیتی (پرتابل بدون نصب)**
-- `releases/windows/TvEasy-Windows-v0.8-Store.appx` ← **بسته مایکروسافت استور (`.appx`)**
-- `releases/android-tv/TvEasy-TV-v0.8.apk` ← **اندروید تیوی یونیورسال** (`arm64-v8a` + `armeabi-v7a`، بدون `x86`)
-- `releases/android-tv/TvEasy-TV-v0.8_arm64.apk` ← **اندروید تیوی ۶۴بیتی** (`arm64-v8a`)
-- `releases/android-tv/TvEasy-TV-v0.8_arm32.apk` ← **اندروید تیوی ۳۲بیتی** (`armeabi-v7a`)
-- `releases/android-phone/TvEasy-Phone-v0.8.apk` ← **گوشی اندروید یونیورسال** (`arm64-v8a` + `armeabi-v7a`، بدون `x86`)
-- `releases/android-phone/TvEasy-Phone-v0.8_arm64.apk` ← **گوشی اندروید ۶۴بیتی** (`arm64-v8a`)
-- `releases/android-phone/TvEasy-Phone-v0.8_arm32.apk` ← **گوشی اندروید ۳۲بیتی** (`armeabi-v7a`)
+- `releases/windows/TvEasy-Windows-v0.9-Setup.exe` ← **ویندوز ۶۴بیتی (نسخه نصبی Setup)**
+- `releases/windows/TvEasy-Windows-v0.9-Portable.exe` ← **ویندوز ۶۴بیتی (پرتابل بدون نصب)**
+- `releases/windows/TvEasy-Windows-v0.9-Portable.zip` ← **ویندوز پرتابل ZIP (مناسب Windows Defender)**
+- `releases/windows/TvEasy-Windows-v0.9-Store.appx` ← **بسته مایکروسافت استور (`.appx` نسخه `0.9.0.0` شامل شبکه‌های رسمی رایگان FTA بدون ریسک کپی‌رایت)**
+- `releases/windows/SHA256SUMS.txt` ← چک‌سام SHA-256 فایل‌های ویندوز
+- `releases/samsung-tizen/TvEasy-Tizen-v0.9.wgt` ← **تلویزیون هوشمند سامسونگ (`Tizen 3.0–8.0+`)**
+- `releases/android-tv/TvEasy-TV-v0.9.apk` ← **اندروید تیوی یونیورسال** (`arm64-v8a` + `armeabi-v7a`، بدون `x86`)
+- `releases/android-tv/TvEasy-TV-v0.9_arm64.apk` ← **اندروید تیوی ۶۴بیتی** (`arm64-v8a`)
+- `releases/android-tv/TvEasy-TV-v0.9_arm32.apk` ← **اندروید تیوی ۳۲بیتی** (`armeabi-v7a`)
+- `releases/android-phone/TvEasy-Phone-v0.9.apk` ← **گوشی اندروید یونیورسال** (`arm64-v8a` + `armeabi-v7a`، بدون `x86`)
+- `releases/android-phone/TvEasy-Phone-v0.9_arm64.apk` ← **گوشی اندروید ۶۴بیتی** (`arm64-v8a`)
+- `releases/android-phone/TvEasy-Phone-v0.9_arm32.apk` ← **گوشی اندروید ۳۲بیتی** (`armeabi-v7a`)
 
 ## بیلد از سورس
 

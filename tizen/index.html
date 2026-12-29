@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=1920, height=1080, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <title>TvEasy — Samsung Smart TV v0.9</title>
+  <link rel="stylesheet" href="css/tizen.css"/>
+</head>
+<body>
+  <div id="app" class="app dark">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <img src="icon.png" alt="TvEasy" class="brand-logo"/>
+        <span class="brand-name">TvEasy</span>
+        <span class="ver-badge">v0.9 Tizen</span>
+      </div>
+      <nav class="nav-tabs" id="navTabs">
+        <button class="nav-btn active focusable" data-tab="tv" data-i18n="nav_tv">تلویزیون زنده</button>
+        <button class="nav-btn focusable" data-tab="sports" data-i18n="nav_sports">برنامه بازی‌ها</button>
+        <button class="nav-btn focusable" data-tab="custom" data-i18n="nav_custom">کانال‌های شخصی</button>
+        <button class="nav-btn focusable" data-tab="settings" data-i18n="nav_settings">تنظیمات</button>
+      </nav>
+      <div class="status-pill" id="globalStatus"></div>
+    </header>
+
+    <!-- Main Stage -->
+    <main class="stage">
+      <!-- LIVE TV VIEW -->
+      <section id="tab-tv" class="tab-view active">
+        <div class="tv-grid">
+          <aside class="panel col-countries">
+            <h2 class="col-title" data-i18n="countries">کشورها</h2>
+            <div id="countryList" class="scroll-col"></div>
+          </aside>
+          <section class="panel col-channels">
+            <div class="col-head">
+              <h2 class="col-title" id="activeCountryTitle">ماهواره ایران</h2>
+              <span class="count-pill" id="channelCount">0</span>
+            </div>
+            <div id="thirdCountryNote" class="note-bar hidden" data-i18n="third_country_note"></div>
+            <div id="channelList" class="scroll-col"></div>
+          </section>
+          <section class="panel col-spotlight">
+            <div class="spot-monogram" id="spotMonogram">TV</div>
+            <h3 id="spotName">—</h3>
+            <p id="spotMeta" class="muted"></p>
+            <div class="spot-servers" id="spotServers"></div>
+            <button id="btnSpotWatch" class="btn-primary focusable" data-i18n="watch_now">پخش زنده</button>
+            <button id="btnSpotFav" class="btn-secondary focusable" data-i18n="fav_toggle">علاقه‌مندی</button>
+            <p class="remote-hint muted" data-i18n="remote_hint">OK: پخش • ↑/↓: جابجایی • CH+/CH-: تعویض کانال • ◄/►: سرور بعدی</p>
+          </section>
+        </div>
+      </section>
+
+      <!-- SPORTS SCHEDULE VIEW -->
+      <section id="tab-sports" class="tab-view">
+        <div class="panel full-panel">
+          <div class="col-head">
+            <h2 class="col-title" data-i18n="sports_title">برنامه بازی‌ها و پخش زنده</h2>
+            <button id="btnRefreshSchedule" class="btn-secondary sm focusable" data-i18n="refresh">بروزرسانی</button>
+          </div>
+          <p class="muted" id="scheduleStatus"></p>
+          <div id="scheduleGrid" class="schedule-grid"></div>
+        </div>
+      </section>
+
+      <!-- CUSTOM CHANNELS VIEW -->
+      <section id="tab-custom" class="tab-view">
+        <div class="panel full-panel">
+          <div class="col-head">
+            <h2 class="col-title" data-i18n="custom_title">کانال‌های شخصی و لیست GitHub / M3U</h2>
+          </div>
+          <div class="custom-form">
+            <input id="customName" type="text" class="tv-input focusable" data-i18n-ph="custom_name_ph" placeholder="نام لیست یا کانال"/>
+            <input id="customUrl" type="text" class="tv-input focusable" dir="ltr" placeholder="https://github.com/user/repo or .m3u / .m3u8"/>
+            <button id="btnAddCustom" class="btn-primary sm focusable" data-i18n="add">افزودن</button>
+          </div>
+          <p class="muted" id="customMsg"></p>
+          <div id="customList" class="custom-list"></div>
+        </div>
+      </section>
+
+      <!-- SETTINGS VIEW -->
+      <section id="tab-settings" class="tab-view">
+        <div class="panel full-panel settings-panel">
+          <h2 class="col-title" data-i18n="nav_settings">تنظیمات</h2>
+          <div class="setting-row">
+            <span data-i18n="lang_label">زبان</span>
+            <div class="btn-group">
+              <button id="btnLangFa" class="btn-secondary sm focusable">فارسی</button>
+              <button id="btnLangEn" class="btn-secondary sm focusable">English</button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <span data-i18n="theme_label">تم</span>
+            <div class="btn-group">
+              <button id="btnThemeDark" class="btn-secondary sm focusable" data-i18n="theme_dark">تیره</button>
+              <button id="btnThemeLight" class="btn-secondary sm focusable" data-i18n="theme_light">روشن</button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <span data-i18n="font_label">اندازه فونت</span>
+            <div class="btn-group">
+              <button class="btn-secondary sm focusable font-preset" data-scale="0.75">75%</button>
+              <button class="btn-secondary sm focusable font-preset" data-scale="1">100%</button>
+              <button class="btn-secondary sm focusable font-preset" data-scale="1.25">125%</button>
+              <button class="btn-secondary sm focusable font-preset" data-scale="1.5">150%</button>
+              <button class="btn-secondary sm focusable font-preset" data-scale="1.75">175%</button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <span data-i18n="font_custom_label">مقیاس فونت دلخواه</span>
+            <div class="btn-group">
+              <button id="btnFontMinus" class="btn-secondary sm focusable">−5%</button>
+              <span id="fontReadout" class="count-pill">100%</span>
+              <button id="btnFontPlus" class="btn-secondary sm focusable">+5%</button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <span data-i18n="half_price_label">اولویت با سرورهای نیم‌بها (ایران)</span>
+            <button id="btnToggleIranHp" class="btn-secondary sm focusable">OFF</button>
+          </div>
+          <p class="muted about-line">TvEasy v0.9 • Samsung Smart TV (Tizen 3.0–8.0+) • github.com/arshiatxd/TVZ---TvEasy</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- FULLSCREEN PLAYER OVERLAY (avplay + hls.js fallback) -->
+    <div id="playerOverlay" class="player-overlay hidden">
+      <video id="hlsVideo" class="hls-video hidden" playsinline></video>
+      <object id="av-player" type="application/avplayer" class="av-player hidden"></object>
+      <div id="playerHud" class="player-hud">
+        <div class="hud-top">
+          <span class="live-badge">LIVE</span>
+          <strong id="hudChannelName">—</strong>
+          <span id="hudServerInfo" class="srv-pill">Server 1</span>
+        </div>
+        <div class="hud-bottom">
+          <span id="hudStatus" class="muted"></span>
+          <div class="hud-actions">
+            <button id="btnHudPrev" class="hud-btn focusable" data-i18n="prev">قبلی</button>
+            <button id="btnHudNextSrv" class="hud-btn focusable" data-i18n="next_srv">سرور بعدی</button>
+            <button id="btnHudNext" class="hud-btn focusable" data-i18n="next">بعدی</button>
+            <button id="btnHudClose" class="hud-btn danger focusable" data-i18n="close">خروج</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="vendor/hls.min.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

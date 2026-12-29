@@ -21,15 +21,18 @@ local.properties
 *.iws
 .vscode/
 
-# Compiled APK, EXE & Store outputs (publish via GitHub Releases)
+# Compiled APK, EXE, WGT & Store outputs (publish via GitHub Releases)
 *.apk
 *.exe
 *.appx
 *.msix
+*.wgt
 releases/**/*.apk
 releases/**/*.exe
 releases/**/*.appx
 releases/**/*.msix
+releases/**/*.wgt
+releases/**/*.zip
 
 # Windows Electron build artifacts
 windows/node_modules/

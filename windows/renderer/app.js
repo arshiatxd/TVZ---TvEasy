@@ -120,11 +120,32 @@ const I18N = {
     import_m3u_file: '+ فایل M3U',
     open_local_video: 'باز کردن ویدیوی لوکال',
     store_all_channels: 'همه کانال‌های من',
-    store_edition_title: 'TvEasy v0.8 — نسخه Microsoft Store',
+    store_edition_title: 'TvEasy v0.9 — نسخه Microsoft Store',
+    sport_schedule: 'برنامه بازی‌ها',
+    sport_iran_live: 'آپارات و آنتن',
+    cartoons_anime: 'انیمه',
+    custom_sources: 'لیست‌ها و منابع',
+    third_country_note: '* کانال‌های این کشور از پیش بارگذاری نشده‌اند. برای دریافت جدیدترین لینک‌ها روی دکمه «بروزرسانی» بزنید.',
+    see_all: 'مشاهده همه',
+    continue_watching: 'ادامه تماشا',
+    featured_movies: 'فیلم‌های برگزیده',
+    featured_series: 'سریال‌های برگزیده',
+    iranian_cinema: 'سینما و سریال ایرانی',
+    persian_dubbed: 'دوبله فارسی',
+    kitsu_trending: 'انیمه‌های ترند — Kitsu',
+    kitsu_airing: 'در حال پخش — Kitsu',
+    featured_animations: 'انیمیشن‌های برگزیده',
+    github_m3u_hint: 'لینک مستقیم .m3u یا لینک ریپو/پوشه GitHub را وارد کنید',
+    import_all: 'افزودن همه',
+    aparat_geoblock_note: '* آپارات اسپرت از خارج ایران ممکن است محدودیت IP (خطای VPN) داشته باشد. کاربران خارج کشور می‌توانند از کانال‌های جایگزین زیر استفاده کنند:',
+    open_with_commentator: 'باز کردن (انتخاب گزارشگر)',
+    upcoming_badge: 'پیش‌رو',
+    ft_badge: 'پایان',
+    back_to_home: 'بازگشت به ویترین',
     store_credit_sub: 'پخش‌کننده مستقل لیست‌های M3U، استریم‌های HLS و فایل‌های ویدیویی لوکال',
     store_onboarding_title: 'پلیر M3U و رسانه لوکال شما آماده است',
     store_onboarding_body: 'برای شروع، یک فایل .m3u/.m3u8 از سیستم وارد کنید، لینک لیست پخش یا استریم شخصی خود را اضافه کنید یا یک ویدیوی لوکال باز نمایید.',
-    store_dmca_disclaimer: 'TvEasy یک پخش‌کننده مستقل لیست پخش M3U و ویدیوی لوکال است و هیچ کانال تلویزیونی، لیست پخش، فیلم یا محتوای دارای حق نشر را ارائه یا میزبانی نمی‌کند. کاربران موظف‌اند تنها از لیست‌های پخش قانونی یا فایل‌های رسانه‌ای خود استفاده کنند.'
+    store_dmca_disclaimer: 'نسخه Microsoft Store شامل شبکه‌های رسمی و رایگان تلویزیونی (FTA) به همراه پشتیبانی از لیست‌های پخش M3U و فایل‌های ویدیویی شخصی شماست و هیچ محتوای فیلم/سریال دارای حق نشر یا لینک شخص ثالث میزبانی نمی‌کند.'
   },
   en: {
     nav_tv: 'Live TV',
@@ -245,11 +266,32 @@ const I18N = {
     import_m3u_file: '+ Import M3U File',
     open_local_video: 'Open Local Video',
     store_all_channels: 'All My Channels',
-    store_edition_title: 'TvEasy v0.8 — Microsoft Store Edition',
+    store_edition_title: 'TvEasy v0.9 — Microsoft Store Edition',
+    sport_schedule: 'Match Schedule',
+    sport_iran_live: 'Aparat & Anten',
+    cartoons_anime: 'Anime',
+    custom_sources: 'Playlists & Sources',
+    third_country_note: '* Channels for this country are not preloaded. Click "Refresh" to fetch the latest playlist.',
+    see_all: 'See All',
+    continue_watching: 'Continue Watching',
+    featured_movies: 'Featured - Movie',
+    featured_series: 'Featured - Series',
+    iranian_cinema: 'Iranian Cinema & Series',
+    persian_dubbed: 'Persian Dubbed',
+    kitsu_trending: 'Kitsu Trending - Anime',
+    kitsu_airing: 'Kitsu Top Airing - Anime',
+    featured_animations: 'Featured - Animations',
+    github_m3u_hint: 'Paste a direct .m3u URL or any GitHub repo/folder/blob link',
+    import_all: 'Import All',
+    aparat_geoblock_note: '* Aparat Sport may restrict non-Iran IPs (VPN Error). Outside Iran, use the live fallback sports channels below:',
+    open_with_commentator: 'Open (Commentator Picker)',
+    upcoming_badge: 'UPCOMING',
+    ft_badge: 'FT',
+    back_to_home: 'Back to Showcase',
     store_credit_sub: 'Standalone M3U playlist, HLS stream, and local video player',
     store_onboarding_title: 'Your M3U & Local Media Player Is Ready',
     store_onboarding_body: 'Import a .m3u/.m3u8 file from your PC, add your own M3U playlist URL or stream link, or open a local video file to begin.',
-    store_dmca_disclaimer: 'TvEasy is a standalone M3U playlist & local media player. It does not provide, host, or include any TV channels, playlists, movies, or copyrighted content. Users must supply their own legal M3U playlists or local media files.'
+    store_dmca_disclaimer: 'This Microsoft Store edition includes official free-to-air public broadcasters alongside user-supplied M3U playlists and local media playback. No copyrighted movies, PPV events, or unauthorized third-party restreams are hosted or included.'
   }
 };
 
@@ -291,7 +333,7 @@ const SPORT_FILTERS = [
 ];
 
 const state = {
-  version: '0.8',
+  version: '0.9',
   storeEdition: false,
   settings: { language: 'fa', theme: 'dark', fontScale: 1.0, autoFailover: true, failoverTimeoutSeconds: 12, preferIranHalfPrice: false },
   countries: [],
@@ -314,18 +356,24 @@ const state = {
   vodSeeking: false,
   vodSubBlobUrl: null,
   failoverTimer: null,
-  sportSubTab: 'events',
+  sportSubTab: 'schedule',
   activeSportFilter: 'ALL',
   sportLiveOnly: false,
   ppvEvents: [],
+  sportsSchedule: [],
+  iranLiveSports: null,
   sportsChannels: [],
-  cartoonSubTab: 'live',
+  cartoonSubTab: 'anime',
   cartoonLiveOnly: false,
   cartoonAnimFilter: 'all',
   cartoonAnimOrigin: 'all',
   cartoonChannels: [],
   cartoonAnims: [],
+  animeTrending: [],
+  animeAiring: [],
   customChannels: [],
+  customSourceFilter: 'CUSTOM',
+  customCategoryFilter: 'ALL',
   movies: [],
   moviesMediaFilter: 'all',
   moviesOriginFilter: 'all',
@@ -336,6 +384,12 @@ const state = {
   moviesLoading: false,
   moviesHasMore: true,
   moviesSearchMode: false,
+  moviesShowFullGrid: false,
+  cartoonsShowFullGrid: false,
+  heroIndexMovies: 0,
+  heroIndexCartoons: 0,
+  heroPaused: false,
+  heroTimer: null,
   portalServers: [],
   portalTitle: '',
   portalDetectedStream: null,
@@ -402,7 +456,7 @@ function matchesSport(text, key) {
 
 function applyLocaleAndTheme() {
   const lang = state.settings.language === 'en' ? 'en' : 'fa';
-  const scale = Math.max(0.85, Math.min(1.35, Number(state.settings.fontScale) || 1));
+  const scale = Math.max(0.60, Math.min(2.00, Number(state.settings.fontScale) || 1));
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
   document.documentElement.dataset.theme = state.settings.theme === 'light' ? 'light' : 'dark';
@@ -415,7 +469,11 @@ function applyLocaleAndTheme() {
 
   $('settingLanguage').value = lang;
   $('settingTheme').value = state.settings.theme === 'light' ? 'light' : 'dark';
-  $('settingFontSize').value = String(scale);
+  const pct = Math.round(scale * 100);
+  if ($('settingFontSlider')) $('settingFontSlider').value = String(pct);
+  if ($('fontScaleReadout')) $('fontScaleReadout').textContent = `${pct}%`;
+  const presetValues = ['0.75', '1', '1.25', '1.5', '1.75'];
+  $('settingFontSize').value = presetValues.find((v) => Math.abs(Number(v) - scale) < 0.03) || '1';
   $('settingAutoFailover').checked = Boolean(state.settings.autoFailover);
   $('settingPreferIranHalfPrice').checked = Boolean(state.settings.preferIranHalfPrice);
   $('settingTimeout').value = state.settings.failoverTimeoutSeconds || 12;
@@ -447,6 +505,11 @@ function applyLocaleAndTheme() {
   if ($('cartoonAnimSortSelect')) $('cartoonAnimSortSelect').value = state.cartoonAnimSort;
   if (state.channels.length) renderChannels();
   if (state.customChannels.length) renderCustomTab();
+  if (!state.storeEdition) {
+    if (state.movies && state.movies.length && typeof window.renderMovies === 'function') window.renderMovies();
+    if ((state.sportsSchedule.length || state.ppvEvents.length || state.iranLiveSports) && typeof window.renderSports === 'function') window.renderSports();
+    if ((state.animeTrending.length || state.cartoonAnims.length) && typeof window.renderCartoons === 'function') window.renderCartoons();
+  }
 }
 
 function switchTab(tab) {
@@ -463,12 +526,16 @@ function switchTab(tab) {
     document.body.classList.remove('floating-pip');
   }
   if (tab === 'sports') {
-    if (state.sportSubTab === 'events' && !state.ppvEvents.length) loadPpvEvents();
-    if (state.sportSubTab === 'channels') loadSportsChannels();
+    if (state.sportSubTab === 'schedule' && !state.sportsSchedule.length) loadSportsSchedule();
+    else if (state.sportSubTab === 'events' && !state.ppvEvents.length) loadPpvEvents();
+    else if (state.sportSubTab === 'iranlive' && !state.iranLiveSports) loadIranLiveSports();
+    else if (state.sportSubTab === 'channels') loadSportsChannels();
+    else renderSports();
   }
   if (tab === 'cartoons') {
     renderCartoonFilterChips();
-    if (state.cartoonSubTab === 'live' && !state.ppvEvents.length) loadPpvEvents().then(() => renderCartoons());
+    if (state.cartoonSubTab === 'anime' && !state.animeTrending.length) loadKitsuAnimeHome();
+    else if (state.cartoonSubTab === 'live' && !state.ppvEvents.length) loadPpvEvents().then(() => renderCartoons());
     else if (state.cartoonSubTab === 'channels') loadCartoonChannels();
     else if (state.cartoonSubTab === 'animations' && !state.cartoonAnims.length) loadCartoonAnims();
     else renderCartoons();
@@ -484,6 +551,8 @@ function renderCountries() {
     ? [
         { code: 'FAV', label: t('fav_label') },
         { code: 'RECENT', label: t('recent_label') },
+        ...(state.countries || []).filter((c) => ['IR_SAT', 'IR', 'TR', 'US', 'UK', 'DE', 'FR', 'AE', 'ES', 'IT', 'RU', 'NL', 'CA', 'AU', 'BR', 'AR', 'IN', 'JP', 'KR', 'SA', 'IQ', 'AF'].includes(c.code))
+          .map((c) => ({ code: c.code, label: isFa ? c.nameFa : c.nameEn })),
         { code: 'CUSTOM', label: t('store_all_channels') },
         ...(state.customPlaylists || []).map((pl) => ({ code: `PL_${pl.id}`, label: pl.name, flagCode: 'CUSTOM' }))
       ]
@@ -566,7 +635,17 @@ function renderChannels() {
       card.querySelector('#onbOpenLocal').onclick = handleOpenLocalVideo;
       box.appendChild(card);
     } else {
-      box.innerHTML = `<p class="muted" style="padding:14px;text-align:center">${escapeHtml(t('empty_channels'))}</p>`;
+      const preloaded = new Set(['FAV', 'RECENT', 'CUSTOM', 'IR_SAT', 'IR', 'TR', 'SPORTS', 'US', 'UK', 'DE', 'FR', 'IT', 'ES', 'CA']);
+      const isThird = !preloaded.has(state.activeCountry) && !String(state.activeCountry).startsWith('PL_');
+      if (isThird && !$('tvSearchInput').value.trim()) {
+        const note = document.createElement('div');
+        note.className = 'third-country-note';
+        note.innerHTML = `<span>${escapeHtml(t('third_country_note'))}</span><button type="button" class="btn primary" id="btnThirdSyncNow">↻ ${escapeHtml(t('refresh'))}</button>`;
+        note.querySelector('#btnThirdSyncNow').onclick = () => $('btnSyncCountry').click();
+        box.appendChild(note);
+      } else {
+        box.innerHTML = `<p class="muted" style="padding:14px;text-align:center">${escapeHtml(t('empty_channels'))}</p>`;
+      }
     }
     return;
   }
@@ -807,13 +886,15 @@ function renderVodSpeedMenu() {
   });
 }
 
-async function openVodPlayer({ title, url, referer = '', userAgent = '', cookie = '', offline = false, isIranHalfPrice = false }) {
+async function openVodPlayer({ title, url, referer = '', userAgent = '', cookie = '', offline = false, isIranHalfPrice = false, seriesCtx = null }) {
   stopCinemaPlayback();
   closePortal();
   closeVodPlayer();
 
   const ir = Boolean(isIranHalfPrice);
   state.vodStream = { title, url, referer, userAgent, cookie, offline, isIranHalfPrice: ir };
+  state.vodSeriesCtx = seriesCtx || null;
+  renderSeriesNav('vod', seriesCtx);
 
   $('vodTitle').textContent = title || 'TvEasy';
   $('vodTimeCur').textContent = '00:00';
@@ -1129,10 +1210,121 @@ function renderSportFilterChips() {
   }
 }
 
-async function loadPpvEvents() {
+function renderSeriesNav(target, ctx) {
+  const wrap = $(target === 'vod' ? 'vodSeriesNav' : 'portalSeriesNav');
+  const sSel = $(target === 'vod' ? 'vodSeasonSelect' : 'portalSeasonSelect');
+  const eSel = $(target === 'vod' ? 'vodEpisodeSelect' : 'portalEpisodeSelect');
+  const pBtn = $(target === 'vod' ? 'vodPrevEp' : 'portalPrevEp');
+  const nBtn = $(target === 'vod' ? 'vodNextEp' : 'portalNextEp');
+  if (!wrap || !sSel || !eSel || !pBtn || !nBtn) return;
+
+  if (!ctx || !Array.isArray(ctx.seasons) || !ctx.seasons.length) {
+    wrap.classList.add('hidden');
+    return;
+  }
+  wrap.classList.remove('hidden');
+
+  if (ctx.source === 'movieland') {
+    const sIdx = Math.max(0, Math.min(ctx.seasonIdx || 0, ctx.seasons.length - 1));
+    const season = ctx.seasons[sIdx];
+    const eps = season.episodes || [];
+    const eIdx = Math.max(0, Math.min(ctx.epIdx || 0, Math.max(0, eps.length - 1)));
+    ctx.seasonIdx = sIdx;
+    ctx.epIdx = eIdx;
+
+    sSel.innerHTML = ctx.seasons.map((s, i) => `<option value="${i}"${i === sIdx ? ' selected' : ''}>S${s.seasonNumber}</option>`).join('');
+    eSel.innerHTML = eps.map((ep, i) => `<option value="${i}"${i === eIdx ? ' selected' : ''}>E${ep.number}</option>`).join('');
+
+    const hasPrev = eIdx > 0 || sIdx > 0;
+    const hasNext = eIdx < eps.length - 1 || sIdx < ctx.seasons.length - 1;
+    pBtn.disabled = !hasPrev;
+    nBtn.disabled = !hasNext;
+
+    const switchMl = async (ns, ne) => {
+      const targetSeason = ctx.seasons[ns];
+      const targetEp = targetSeason?.episodes?.[ne];
+      if (!targetEp) return;
+      showVodStatus('Loading…', 0);
+      const stream = await window.tveasy.fetchMovieLandEpisodeStream(targetEp.uid || targetEp.id).catch(() => null);
+      if (!stream || !stream.url) { showVodStatus('Stream unavailable', 3000); return; }
+      const nextTitle = `${ctx.displayTitle} S${targetSeason.seasonNumber}E${targetEp.number}`;
+      openVodPlayer({
+        title: nextTitle,
+        url: stream.url,
+        referer: stream.referer,
+        isIranHalfPrice: true,
+        seriesCtx: { ...ctx, seasonIdx: ns, epIdx: ne }
+      });
+    };
+    sSel.onchange = () => switchMl(Number(sSel.value), 0);
+    eSel.onchange = () => switchMl(sIdx, Number(eSel.value));
+    pBtn.onclick = () => {
+      if (eIdx > 0) switchMl(sIdx, eIdx - 1);
+      else if (sIdx > 0) {
+        const prevEps = ctx.seasons[sIdx - 1].episodes || [];
+        if (prevEps.length) switchMl(sIdx - 1, prevEps.length - 1);
+      }
+    };
+    nBtn.onclick = () => {
+      if (eIdx < eps.length - 1) switchMl(sIdx, eIdx + 1);
+      else if (sIdx < ctx.seasons.length - 1) switchMl(sIdx + 1, 0);
+    };
+    return;
+  }
+
+  // SweetFox / TMDB series switcher inside Portal
+  const sIdx = Math.max(0, ctx.seasons.findIndex((s) => s.seasonNumber === ctx.seasonNumber));
+  const curSeason = ctx.seasons[sIdx];
+  const maxEp = Math.max(1, Math.min(200, curSeason.episodeCount || 12));
+  const curEp = Math.max(1, Math.min(maxEp, ctx.episodeNumber || 1));
+  ctx.seasonNumber = curSeason.seasonNumber;
+  ctx.episodeNumber = curEp;
+
+  sSel.innerHTML = ctx.seasons.map((s) => `<option value="${s.seasonNumber}"${s.seasonNumber === curSeason.seasonNumber ? ' selected' : ''}>S${s.seasonNumber}</option>`).join('');
+  let epOpts = '';
+  for (let i = 1; i <= maxEp; i++) epOpts += `<option value="${i}"${i === curEp ? ' selected' : ''}>E${i}</option>`;
+  eSel.innerHTML = epOpts;
+
+  pBtn.disabled = !(curEp > 1 || sIdx > 0);
+  nBtn.disabled = !(curEp < maxEp || sIdx < ctx.seasons.length - 1);
+
+  const switchSf = async (sn, en) => {
+    const servers = await window.tveasy.buildSweetFoxServers({ mediaType: 'tv', tmdbId: ctx.tmdbId, season: sn, episode: en });
+    const nextCtx = { ...ctx, seasonNumber: sn, episodeNumber: en };
+    state.portalSeriesCtx = nextCtx;
+    state.portalServers = servers;
+    state.portalTitle = `${ctx.displayTitle} S${sn}E${en}`;
+    state.portalDetectedStream = null;
+    $('portalTitle').textContent = state.portalTitle;
+    $('portalPlayNative').classList.add('hidden');
+    $('portalDownloadBtn').classList.add('hidden');
+    const srvSel = $('portalServerSelect');
+    srvSel.innerHTML = servers.map((s, i) => `<option value="${i}">${escapeHtml(s.label || `Server ${i + 1}`)}</option>`).join('');
+    srvSel.classList.toggle('hidden', servers.length <= 1);
+    $('portalWebview').src = servers[0].url;
+    renderSeriesNav('portal', nextCtx);
+  };
+  sSel.onchange = () => switchSf(Number(sSel.value), 1);
+  eSel.onchange = () => switchSf(curSeason.seasonNumber, Number(eSel.value));
+  pBtn.onclick = () => {
+    if (curEp > 1) switchSf(curSeason.seasonNumber, curEp - 1);
+    else if (sIdx > 0) switchSf(ctx.seasons[sIdx - 1].seasonNumber, Math.max(1, ctx.seasons[sIdx - 1].episodeCount || 1));
+  };
+  nBtn.onclick = () => {
+    if (curEp < maxEp) switchSf(curSeason.seasonNumber, curEp + 1);
+    else if (sIdx < ctx.seasons.length - 1) switchSf(ctx.seasons[sIdx + 1].seasonNumber, 1);
+  };
+}
+
+async function loadPpvEvents(force = false) {
+  if (!force && state.ppvEvents && state.ppvEvents.length) {
+    renderSportFilterChips();
+    renderSports();
+    return;
+  }
   $('sportsGrid').innerHTML = `<p class="muted" style="padding:14px">Loading…</p>`;
   try {
-    state.ppvEvents = await window.tveasy.fetchPpvEvents();
+    state.ppvEvents = await window.tveasy.fetchPpvEvents({ force });
     renderSportFilterChips();
     renderSports();
   } catch (e) {
@@ -1787,23 +1979,24 @@ function showMlSeasonModal(series, displayTitle, seasons, autoDownload) {
   openModal(`${displayTitle} — ${t('select_season')}`, (body) => {
     const grid = document.createElement('div');
     grid.className = 'modal-grid';
-    for (const s of seasons) {
+    seasons.forEach((s, sIdx) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'btn';
       b.textContent = `${t('season_n')} ${s.seasonNumber} (${s.episodeCount})`;
-      b.onclick = () => showMlEpisodeModal(series, displayTitle, s, autoDownload);
+      b.onclick = () => showMlEpisodeModal(series, displayTitle, seasons, sIdx, autoDownload);
       grid.appendChild(b);
-    }
+    });
     body.appendChild(grid);
   });
 }
 
-function showMlEpisodeModal(series, displayTitle, season, autoDownload) {
+function showMlEpisodeModal(series, displayTitle, seasons, seasonIdx, autoDownload) {
+  const season = seasons[seasonIdx];
   openModal(`${displayTitle} — S${season.seasonNumber} ${t('select_episode')}`, (body) => {
     const grid = document.createElement('div');
     grid.className = 'modal-grid';
-    for (const ep of season.episodes || []) {
+    (season.episodes || []).forEach((ep, epIdx) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'btn';
@@ -1817,10 +2010,16 @@ function showMlEpisodeModal(series, displayTitle, season, autoDownload) {
           state.portalTitle = epTitle;
           return showDownloadOptions({ url: stream.url, referer: stream.referer });
         }
-        openVodPlayer({ title: epTitle, url: stream.url, referer: stream.referer, isIranHalfPrice: true });
+        openVodPlayer({
+          title: epTitle,
+          url: stream.url,
+          referer: stream.referer,
+          isIranHalfPrice: true,
+          seriesCtx: { source: 'movieland', displayTitle, seasons, seasonIdx, epIdx }
+        });
       };
       grid.appendChild(b);
-    }
+    });
     body.appendChild(grid);
   });
 }
@@ -1857,14 +2056,14 @@ function showSeasonModal(series, seasons, autoDownload) {
       b.type = 'button';
       b.className = 'btn';
       b.textContent = `${t('season_n')} ${s.seasonNumber} (${s.episodeCount})`;
-      b.onclick = () => showEpisodeModal(series, s, autoDownload);
+      b.onclick = () => showEpisodeModal(series, seasons, s, autoDownload);
       grid.appendChild(b);
     }
     body.appendChild(grid);
   });
 }
 
-function showEpisodeModal(series, season, autoDownload) {
+function showEpisodeModal(series, seasons, season, autoDownload) {
   openModal(`${series.title} — S${season.seasonNumber} ${t('select_episode')}`, (body) => {
     const grid = document.createElement('div');
     grid.className = 'modal-grid';
@@ -1877,7 +2076,12 @@ function showEpisodeModal(series, season, autoDownload) {
       b.onclick = async () => {
         closeModal();
         const servers = await window.tveasy.buildSweetFoxServers({ mediaType: 'tv', tmdbId: series.tmdbId, season: season.seasonNumber, episode: ep });
-        openPortal({ title: `${series.title} S${season.seasonNumber}E${ep}`, servers, autoDownload });
+        openPortal({
+          title: `${series.title} S${season.seasonNumber}E${ep}`,
+          servers,
+          autoDownload,
+          seriesCtx: { source: 'sweetfox', displayTitle: series.title, tmdbId: series.tmdbId, seasons, seasonNumber: season.seasonNumber, episodeNumber: ep }
+        });
       };
       grid.appendChild(b);
     }
@@ -1886,11 +2090,13 @@ function showEpisodeModal(series, season, autoDownload) {
 }
 
 /* ===== Portal & Download Manager Chooser ===== */
-async function openPortal({ title, servers, autoDownload = false }) {
+async function openPortal({ title, servers, autoDownload = false, seriesCtx = null }) {
   stopCinemaPlayback();
   closeVodPlayer();
   state.portalTitle = title;
   state.portalServers = servers;
+  state.portalSeriesCtx = seriesCtx || null;
+  renderSeriesNav('portal', seriesCtx);
   state.portalDetectedStream = null;
   state.portalAutoDownload = Boolean(autoDownload);
   state.portalBlockedCount = await window.tveasy.resetPortalBlocked();
@@ -2668,7 +2874,7 @@ async function init() {
 
   if (state.storeEdition) {
     document.body.classList.add('store-edition');
-    state.activeCountry = 'CUSTOM';
+    state.activeCountry = 'IR_SAT';
     document.querySelectorAll('[data-non-store="true"]').forEach((el) => {
       if (el.id === 'portalOverlay') el.remove();
       else el.classList.add('hidden');
@@ -2676,6 +2882,8 @@ async function init() {
   }
 
   bindEvents();
+  window.__TVEASY_BIND_DONE = true;
+  if (typeof window.TVEASY_V09_INIT === 'function') window.TVEASY_V09_INIT();
   applyLocaleAndTheme();
   renderMovieBookmarks();
   renderCustomPlaylists();
