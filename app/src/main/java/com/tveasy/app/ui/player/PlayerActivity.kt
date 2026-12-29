@@ -22,7 +22,11 @@ import android.view.KeyEvent
 import android.view.SurfaceHolder
 import android.view.View
 import android.view.WindowManager
+import android.widget.ArrayAdapter
 import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
 import androidx.annotation.OptIn
 import androidx.appcompat.app.AlertDialog
@@ -55,6 +59,7 @@ import com.tveasy.app.model.CountryCatalog
 import com.tveasy.app.model.ServerStream
 import com.tveasy.app.ui.BaseActivity
 import com.tveasy.app.util.DeviceUtils
+import com.tveasy.app.util.IranTrafficHelper
 import com.tveasy.app.util.ViewUtils
 import kotlinx.coroutines.launch
 import org.videolan.libvlc.LibVLC
@@ -463,10 +468,14 @@ class PlayerActivity : BaseActivity() {
                             handler.removeCallbacks(bufferingTimeoutRunnable)
                             mp.volume = if (isMuted) 0 else 100
                             updatePlayPauseIcon()
+                            updateAudioButtonVisibility()
                             if (!isUserPaused) {
                                 handler.removeCallbacks(markWorkingRunnable)
                                 handler.postDelayed(markWorkingRunnable, 3_000L)
                             }
+                        }
+                        VlcMediaPlayer.Event.ESAdded -> {
+                            updateAudioButtonVisibility()
                         }
                         VlcMediaPlayer.Event.Vout -> {
                             if (event.voutCount > 0) applyVlcAspect()
@@ -601,6 +610,10 @@ class PlayerActivity : BaseActivity() {
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 updatePlayPauseIcon()
+            }
+
+            override fun onTracksChanged(tracks: Tracks) {
+                updateAudioButtonVisibility()
             }
 
             override fun onPlayerError(error: PlaybackException) {
@@ -879,6 +892,7 @@ class PlayerActivity : BaseActivity() {
         binding.btnMute.setOnClickListener { toggleMute(); resetHudTimer() }
 
         binding.btnHudServers.setOnClickListener { showServersDialog() }
+        binding.btnHudAudio.setOnClickListener { showAudioAndSubtitleDialog() }
         binding.btnHudQuality.setOnClickListener { showQualityAndAudioDialog() }
         binding.btnHudAspect.setOnClickListener { cycleAspectRatio() }
         binding.btnHudPip.setOnClickListener { enterMiniPlayer() }
@@ -892,6 +906,9 @@ class PlayerActivity : BaseActivity() {
     }
 
     private fun updateHudFocusChain() {
+        val audioVisible = binding.btnHudAudio.visibility == View.VISIBLE
+        binding.btnHudServers.nextFocusRightId = if (audioVisible) R.id.btnHudAudio else R.id.btnHudQuality
+        binding.btnHudQuality.nextFocusLeftId = if (audioVisible) R.id.btnHudAudio else R.id.btnHudServers
         binding.btnHudAspect.nextFocusRightId = if (pipSupported) R.id.btnHudPip else R.id.btnHudExternal
         binding.btnHudExternal.nextFocusLeftId = if (pipSupported) R.id.btnHudPip else R.id.btnHudAspect
         binding.btnHudExternal.nextFocusRightId = if (isDirectStream) R.id.btnHudReload else R.id.btnHudFav
@@ -1020,32 +1037,219 @@ class PlayerActivity : BaseActivity() {
     private fun updateHudInfo() {
         val ch = currentChannel ?: return
         val ctrl = failover ?: return
+        val activeSrv = ch.servers.getOrNull(ctrl.currentIndex)
+        val isHalfPrice = activeSrv != null && IranTrafficHelper.isHalfPriceUrl(activeSrv.url, activeSrv.label)
         binding.hudChannelName.text = ch.name
         binding.hudFlag.setImageResource(CountryCatalog.flagResFor(ch.countryCode))
-        binding.hudServerBadge.text = getString(R.string.server_label, ctrl.currentIndex + 1, ch.servers.size)
+        binding.hudHalfPriceFlag.visibility = if (isHalfPrice) View.VISIBLE else View.GONE
+        binding.hudServerBadge.text = getString(R.string.server_label, ctrl.currentIndex + 1, ch.servers.size) +
+            if (isHalfPrice) " *" else ""
         binding.btnHudServers.text = "${ctrl.currentIndex + 1}/${ch.servers.size}"
         binding.btnHudFav.setImageResource(if (ch.isFavorite) R.drawable.ic_star_filled else R.drawable.ic_star_outline)
+        updateAudioButtonVisibility()
+    }
+
+    private fun formatFriendlyTrackLabel(rawLabel: String?, rawLang: String?): String {
+        val combined = "${rawLabel.orEmpty()} ${rawLang.orEmpty()}".lowercase()
+        return when {
+            combined.contains("persian") || combined.contains("farsi") || combined.contains("fa") || combined.contains("فارسی") ->
+                getString(R.string.audio_persian_dub)
+            combined.contains("english") || combined.contains("eng") || combined.contains("en") || combined.contains("انگلیسی") ->
+                getString(R.string.audio_english_orig)
+            !rawLabel.isNullOrBlank() -> rawLabel
+            !rawLang.isNullOrBlank() -> rawLang
+            else -> "Track"
+        }
+    }
+
+    private fun countAvailableAudioAndSubTracks(): Pair<Int, Int> {
+        val exo = player
+        if (exo != null) {
+            var audioCount = 0
+            var subCount = 0
+            for (group in exo.currentTracks.groups) {
+                if (group.type == C.TRACK_TYPE_AUDIO) {
+                    for (i in 0 until group.length) if (group.isTrackSupported(i)) audioCount++
+                } else if (group.type == C.TRACK_TYPE_TEXT) {
+                    for (i in 0 until group.length) if (group.isTrackSupported(i)) subCount++
+                }
+            }
+            return audioCount to subCount
+        }
+        if (isVlcEngine()) {
+            val mp = vlcPlayer
+            val audioCount = try { mp?.audioTracks?.count { it.id >= 0 } ?: 0 } catch (_: Exception) { 0 }
+            val subCount = try { mp?.spuTracks?.count { it.id >= 0 } ?: 0 } catch (_: Exception) { 0 }
+            return audioCount to subCount
+        }
+        return 0 to 0
+    }
+
+    private fun updateAudioButtonVisibility() {
+        val (audioCount, subCount) = countAvailableAudioAndSubTracks()
+        val show = audioCount > 1 || subCount > 0
+        binding.btnHudAudio.visibility = if (show) View.VISIBLE else View.GONE
+        updateHudFocusChain()
+    }
+
+    private fun showAudioAndSubtitleDialog() {
+        val items = mutableListOf<String>()
+        val actions = mutableListOf<() -> Unit>()
+
+        val exo = player
+        if (exo != null) {
+            val ts = trackSelector
+            for (group in exo.currentTracks.groups) {
+                if (group.type == C.TRACK_TYPE_AUDIO) {
+                    for (i in 0 until group.length) {
+                        if (!group.isTrackSupported(i)) continue
+                        val fmt = group.getTrackFormat(i)
+                        val label = formatFriendlyTrackLabel(fmt.label, fmt.language)
+                        val mark = if (group.isTrackSelected(i)) " ✓" else ""
+                        items.add("${getString(R.string.audio_track_label)}: $label$mark")
+                        actions.add {
+                            ts?.setParameters(
+                                ts.buildUponParameters()
+                                    .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, i))
+                            )
+                        }
+                    }
+                }
+            }
+            var hasSubs = false
+            for (group in exo.currentTracks.groups) {
+                if (group.type == C.TRACK_TYPE_TEXT) {
+                    for (i in 0 until group.length) {
+                        if (!group.isTrackSupported(i)) continue
+                        hasSubs = true
+                        val fmt = group.getTrackFormat(i)
+                        val label = formatFriendlyTrackLabel(fmt.label, fmt.language)
+                        val mark = if (group.isTrackSelected(i)) " ✓" else ""
+                        items.add("${getString(R.string.subtitle_label)}: $label$mark")
+                        actions.add {
+                            ts?.setParameters(
+                                ts.buildUponParameters()
+                                    .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                                    .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, i))
+                            )
+                        }
+                    }
+                }
+            }
+            if (hasSubs) {
+                items.add("${getString(R.string.subtitle_label)}: ${getString(R.string.subtitle_off)}")
+                actions.add {
+                    ts?.setParameters(
+                        ts.buildUponParameters()
+                            .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+                            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+                    )
+                }
+            }
+        } else if (isVlcEngine()) {
+            val mp = vlcPlayer
+            val activeAudio = try { mp?.audioTrack ?: -1 } catch (_: Exception) { -1 }
+            try { mp?.audioTracks } catch (_: Exception) { null }?.forEach { t ->
+                if (t.id < 0) return@forEach
+                val label = formatFriendlyTrackLabel(t.name, null)
+                val mark = if (t.id == activeAudio) " ✓" else ""
+                items.add("${getString(R.string.audio_track_label)}: $label$mark")
+                actions.add { mp?.setAudioTrack(t.id) }
+            }
+            val activeSub = try { mp?.spuTrack ?: -1 } catch (_: Exception) { -1 }
+            val subs = try { mp?.spuTracks } catch (_: Exception) { null }?.filter { it.id >= 0 }.orEmpty()
+            subs.forEach { t ->
+                val label = formatFriendlyTrackLabel(t.name, null)
+                val mark = if (t.id == activeSub) " ✓" else ""
+                items.add("${getString(R.string.subtitle_label)}: $label$mark")
+                actions.add { mp?.setSpuTrack(t.id) }
+            }
+            if (subs.isNotEmpty()) {
+                val offMark = if (activeSub == -1) " ✓" else ""
+                items.add("${getString(R.string.subtitle_label)}: ${getString(R.string.subtitle_off)}$offMark")
+                actions.add { mp?.setSpuTrack(-1) }
+            }
+        }
+
+        if (items.isEmpty()) return
+        AlertDialog.Builder(this)
+            .setTitle(R.string.btn_audio_tracks)
+            .setItems(items.toTypedArray()) { dialog, which ->
+                actions.getOrNull(which)?.invoke()
+                Toast.makeText(this, items[which].replace(" ✓", ""), Toast.LENGTH_SHORT).show()
+                dialog.dismiss()
+                resetHudTimer()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     private fun showServersDialog() {
         val ch = currentChannel ?: return
         val ctrl = failover ?: return
-        val labels = ch.servers.mapIndexed { idx, srv ->
-            val base = getString(R.string.server_item_title, idx + 1)
-            val detail = srv.label.ifBlank { srv.sourceName }
-            val activeTag = if (idx == ctrl.currentIndex) " [${getString(R.string.server_active)}]" else ""
-            if (detail.isNotBlank()) "$base — $detail$activeTag" else "$base$activeTag"
-        }.toTypedArray()
+        val density = resources.displayMetrics.density
+        val padH = (16 * density).toInt()
+        val padV = (12 * density).toInt()
 
-        AlertDialog.Builder(this)
+        val adapter = object : ArrayAdapter<ServerStream>(this, android.R.layout.simple_list_item_1, ch.servers) {
+            override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup): View {
+                val srv = ch.servers[position]
+                val isHalfPrice = IranTrafficHelper.isHalfPriceUrl(srv.url, srv.label)
+                val isActive = position == ctrl.currentIndex
+                val row = LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(padH, padV, padH, padV)
+                }
+                if (isHalfPrice) {
+                    val flag = ImageView(context).apply {
+                        setImageResource(R.drawable.ic_flag_ir)
+                        scaleType = ImageView.ScaleType.CENTER_CROP
+                        layoutParams = LinearLayout.LayoutParams(
+                            (24 * density).toInt(),
+                            (16 * density).toInt()
+                        ).apply { marginEnd = (10 * density).toInt() }
+                    }
+                    row.addView(flag)
+                }
+                val base = getString(R.string.server_item_title, position + 1)
+                val detail = srv.label.ifBlank { srv.sourceName }
+                val star = if (isHalfPrice) " *" else ""
+                val activeTag = if (isActive) " [${getString(R.string.server_active)}]" else ""
+                val tv = TextView(context).apply {
+                    text = if (detail.isNotBlank()) "$base — $detail$star$activeTag" else "$base$star$activeTag"
+                    textSize = 14f
+                    setTextColor(
+                        ContextCompat.getColor(
+                            context,
+                            if (isActive) R.color.accent_primary else R.color.text_primary
+                        )
+                    )
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                }
+                row.addView(tv)
+                return row
+            }
+        }
+
+        val noteView = TextView(this).apply {
+            text = getString(R.string.iran_half_price_note)
+            textSize = 11.5f
+            setTextColor(ContextCompat.getColor(this@PlayerActivity, R.color.text_secondary))
+            setPadding(padH, (8 * density).toInt(), padH, (10 * density).toInt())
+        }
+
+        val dialog = AlertDialog.Builder(this)
             .setTitle("${ch.name} — ${getString(R.string.btn_servers)}")
-            .setSingleChoiceItems(labels, ctrl.currentIndex) { dialog, which ->
-                dialog.dismiss()
+            .setAdapter(adapter) { d, which ->
+                d.dismiss()
                 playServerAt(ctrl.selectManually(which))
                 resetHudTimer()
             }
             .setNegativeButton(R.string.cancel, null)
-            .show()
+            .create()
+        dialog.listView.addFooterView(noteView, null, false)
+        dialog.show()
     }
 
     private fun showQualityAndAudioDialog() {

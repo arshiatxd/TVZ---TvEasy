@@ -4,6 +4,7 @@ import com.tveasy.app.model.Channel
 import com.tveasy.app.model.ChannelCategory
 import com.tveasy.app.model.RawM3uEntry
 import com.tveasy.app.model.ServerStream
+import com.tveasy.app.util.IranTrafficHelper
 import java.util.Locale
 
 object ChannelAggregator {
@@ -89,7 +90,8 @@ object ChannelAggregator {
         countryCode: String,
         favoriteIds: Set<String> = emptySet(),
         serverMemory: Map<String, Int> = emptyMap(),
-        watchHistory: Map<String, Long> = emptyMap()
+        watchHistory: Map<String, Long> = emptyMap(),
+        preferIranHalfPrice: Boolean = false
     ): List<Channel> {
         val upperCountry = countryCode.uppercase(Locale.ROOT)
         val grouped = linkedMapOf<String, MutableList<RawM3uEntry>>()
@@ -128,7 +130,7 @@ object ChannelAggregator {
 
             if (uniqueStreams.isEmpty()) continue
 
-            val sortedStreams = sortServersForTurkeyIp(uniqueStreams, upperCountry)
+            val sortedStreams = sortServersForTurkeyIp(uniqueStreams, upperCountry, preferIranHalfPrice)
                 .take(MAX_SERVERS_PER_CHANNEL)
 
             val savedIdx = (serverMemory[channelId] ?: 0).coerceIn(0, sortedStreams.lastIndex)
@@ -174,10 +176,17 @@ object ChannelAggregator {
         return CANONICAL_ALIASES[rawKey] ?: rawKey
     }
 
-    fun sortServersForTurkeyIp(servers: List<ServerStream>, countryCode: String): List<ServerStream> {
+    fun sortServersForTurkeyIp(
+        servers: List<ServerStream>,
+        countryCode: String,
+        preferIranHalfPrice: Boolean = false
+    ): List<ServerStream> {
         val isTurkey = countryCode.equals("TR", ignoreCase = true)
         return servers.sortedWith(
             compareBy<ServerStream> { stream ->
+                if (preferIranHalfPrice && IranTrafficHelper.isHalfPriceUrl(stream.url, stream.label)) {
+                    return@compareBy -1
+                }
                 val lowerUrl = stream.url.lowercase(Locale.ROOT)
                 when {
                     // For Turkey IP: prioritize non-license-blocked filbox / yaskar661 & TRT official mirrors

@@ -180,6 +180,16 @@
                 android:textSize="20sp"
                 android:textStyle="bold" />
 
+            <ImageView
+                android:id="@+id/hudHalfPriceFlag"
+                android:layout_width="22dp"
+                android:layout_height="15dp"
+                android:layout_marginEnd="6dp"
+                android:contentDescription="@null"
+                android:scaleType="centerCrop"
+                android:src="@drawable/ic_flag_ir"
+                android:visibility="gone" />
+
             <TextView
                 android:id="@+id/hudServerBadge"
                 android:layout_width="wrap_content"
@@ -304,7 +314,7 @@
                     android:layout_height="1dp"
                     android:layout_weight="1" />
 
-                <!-- RIGHT CLUSTER: Servers Pill  ⚙  ⛶  ★  ↻ -->
+                <!-- RIGHT CLUSTER: Servers Pill  Audio/Sub  ⚙  ⛶  ★  ↻ -->
                 <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnHudServers"
                     android:layout_width="wrap_content"
@@ -312,7 +322,7 @@
                     android:layout_marginEnd="8dp"
                     android:background="@drawable/bg_player_pill_btn"
                     android:nextFocusLeft="@+id/btnMute"
-                    android:nextFocusRight="@+id/btnHudQuality"
+                    android:nextFocusRight="@+id/btnHudAudio"
                     android:nextFocusUp="@+id/btnBackHud"
                     android:paddingStart="12dp"
                     android:paddingEnd="12dp"
@@ -323,13 +333,27 @@
                     android:textStyle="bold" />
 
                 <ImageButton
+                    android:id="@+id/btnHudAudio"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_player_icon_btn"
+                    android:contentDescription="@string/btn_audio_tracks"
+                    android:nextFocusLeft="@+id/btnHudServers"
+                    android:nextFocusRight="@+id/btnHudQuality"
+                    android:nextFocusUp="@+id/btnBackHud"
+                    android:src="@drawable/ic_audio_track"
+                    android:visibility="gone"
+                    app:tint="@color/player_icon_tint" />
+
+                <ImageButton
                     android:id="@+id/btnHudQuality"
                     android:layout_width="42dp"
                     android:layout_height="42dp"
                     android:layout_marginEnd="6dp"
                     android:background="@drawable/bg_player_icon_btn"
                     android:contentDescription="@string/btn_quality"
-                    android:nextFocusLeft="@+id/btnHudServers"
+                    android:nextFocusLeft="@+id/btnHudAudio"
                     android:nextFocusRight="@+id/btnHudAspect"
                     android:nextFocusUp="@+id/btnBackHud"
                     android:src="@drawable/ic_settings_gear"

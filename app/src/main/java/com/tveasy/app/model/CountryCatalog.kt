@@ -25,6 +25,9 @@ object CountryCatalog {
             nameRes = R.string.country_ir_sat,
             flagRes = R.drawable.ic_flag_ir,
             playlistUrls = listOf(
+                "https://raw.githubusercontent.com/shayanline/iptv-iran/main/playlists/iran-all-streams.m3u",
+                "https://raw.githubusercontent.com/shayanline/iptv-iran/main/playlists/iran.m3u",
+                "https://raw.githubusercontent.com/shayanline/iptv-iran/main/playlists/iran-compat.m3u",
                 "https://raw.githubusercontent.com/Samhouston010/persiana-tv-epg/main/persiana.m3u",
                 "https://raw.githubusercontent.com/Samhouston010/persiana-tv-epg/main/persian_all.m3u",
                 "https://raw.githubusercontent.com/Samhouston010/persiana-tv-epg/main/stable.m3u",
@@ -41,6 +44,9 @@ object CountryCatalog {
             nameRes = R.string.country_ir,
             flagRes = R.drawable.ic_flag_ir,
             playlistUrls = listOf(
+                "https://raw.githubusercontent.com/shayanline/iptv-iran/main/playlists/iran-all-streams.m3u",
+                "https://raw.githubusercontent.com/shayanline/iptv-iran/main/playlists/iran.m3u",
+                "https://raw.githubusercontent.com/shayanline/iptv-iran/main/playlists/iran-compat.m3u",
                 "https://raw.githubusercontent.com/Samhouston010/persiana-tv-epg/main/irib.m3u",
                 "https://raw.githubusercontent.com/Samhouston010/persiana-tv-epg/main/stable.m3u",
                 "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_iran.m3u8",
@@ -58,6 +64,7 @@ object CountryCatalog {
                 "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_turkey.m3u8",
                 "https://raw.githubusercontent.com/merihfiliz/m3u-tv-list/main/tr-tv.m3u",
                 "https://raw.githubusercontent.com/alpayaydemir-ui/tv-kanal-listesi/main/turkiye-ucretsiz.m3u",
+                "https://raw.githubusercontent.com/McRizzz/German-Turkish-iptv-playlist/main/german-turkish-channels.m3u",
                 "https://iptv-org.github.io/iptv/countries/tr.m3u",
                 "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/tr.m3u",
                 "https://iptv-org.github.io/iptv/languages/tur.m3u"
@@ -70,6 +77,9 @@ object CountryCatalog {
             flagRes = R.drawable.ic_flag_sports,
             playlistUrls = listOf(
                 "https://iptv-org.github.io/iptv/categories/sports.m3u",
+                "https://raw.githubusercontent.com/shayanline/iptv-iran/main/playlists/iran-all-streams.m3u",
+                "https://raw.githubusercontent.com/merihfiliz/m3u-tv-list/main/tr-tv.m3u",
+                "https://raw.githubusercontent.com/alpayaydemir-ui/tv-kanal-listesi/main/turkiye-ucretsiz.m3u",
                 "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8",
                 "https://iptv-org.github.io/iptv/countries/tr.m3u",
                 "https://iptv-org.github.io/iptv/countries/ir.m3u"
@@ -104,6 +114,7 @@ object CountryCatalog {
             flagRes = R.drawable.ic_flag_de,
             playlistUrls = listOf(
                 "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_germany.m3u8",
+                "https://raw.githubusercontent.com/McRizzz/German-Turkish-iptv-playlist/main/german-turkish-channels.m3u",
                 "https://iptv-org.github.io/iptv/countries/de.m3u",
                 "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/de.m3u"
             ),
@@ -125,6 +136,7 @@ object CountryCatalog {
             nameRes = R.string.country_ae,
             flagRes = R.drawable.ic_flag_ae,
             playlistUrls = listOf(
+                "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_united_arab_emirates.m3u8",
                 "https://iptv-org.github.io/iptv/countries/ae.m3u",
                 "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/ae.m3u"
             ),
@@ -133,42 +145,26 @@ object CountryCatalog {
     )
 
     val optionalCountries: List<CountrySource> = listOf(
-        CountrySource(
-            "ES",
-            R.string.country_es,
-            R.drawable.ic_flag_es,
-            listOf(
-                "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_spain.m3u8",
-                "https://iptv-org.github.io/iptv/countries/es.m3u"
-            )
-        ),
-        CountrySource(
-            "IT",
-            R.string.country_it,
-            R.drawable.ic_flag_it,
-            listOf(
-                "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_italy.m3u8",
-                "https://iptv-org.github.io/iptv/countries/it.m3u"
-            )
-        ),
-        CountrySource("RU", R.string.country_ru, R.drawable.ic_flag_ru, listOf("https://iptv-org.github.io/iptv/countries/ru.m3u")),
-        CountrySource("NL", R.string.country_nl, R.drawable.ic_flag_nl, listOf("https://iptv-org.github.io/iptv/countries/nl.m3u")),
-        CountrySource("CA", R.string.country_ca, R.drawable.ic_flag_ca, listOf("https://iptv-org.github.io/iptv/countries/ca.m3u")),
-        CountrySource("AU", R.string.country_au, R.drawable.ic_flag_au, listOf("https://iptv-org.github.io/iptv/countries/au.m3u")),
-        CountrySource("BR", R.string.country_br, R.drawable.ic_flag_br, listOf("https://iptv-org.github.io/iptv/countries/br.m3u")),
-        CountrySource("AR", R.string.country_ar, R.drawable.ic_flag_ar, listOf("https://iptv-org.github.io/iptv/countries/ar.m3u")),
-        CountrySource("IN", R.string.country_in, R.drawable.ic_flag_in, listOf("https://iptv-org.github.io/iptv/countries/in.m3u")),
-        CountrySource("JP", R.string.country_jp, R.drawable.ic_flag_jp, listOf("https://iptv-org.github.io/iptv/countries/jp.m3u")),
-        CountrySource("KR", R.string.country_kr, R.drawable.ic_flag_kr, listOf("https://iptv-org.github.io/iptv/countries/kr.m3u")),
-        CountrySource("SA", R.string.country_sa, R.drawable.ic_flag_sa, listOf("https://iptv-org.github.io/iptv/countries/sa.m3u")),
-        CountrySource("IQ", R.string.country_iq, R.drawable.ic_flag_iq, listOf("https://iptv-org.github.io/iptv/countries/iq.m3u")),
-        CountrySource("AF", R.string.country_af, R.drawable.ic_flag_af, listOf("https://iptv-org.github.io/iptv/countries/af.m3u")),
-        CountrySource("AZ", R.string.country_az, R.drawable.ic_flag_az, listOf("https://iptv-org.github.io/iptv/countries/az.m3u")),
-        CountrySource("SE", R.string.country_se, R.drawable.ic_flag_se, listOf("https://iptv-org.github.io/iptv/countries/se.m3u")),
-        CountrySource("CH", R.string.country_ch, R.drawable.ic_flag_ch, listOf("https://iptv-org.github.io/iptv/countries/ch.m3u")),
-        CountrySource("PL", R.string.country_pl, R.drawable.ic_flag_pl, listOf("https://iptv-org.github.io/iptv/countries/pl.m3u")),
-        CountrySource("GR", R.string.country_gr, R.drawable.ic_flag_gr, listOf("https://iptv-org.github.io/iptv/countries/gr.m3u")),
-        CountrySource("PT", R.string.country_pt, R.drawable.ic_flag_pt, listOf("https://iptv-org.github.io/iptv/countries/pt.m3u"))
+        CountrySource("ES", R.string.country_es, R.drawable.ic_flag_es, listOf("https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_spain.m3u8", "https://iptv-org.github.io/iptv/countries/es.m3u", "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/es.m3u")),
+        CountrySource("IT", R.string.country_it, R.drawable.ic_flag_it, listOf("https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_italy.m3u8", "https://iptv-org.github.io/iptv/countries/it.m3u", "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/it.m3u")),
+        CountrySource("RU", R.string.country_ru, R.drawable.ic_flag_ru, listOf("https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_russia.m3u8", "https://iptv-org.github.io/iptv/countries/ru.m3u", "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/ru.m3u")),
+        CountrySource("NL", R.string.country_nl, R.drawable.ic_flag_nl, listOf("https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_netherlands.m3u8", "https://iptv-org.github.io/iptv/countries/nl.m3u", "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/nl.m3u")),
+        CountrySource("CA", R.string.country_ca, R.drawable.ic_flag_ca, listOf("https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_canada.m3u8", "https://iptv-org.github.io/iptv/countries/ca.m3u", "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/ca.m3u")),
+        CountrySource("AU", R.string.country_au, R.drawable.ic_flag_au, listOf("https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_australia.m3u8", "https://iptv-org.github.io/iptv/countries/au.m3u", "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/au.m3u")),
+        CountrySource("BR", R.string.country_br, R.drawable.ic_flag_br, listOf("https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_brazil.m3u8", "https://iptv-org.github.io/iptv/countries/br.m3u", "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/br.m3u")),
+        CountrySource("AR", R.string.country_ar, R.drawable.ic_flag_ar, listOf("https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_argentina.m3u8", "https://iptv-org.github.io/iptv/countries/ar.m3u", "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/ar.m3u")),
+        CountrySource("IN", R.string.country_in, R.drawable.ic_flag_in, listOf("https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_india.m3u8", "https://iptv-org.github.io/iptv/countries/in.m3u", "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/in.m3u")),
+        CountrySource("JP", R.string.country_jp, R.drawable.ic_flag_jp, listOf("https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_japan.m3u8", "https://iptv-org.github.io/iptv/countries/jp.m3u", "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/jp.m3u")),
+        CountrySource("KR", R.string.country_kr, R.drawable.ic_flag_kr, listOf("https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_korea.m3u8", "https://iptv-org.github.io/iptv/countries/kr.m3u", "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/kr.m3u")),
+        CountrySource("SA", R.string.country_sa, R.drawable.ic_flag_sa, listOf("https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_saudi_arabia.m3u8", "https://iptv-org.github.io/iptv/countries/sa.m3u", "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/sa.m3u")),
+        CountrySource("IQ", R.string.country_iq, R.drawable.ic_flag_iq, listOf("https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_iraq.m3u8", "https://iptv-org.github.io/iptv/countries/iq.m3u", "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/iq.m3u")),
+        CountrySource("AF", R.string.country_af, R.drawable.ic_flag_af, listOf("https://iptv-org.github.io/iptv/countries/af.m3u", "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/af.m3u")),
+        CountrySource("AZ", R.string.country_az, R.drawable.ic_flag_az, listOf("https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_azerbaijan.m3u8", "https://iptv-org.github.io/iptv/countries/az.m3u", "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/az.m3u")),
+        CountrySource("SE", R.string.country_se, R.drawable.ic_flag_se, listOf("https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_sweden.m3u8", "https://iptv-org.github.io/iptv/countries/se.m3u", "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/se.m3u")),
+        CountrySource("CH", R.string.country_ch, R.drawable.ic_flag_ch, listOf("https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_switzerland.m3u8", "https://iptv-org.github.io/iptv/countries/ch.m3u", "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/ch.m3u")),
+        CountrySource("PL", R.string.country_pl, R.drawable.ic_flag_pl, listOf("https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_poland.m3u8", "https://iptv-org.github.io/iptv/countries/pl.m3u", "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/pl.m3u")),
+        CountrySource("GR", R.string.country_gr, R.drawable.ic_flag_gr, listOf("https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_greece.m3u8", "https://iptv-org.github.io/iptv/countries/gr.m3u", "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/gr.m3u")),
+        CountrySource("PT", R.string.country_pt, R.drawable.ic_flag_pt, listOf("https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_portugal.m3u8", "https://iptv-org.github.io/iptv/countries/pt.m3u", "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/pt.m3u"))
     )
 
     val allCountries: List<CountrySource> = pinnedDefaults + optionalCountries

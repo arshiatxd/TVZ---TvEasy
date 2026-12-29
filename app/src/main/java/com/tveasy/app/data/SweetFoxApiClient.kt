@@ -19,7 +19,16 @@ data class SweetFoxItem(
     val flag: String,
     val tmdbId: Int? = null,
     val mediaType: String = "movie",
-    val genreIds: List<Int> = emptyList()
+    val genreIds: List<Int> = emptyList(),
+    val titleFa: String = "",
+    val titleEn: String = "",
+    val mlUid: String? = null,
+    val mlSlug: String? = null,
+    val dubbed: Boolean = false,
+    val bilingual: Boolean = false,
+    val isIranian: Boolean = false,
+    val countryName: String = "",
+    val source: String = "sweetfox"
 )
 
 data class SweetFoxSeason(

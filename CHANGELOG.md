@@ -4,6 +4,50 @@
 
 ---
 
+## v0.7 (2026-12-29)
+
+<div dir="rtl">
+
+### فارسی (Patch Notes)
+- **لوگو و هویت بصری جدید (`TvEasy` V-Antenna):**
+  - جایگزینی آیکون و بنرهای قبلی با لوگوی جدید تلویزیون آنتن‌دار V و دکمه پخش آبی با پس‌زمینه کاملاً شفاف در **اندروید تیوی، گوشی اندروید، ویندوز و وب‌سایت** (همراه با آیکون ۶سایزه `icon.ico`، بنر Leanback تلویزیون و پس‌زمینه موجی مات).
+- **یکپارچه‌سازی `movieland.af`، آرشیو ایرانی، دوبله فارسی و تغییر صدا/زیرنویس (اندروید و ویندوز):**
+  - افزودن فیلترهای **«ایرانی»** و **«دوبله فارسی»** در بخش فیلم و سریال و **ادغام بدون تکرار (`0 duplicate`)** بین `movieland.af` و `sweetfox.st`.
+  - نمایش **نام فارسی فیلم و سریال‌ها** در حالت زبان فارسی (`fa`) همراه با کارکرد همزمان **جستجوی انگلیسی و فارسی** (مثلاً جستجوی `inception` نمایش «تلقین» و جستجوی «زخم کاری» نمایش سریال).
+  - هنگام انتخاب پخش یا دانلود، کاربر بین **«سرور ایران (MovieLand)»** (دارای پرچم ایران و نشان نیم‌بها `*`) و **«سرور خارج (SweetFox)»** انتخاب می‌کند.
+  - پخش مستقیم استریم‌های HLS دوزبانه از `cdn1.movieland.af` همراه با **منوی تغییر صدا (دوبله فارسی / زبان اصلی)** و **زیرنویس** در ویندوز و اندروید (`ExoPlayer` و `LibVLC`).
+  - افزودن نشان `DUAL` / `DUB` / `IR` روی پوستر فیلم و سریال‌ها و اصلاح برچسب پلیر ویندوز به `MOVIE` در زمان پخش فیلم.
+- **سرورهای پشتیبان جدید برای همه کانال‌ها و همه ۲۸ کشور:**
+  - گسترش فایل داخلی `starter_channels.json` از `129` به **`305` سرور** (`+176` آینه پشتیبان زنده و سرورهای داخلی نیم‌بها) در `105` کانال.
+  - افزودن منابع پشتیبان جدید (`shayanline/iptv-iran`، `McRizzz/German-Turkish-iptv-playlist` و `Free-TV/IPTV`) به لیست منابع همه ۲۸ کشور و ورزش جهانی.
+- **اولویت‌بندی و نمایش سرورهای نیم‌بها (پرچم ایران `*`) در تمام بخش‌ها:**
+  - افزودن گزینه **«اولویت با سرورهای نیم‌بها (ایران)»** در تنظیمات (اندروید، ویندوز و وب‌سایت) برای قرار دادن سرورهای داخلی در ابتدای لیست.
+  - نمایش **پرچم ایران** روی تمام سرورهای نیم‌بها همراه با **یادداشت `*`** در تلویزیون زنده، ورزش و انتخاب سرور فیلم و سریال (که اعلام می‌کند سرورهای دارای پرچم ایران از داخل کشور نیم‌بها محسوب می‌شوند).
+
+</div>
+
+<div dir="ltr">
+
+### English (Patch Notes)
+- **New `TvEasy` V-Antenna Brand Identity:**
+  - Replaced legacy icons and banners with the new transparent V-antenna TV logo across **Android TV, Android Phone, Windows Desktop, and Web** (including 6-size `icon.ico`, Leanback TV banner, and matte wave background).
+- **MovieLand (`movieland.af`) Integration, Persian Dubs & Dual-Audio Switching (Android & Windows):**
+  - Added **Iranian** and **Persian Dub** filters in Movies & Series with **zero-duplicate cross-source merging** between `movieland.af` and `sweetfox.st`.
+  - Localized **Persian titles** when the app language is `fa`, while keeping both **English search and Persian search** working together (e.g., `inception` finds «تلقین», `زخم کاری` finds Mortal Wound).
+  - Watching or downloading now lets users pick **Iran Server (MovieLand)** (marked with the Iran flag and `*` half-price indicator) vs **Foreign Server (SweetFox)**.
+  - Direct HLS playback from `cdn1.movieland.af` with live **Audio Track switching (Persian Dub / Original English)** and **Subtitle selector** on Windows and Android (`ExoPlayer` & `LibVLC`).
+  - Added `DUAL` / `DUB` / `IR` badges on movie cards and changed Windows VOD playback badge to `MOVIE`.
+- **Expanded Backup Servers Across All Channels & All 28 Countries:**
+  - Expanded bundled `starter_channels.json` from `129` to **`305` servers** (`+176` backup mirrors and domestic Iran feeds) across `105` channels.
+  - Added `shayanline/iptv-iran`, `McRizzz/German-Turkish-iptv-playlist`, and `Free-TV/IPTV` playlist sources across all 28 countries and World Sports.
+- **Iran Half-Price Traffic Option & Marking Across All Sections:**
+  - Added **Prioritize Iran half-price servers** toggle in Settings (Android, Windows, and Web) to automatically rank domestic servers first.
+  - Marked all half-price servers with the **Iran flag** plus a **`*` footnote** explaining they count as half-price domestic traffic inside Iran across Live TV, Sports, and Movies.
+
+</div>
+
+---
+
 ## v0.6 (2026-12-28)
 
 <div dir="rtl">

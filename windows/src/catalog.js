@@ -10,6 +10,9 @@ const PINNED_COUNTRIES = [
     nameEn: 'Iran (Satellite)',
     flag: 'IR',
     playlistUrls: [
+      'https://raw.githubusercontent.com/shayanline/iptv-iran/main/playlists/iran-all-streams.m3u',
+      'https://raw.githubusercontent.com/shayanline/iptv-iran/main/playlists/iran.m3u',
+      'https://raw.githubusercontent.com/shayanline/iptv-iran/main/playlists/iran-compat.m3u',
       'https://raw.githubusercontent.com/Samhouston010/persiana-tv-epg/main/persiana.m3u',
       'https://raw.githubusercontent.com/Samhouston010/persiana-tv-epg/main/persian_all.m3u',
       'https://raw.githubusercontent.com/Samhouston010/persiana-tv-epg/main/stable.m3u',
@@ -26,6 +29,9 @@ const PINNED_COUNTRIES = [
     nameEn: 'Iran (National)',
     flag: 'IR',
     playlistUrls: [
+      'https://raw.githubusercontent.com/shayanline/iptv-iran/main/playlists/iran-all-streams.m3u',
+      'https://raw.githubusercontent.com/shayanline/iptv-iran/main/playlists/iran.m3u',
+      'https://raw.githubusercontent.com/shayanline/iptv-iran/main/playlists/iran-compat.m3u',
       'https://raw.githubusercontent.com/Samhouston010/persiana-tv-epg/main/irib.m3u',
       'https://raw.githubusercontent.com/Samhouston010/persiana-tv-epg/main/stable.m3u',
       'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_iran.m3u8',
@@ -43,6 +49,7 @@ const PINNED_COUNTRIES = [
       'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_turkey.m3u8',
       'https://raw.githubusercontent.com/merihfiliz/m3u-tv-list/main/tr-tv.m3u',
       'https://raw.githubusercontent.com/alpayaydemir-ui/tv-kanal-listesi/main/turkiye-ucretsiz.m3u',
+      'https://raw.githubusercontent.com/McRizzz/German-Turkish-iptv-playlist/main/german-turkish-channels.m3u',
       'https://iptv-org.github.io/iptv/countries/tr.m3u',
       'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/tr.m3u',
       'https://iptv-org.github.io/iptv/languages/tur.m3u'
@@ -55,6 +62,9 @@ const PINNED_COUNTRIES = [
     flag: 'SPORTS',
     playlistUrls: [
       'https://iptv-org.github.io/iptv/categories/sports.m3u',
+      'https://raw.githubusercontent.com/shayanline/iptv-iran/main/playlists/iran-all-streams.m3u',
+      'https://raw.githubusercontent.com/merihfiliz/m3u-tv-list/main/tr-tv.m3u',
+      'https://raw.githubusercontent.com/alpayaydemir-ui/tv-kanal-listesi/main/turkiye-ucretsiz.m3u',
       'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8',
       'https://iptv-org.github.io/iptv/countries/tr.m3u',
       'https://iptv-org.github.io/iptv/countries/ir.m3u'
@@ -89,6 +99,7 @@ const PINNED_COUNTRIES = [
     flag: 'DE',
     playlistUrls: [
       'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_germany.m3u8',
+      'https://raw.githubusercontent.com/McRizzz/German-Turkish-iptv-playlist/main/german-turkish-channels.m3u',
       'https://iptv-org.github.io/iptv/countries/de.m3u',
       'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/de.m3u'
     ]
@@ -110,6 +121,7 @@ const PINNED_COUNTRIES = [
     nameEn: 'UAE',
     flag: 'AE',
     playlistUrls: [
+      'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_united_arab_emirates.m3u8',
       'https://iptv-org.github.io/iptv/countries/ae.m3u',
       'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/ae.m3u'
     ]
@@ -117,15 +129,26 @@ const PINNED_COUNTRIES = [
 ];
 
 const OPTIONAL_COUNTRIES = [
-  { code: 'ES', nameFa: 'اسپانیا', nameEn: 'Spain', flag: 'ES', playlistUrls: ['https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_spain.m3u8', 'https://iptv-org.github.io/iptv/countries/es.m3u'] },
-  { code: 'IT', nameFa: 'ایتالیا', nameEn: 'Italy', flag: 'IT', playlistUrls: ['https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_italy.m3u8', 'https://iptv-org.github.io/iptv/countries/it.m3u'] },
-  { code: 'RU', nameFa: 'روسیه', nameEn: 'Russia', flag: 'RU', playlistUrls: ['https://iptv-org.github.io/iptv/countries/ru.m3u'] },
-  { code: 'NL', nameFa: 'هلند', nameEn: 'Netherlands', flag: 'NL', playlistUrls: ['https://iptv-org.github.io/iptv/countries/nl.m3u'] },
-  { code: 'CA', nameFa: 'کانادا', nameEn: 'Canada', flag: 'CA', playlistUrls: ['https://iptv-org.github.io/iptv/countries/ca.m3u'] },
-  { code: 'AZ', nameFa: 'آذربایجان', nameEn: 'Azerbaijan', flag: 'AZ', playlistUrls: ['https://iptv-org.github.io/iptv/countries/az.m3u'] },
-  { code: 'AF', nameFa: 'افغانستان', nameEn: 'Afghanistan', flag: 'AF', playlistUrls: ['https://iptv-org.github.io/iptv/countries/af.m3u'] },
-  { code: 'IQ', nameFa: 'عراق', nameEn: 'Iraq', flag: 'IQ', playlistUrls: ['https://iptv-org.github.io/iptv/countries/iq.m3u'] },
-  { code: 'SA', nameFa: 'عربستان', nameEn: 'Saudi Arabia', flag: 'SA', playlistUrls: ['https://iptv-org.github.io/iptv/countries/sa.m3u'] }
+  { code: 'ES', nameFa: 'اسپانیا', nameEn: 'Spain', flag: 'ES', playlistUrls: ['https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_spain.m3u8', 'https://iptv-org.github.io/iptv/countries/es.m3u', 'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/es.m3u'] },
+  { code: 'IT', nameFa: 'ایتالیا', nameEn: 'Italy', flag: 'IT', playlistUrls: ['https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_italy.m3u8', 'https://iptv-org.github.io/iptv/countries/it.m3u', 'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/it.m3u'] },
+  { code: 'RU', nameFa: 'روسیه', nameEn: 'Russia', flag: 'RU', playlistUrls: ['https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_russia.m3u8', 'https://iptv-org.github.io/iptv/countries/ru.m3u', 'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/ru.m3u'] },
+  { code: 'NL', nameFa: 'هلند', nameEn: 'Netherlands', flag: 'NL', playlistUrls: ['https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_netherlands.m3u8', 'https://iptv-org.github.io/iptv/countries/nl.m3u', 'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/nl.m3u'] },
+  { code: 'CA', nameFa: 'کانادا', nameEn: 'Canada', flag: 'CA', playlistUrls: ['https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_canada.m3u8', 'https://iptv-org.github.io/iptv/countries/ca.m3u', 'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/ca.m3u'] },
+  { code: 'AU', nameFa: 'استرالیا', nameEn: 'Australia', flag: 'AU', playlistUrls: ['https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_australia.m3u8', 'https://iptv-org.github.io/iptv/countries/au.m3u', 'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/au.m3u'] },
+  { code: 'BR', nameFa: 'برزیل', nameEn: 'Brazil', flag: 'BR', playlistUrls: ['https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_brazil.m3u8', 'https://iptv-org.github.io/iptv/countries/br.m3u', 'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/br.m3u'] },
+  { code: 'AR', nameFa: 'آرژانتین', nameEn: 'Argentina', flag: 'AR', playlistUrls: ['https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_argentina.m3u8', 'https://iptv-org.github.io/iptv/countries/ar.m3u', 'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/ar.m3u'] },
+  { code: 'IN', nameFa: 'هند', nameEn: 'India', flag: 'IN', playlistUrls: ['https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_india.m3u8', 'https://iptv-org.github.io/iptv/countries/in.m3u', 'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/in.m3u'] },
+  { code: 'JP', nameFa: 'ژاپن', nameEn: 'Japan', flag: 'JP', playlistUrls: ['https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_japan.m3u8', 'https://iptv-org.github.io/iptv/countries/jp.m3u', 'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/jp.m3u'] },
+  { code: 'KR', nameFa: 'کره جنوبی', nameEn: 'South Korea', flag: 'KR', playlistUrls: ['https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_korea.m3u8', 'https://iptv-org.github.io/iptv/countries/kr.m3u', 'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/kr.m3u'] },
+  { code: 'SA', nameFa: 'عربستان', nameEn: 'Saudi Arabia', flag: 'SA', playlistUrls: ['https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_saudi_arabia.m3u8', 'https://iptv-org.github.io/iptv/countries/sa.m3u', 'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/sa.m3u'] },
+  { code: 'IQ', nameFa: 'عراق', nameEn: 'Iraq', flag: 'IQ', playlistUrls: ['https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_iraq.m3u8', 'https://iptv-org.github.io/iptv/countries/iq.m3u', 'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/iq.m3u'] },
+  { code: 'AF', nameFa: 'افغانستان', nameEn: 'Afghanistan', flag: 'AF', playlistUrls: ['https://iptv-org.github.io/iptv/countries/af.m3u', 'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/af.m3u'] },
+  { code: 'AZ', nameFa: 'آذربایجان', nameEn: 'Azerbaijan', flag: 'AZ', playlistUrls: ['https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_azerbaijan.m3u8', 'https://iptv-org.github.io/iptv/countries/az.m3u', 'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/az.m3u'] },
+  { code: 'SE', nameFa: 'سوئد', nameEn: 'Sweden', flag: 'SE', playlistUrls: ['https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_sweden.m3u8', 'https://iptv-org.github.io/iptv/countries/se.m3u', 'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/se.m3u'] },
+  { code: 'CH', nameFa: 'سوئیس', nameEn: 'Switzerland', flag: 'CH', playlistUrls: ['https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_switzerland.m3u8', 'https://iptv-org.github.io/iptv/countries/ch.m3u', 'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/ch.m3u'] },
+  { code: 'PL', nameFa: 'لهستان', nameEn: 'Poland', flag: 'PL', playlistUrls: ['https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_poland.m3u8', 'https://iptv-org.github.io/iptv/countries/pl.m3u', 'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/pl.m3u'] },
+  { code: 'GR', nameFa: 'یونان', nameEn: 'Greece', flag: 'GR', playlistUrls: ['https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_greece.m3u8', 'https://iptv-org.github.io/iptv/countries/gr.m3u', 'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/gr.m3u'] },
+  { code: 'PT', nameFa: 'پرتغال', nameEn: 'Portugal', flag: 'PT', playlistUrls: ['https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_portugal.m3u8', 'https://iptv-org.github.io/iptv/countries/pt.m3u', 'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/pt.m3u'] }
 ];
 
 const ALL_COUNTRIES = [...PINNED_COUNTRIES, ...OPTIONAL_COUNTRIES];
@@ -406,10 +429,37 @@ function qualityScore(hint) {
   }
 }
 
-function sortServersForTurkeyIp(servers, countryCode) {
+const IRAN_HALF_PRICE_SUFFIXES = [
+  '.ir', 'telewebion.com', 'telewebion.ir', 'aparat.com', 'filimo.com', 'namava.ir',
+  'irib.ir', 'movieland.af', 'arvanvod.ir', 'arvancloud.ir', 'arvanlive.ir',
+  'lenz.ir', 'rubika.ir', 'tva.ir', 'abrha.ir', 'shatel.ir', 'asiatech.ir'
+];
+const IRAN_IP_PREFIXES = [
+  '185.9.2.', '185.105.', '185.110.', '185.143.', '185.55.', '185.206.',
+  '5.144.', '5.160.', '5.202.', '37.152.', '37.32.', '79.127.',
+  '91.98.', '94.182.', '194.5.', '217.218.', '217.219.'
+];
+
+function isIranHalfPriceUrl(url, label = '') {
+  const ll = String(label || '').toLowerCase();
+  if (ll.includes('iran server') || ll.includes('سرور ایران') || ll.includes('نیم‌بها') || ll.includes('نیم بها')) return true;
+  const raw = String(url || '').trim();
+  if (!raw) return false;
+  let host = '';
+  try { host = new URL(raw).hostname.toLowerCase().replace(/^www\./, ''); } catch (_) { return false; }
+  if (host.includes('sima.')) return true;
+  if (IRAN_HALF_PRICE_SUFFIXES.some((s) => s.startsWith('.') ? host.endsWith(s) : (host === s || host.endsWith(`.${s}`)))) return true;
+  return IRAN_IP_PREFIXES.some((p) => host.startsWith(p));
+}
+
+function sortServersForTurkeyIp(servers, countryCode, preferIranHalfPrice = false) {
   const isTurkey = String(countryCode || '').toUpperCase() === 'TR';
   const isIran = String(countryCode || '').toUpperCase() === 'IR';
   return [...servers].sort((a, b) => {
+    if (preferIranHalfPrice) {
+      const hpDiff = (isIranHalfPriceUrl(b.url, b.label) ? 1 : 0) - (isIranHalfPriceUrl(a.url, a.label) ? 1 : 0);
+      if (hpDiff !== 0) return hpDiff;
+    }
     const score = (s) => {
       const u = String(s.url || '').toLowerCase();
       if (isTurkey) {
@@ -418,7 +468,7 @@ function sortServersForTurkeyIp(servers, countryCode) {
         return 1;
       }
       if (s.geoBlockedHint) return 2;
-      if (isIran && u.includes('telewebion.ir')) return 1;
+      if (isIran && !preferIranHalfPrice && u.includes('telewebion.ir')) return 1;
       return 0;
     };
     const diff = score(a) - score(b);
@@ -433,7 +483,7 @@ function sortServersForTurkeyIp(servers, countryCode) {
   });
 }
 
-function aggregateChannels(entries, countryCode, favoritesSet = new Set(), serverMemory = {}, watchHistory = {}) {
+function aggregateChannels(entries, countryCode, favoritesSet = new Set(), serverMemory = {}, watchHistory = {}, preferIranHalfPrice = false) {
   const upper = String(countryCode || '').toUpperCase();
   const grouped = new Map();
 
@@ -477,12 +527,13 @@ function aggregateChannels(entries, countryCode, favoritesSet = new Set(), serve
         sourceName: item.sourceName || '',
         userAgent: item.userAgent || null,
         referer: item.referer || null,
-        geoBlockedHint: Boolean(item.geoBlockedHint)
+        geoBlockedHint: Boolean(item.geoBlockedHint),
+        isIranHalfPrice: isIranHalfPriceUrl(url, parts.join(' '))
       });
     }
     if (streams.length === 0) continue;
 
-    const sortedStreams = sortServersForTurkeyIp(streams, upper).slice(0, MAX_SERVERS_PER_CHANNEL);
+    const sortedStreams = sortServersForTurkeyIp(streams, upper, preferIranHalfPrice).slice(0, MAX_SERVERS_PER_CHANNEL);
     const id = `${upper}:${key}`;
     const savedIdx = Math.max(0, Math.min(Number(serverMemory[id] || 0), sortedStreams.length - 1));
     channels.push({
@@ -519,6 +570,7 @@ module.exports = {
   classifyCategory,
   normalizeKey,
   rankChannel,
+  isIranHalfPriceUrl,
   sortServersForTurkeyIp,
   aggregateChannels
 };

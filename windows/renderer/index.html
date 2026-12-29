@@ -162,6 +162,17 @@
                           <button class="hud-pill" id="btnServerMenu" type="button">S1</button>
                           <div class="hud-popover hidden" id="serverPopover"></div>
                         </div>
+                        <div class="popover-anchor hidden" id="audioAnchor">
+                          <button class="hud-pill" id="btnAudioMenu" type="button" title="Audio / صدا">Audio</button>
+                          <div class="hud-popover hidden" id="audioPopover"></div>
+                        </div>
+                        <div class="popover-anchor hidden" id="subAnchor">
+                          <button class="hud-pill" id="btnSubMenu" type="button" title="Subtitles / زیرنویس">CC</button>
+                          <div class="hud-popover hidden" id="subPopover"></div>
+                        </div>
+                        <button class="hud-icon hidden" id="btnHudDownload" type="button" title="Download / دانلود">
+                          <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </button>
                         <div class="popover-anchor hidden" id="qualityAnchor">
                           <button class="hud-pill" id="btnQualityMenu" type="button">Auto</button>
                           <div class="hud-popover hidden" id="qualityPopover"></div>
@@ -191,6 +202,7 @@
                 </div>
                 <div class="server-pills" id="serverPills"></div>
               </div>
+              <div class="server-footnote hidden" id="liveIranNote" style="padding:0 14px 8px;font-size:11px"></div>
             </div>
           </div>
         </section>
@@ -217,6 +229,8 @@
               <button class="seg-btn active" data-media-type="all" type="button" data-i18n="media_all">همه</button>
               <button class="seg-btn" data-media-type="movie" type="button" data-i18n="media_movies">فیلم</button>
               <button class="seg-btn" data-media-type="tv" type="button" data-i18n="media_series">سریال</button>
+              <button class="seg-btn" data-media-type="iranian" type="button" data-i18n="media_iranian">ایرانی</button>
+              <button class="seg-btn" data-media-type="dubbed" type="button" data-i18n="media_dubbed">دوبله فارسی</button>
             </div>
             <input type="text" class="field grow" id="movieSearchInput" data-i18n-placeholder="search_movies" placeholder="جستجوی فیلم یا سریال…" />
             <button class="btn" id="btnSearchMovies" type="button" data-i18n="search">جستجو</button>
@@ -279,6 +293,13 @@
                   <span class="toggle-track"></span>
                 </label>
               </div>
+              <div class="setting-row">
+                <span data-i18n="set_iran_half_price">اولویت سرورهای نیم‌بها (داخل ایران)</span>
+                <label class="toggle">
+                  <input type="checkbox" id="settingPreferIranHalfPrice" />
+                  <span class="toggle-track"></span>
+                </label>
+              </div>
               <label class="setting-row">
                 <span data-i18n="set_timeout">تایم‌اوت سرور (ثانیه)</span>
                 <input type="number" id="settingTimeout" min="5" max="40" class="field small" />
@@ -317,7 +338,7 @@
 
             <div class="settings-card panel span-2 credit-card">
               <div>
-                <h3>TvEasy v0.6</h3>
+                <h3>TvEasy v0.7</h3>
                 <p class="muted" id="updateStatusText" data-i18n="credit_sub">پروژه متن‌باز برای تماشای بدون تبلیغ تلویزیون، ورزش و فیلم</p>
               </div>
               <div class="btn-group">

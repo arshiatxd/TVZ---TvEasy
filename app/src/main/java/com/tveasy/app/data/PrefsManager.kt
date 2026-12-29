@@ -155,6 +155,10 @@ class PrefsManager(context: Context) {
         get() = prefs.getString(KEY_CUSTOM_DOWNLOAD_TREE, "") ?: ""
         set(value) = prefs.edit().putString(KEY_CUSTOM_DOWNLOAD_TREE, value.trim()).apply()
 
+    var preferIranHalfPrice: Boolean
+        get() = prefs.getBoolean(KEY_PREFER_IRAN_HALF_PRICE, false)
+        set(value) = prefs.edit().putBoolean(KEY_PREFER_IRAN_HALF_PRICE, value).apply()
+
     fun resetPortalUrls() {
         sweetfoxUrl = DEFAULT_SWEETFOX_URL
         ppvUrl = DEFAULT_PPV_URL
@@ -201,5 +205,6 @@ class PrefsManager(context: Context) {
         private const val KEY_DOWNLOADED_UPDATE_SIZE = "downloaded_update_size"
         private const val KEY_FONT_SCALE = "font_scale"
         private const val KEY_CUSTOM_DOWNLOAD_TREE = "custom_download_tree_uri"
+        private const val KEY_PREFER_IRAN_HALF_PRICE = "prefer_iran_half_price"
     }
 }

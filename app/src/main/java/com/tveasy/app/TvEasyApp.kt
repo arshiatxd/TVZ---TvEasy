@@ -7,6 +7,7 @@ import coil.ImageLoaderFactory
 import coil.disk.DiskCache
 import coil.memory.MemoryCache
 import com.tveasy.app.data.ChannelRepository
+import com.tveasy.app.data.MovieLandApiClient
 import com.tveasy.app.data.PpvApiClient
 import com.tveasy.app.data.PrefsManager
 import com.tveasy.app.data.SweetFoxApiClient
@@ -30,6 +31,8 @@ class TvEasyApp : Application(), ImageLoaderFactory {
         private set
     lateinit var sweetFoxClient: SweetFoxApiClient
         private set
+    lateinit var movieLandClient: MovieLandApiClient
+        private set
     lateinit var updater: AppUpdater
         private set
 
@@ -42,6 +45,7 @@ class TvEasyApp : Application(), ImageLoaderFactory {
         repository = ChannelRepository(this, database, prefs, network)
         ppvClient = PpvApiClient(network, prefs)
         sweetFoxClient = SweetFoxApiClient(network, prefs)
+        movieLandClient = MovieLandApiClient(network, prefs)
         updater = AppUpdater(this, network, prefs)
         AppUpdater.cleanupInstalledUpdates(this, prefs, BuildConfig.VERSION_NAME)
     }

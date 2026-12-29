@@ -24,7 +24,7 @@ class ChannelRepository(
     private val network: NetworkModule
 ) {
     private val syncTtlMs = 12L * 60L * 60L * 1000L // 12 hours
-    private val starterVersion = 7
+    private val starterVersion = 8
 
     suspend fun ensureStarterSeeded() = withContext(Dispatchers.IO) {
         if (prefs.starterSeededVersion >= starterVersion && db.hasChannelsForCountry("IR_SAT")) {
@@ -34,15 +34,34 @@ class ChannelRepository(
         val favs = db.getFavoriteIds()
         val mem = db.getServerMemoryMap()
         val hist = db.getWatchHistoryMap()
+        val preferIr = prefs.preferIranHalfPrice
         val refreshCountries = setOf("IR", "IR_SAT", "TR", "SPORTS")
 
         byCountry.forEach { (country, entries) ->
             if (!db.hasChannelsForCountry(country) || country in refreshCountries) {
-                val aggregated = ChannelAggregator.aggregate(entries, country, favs, mem, hist)
+                val aggregated = ChannelAggregator.aggregate(entries, country, favs, mem, hist, preferIr)
                 db.replaceCountryChannels(country, aggregated, updateSyncTime = false)
             }
         }
         prefs.starterSeededVersion = starterVersion
+    }
+
+    suspend fun resortCachedServersByTrafficPreference() = withContext(Dispatchers.IO) {
+        val preferIr = prefs.preferIranHalfPrice
+        val codes = (CountryCatalog.allCountries.map { it.code } +
+            db.getCustomPlaylists().map { "PL_${it.id}" }).distinct()
+        for (code in codes) {
+            val existing = db.getChannels(code, ChannelCategory.ALL, "")
+            if (existing.isEmpty()) continue
+            val resorted = existing.map { ch ->
+                val sorted = ChannelAggregator.sortServersForTurkeyIp(ch.servers, ch.countryCode, preferIr)
+                if (sorted.firstOrNull()?.url != ch.servers.firstOrNull()?.url) {
+                    db.saveWorkingServerIndex(ch.id, 0)
+                }
+                ch.copy(servers = sorted, lastWorkingServerIndex = 0)
+            }
+            db.replaceCountryChannels(code, resorted, updateSyncTime = false)
+        }
     }
 
     suspend fun getChannels(
@@ -148,7 +167,7 @@ class ChannelRepository(
         val favs = db.getFavoriteIds()
         val mem = db.getServerMemoryMap()
         val hist = db.getWatchHistoryMap()
-        val aggregated = ChannelAggregator.aggregate(filtered, source.code, favs, mem, hist)
+        val aggregated = ChannelAggregator.aggregate(filtered, source.code, favs, mem, hist, prefs.preferIranHalfPrice)
         db.replaceCountryChannels(source.code, aggregated, updateSyncTime = true)
         Result.success(aggregated.size)
     }
@@ -172,7 +191,8 @@ class ChannelRepository(
                 code,
                 db.getFavoriteIds(),
                 db.getServerMemoryMap(),
-                db.getWatchHistoryMap()
+                db.getWatchHistoryMap(),
+                prefs.preferIranHalfPrice
             )
             db.replaceCountryChannels(code, aggregated, updateSyncTime = true)
             db.updateCustomPlaylistStats(playlistId, aggregated.size)
@@ -244,7 +264,7 @@ class ChannelRepository(
                 val obj = arr.getJSONObject(i)
                 val country = obj.getString("country").uppercase()
                 val name = obj.getString("name")
-                val logo = obj.optString("logo", "")
+                val logo = obj.optString("logoUrl", "").ifBlank { obj.optString("logo", "") }
                 val category = obj.optString("category", "General")
                 val tvgId = obj.optString("tvgId", "")
                 val serversArr = obj.getJSONArray("servers")
@@ -259,9 +279,9 @@ class ChannelRepository(
                             url = sObj.getString("url"),
                             userAgent = sObj.optString("userAgent", "").ifBlank { null },
                             referer = sObj.optString("referer", "").ifBlank { null },
-                            qualityHint = sObj.optString("quality", ""),
-                            geoBlockedHint = sObj.optBoolean("geoBlocked", false),
-                            sourceName = sObj.optString("source", "Starter")
+                            qualityHint = sObj.optString("qualityHint", "").ifBlank { sObj.optString("quality", "") },
+                            geoBlockedHint = sObj.optBoolean("geoBlockedHint", sObj.optBoolean("geoBlocked", false)),
+                            sourceName = sObj.optString("sourceName", "").ifBlank { sObj.optString("source", "Starter") }
                         )
                     )
                 }

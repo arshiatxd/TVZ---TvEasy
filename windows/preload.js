@@ -27,6 +27,13 @@ contextBridge.exposeInMainWorld('tveasy', {
   fetchSweetFoxSeasons: (tmdbId) => ipcRenderer.invoke('sweetfox:seasons', tmdbId),
   buildSweetFoxServers: (payload) => ipcRenderer.invoke('sweetfox:servers', payload),
 
+  fetchMoviesCatalog: (params) => ipcRenderer.invoke('movies:catalog', params),
+  searchMoviesCombined: (payload) => ipcRenderer.invoke('movies:search', payload),
+  fetchMovieLandMovieStream: (uid) => ipcRenderer.invoke('movieland:movieStream', uid),
+  fetchMovieLandSeriesSeasons: (slug) => ipcRenderer.invoke('movieland:seriesSeasons', slug),
+  fetchMovieLandEpisodeStream: (uid) => ipcRenderer.invoke('movieland:episodeStream', uid),
+  findMovieLandMatch: (payload) => ipcRenderer.invoke('movieland:findMatch', payload),
+
   listDownloads: () => ipcRenderer.invoke('downloads:list'),
   startDownload: (req) => ipcRenderer.invoke('downloads:start', req),
   cancelDownload: (id) => ipcRenderer.invoke('downloads:cancel', id),

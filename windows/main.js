@@ -32,10 +32,20 @@ const {
   mapGenreForTv,
   interleaveAndDedupe
 } = require('./src/portal');
+const {
+  MOVIELAND_BASE,
+  mergeAndDedupeMedia,
+  fetchMovieLandCatalog,
+  searchMovieLand,
+  fetchMovieLandMovieStream,
+  fetchMovieLandSeriesSeasons,
+  fetchMovieLandEpisodeStream,
+  findMovieLandMatch
+} = require('./src/movieland');
 const { DownloadManagerService } = require('./src/downloader');
 
-const APP_VERSION = '0.6';
-const STARTER_VERSION = 7;
+const APP_VERSION = '0.7';
+const STARTER_VERSION = 8;
 const DEFAULT_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36';
 const DEFAULT_SWEETFOX = 'https://sweetfox.st/';
 const DEFAULT_PPV = 'https://ppv.st/';
@@ -84,6 +94,7 @@ function defaultStore() {
       downloadsDir: '',
       autoFailover: true,
       failoverTimeoutSeconds: 12,
+      preferIranHalfPrice: false,
       dohEnabled: true,
       sweetfoxUrl: DEFAULT_SWEETFOX,
       ppvUrl: DEFAULT_PPV,
@@ -142,12 +153,12 @@ function loadStarterEntriesByCountry() {
         result[code].push({
           tvgId: obj.tvgId || '',
           name: obj.name || 'Channel',
-          logoUrl: obj.logo || '',
+          logoUrl: obj.logoUrl || obj.logo || '',
           groupTitle: obj.category || 'General',
           url: s.url,
-          qualityHint: s.quality || '',
-          geoBlockedHint: Boolean(s.geoBlocked),
-          sourceName: s.source || 'Starter',
+          qualityHint: s.qualityHint || s.quality || '',
+          geoBlockedHint: Boolean(s.geoBlockedHint || s.geoBlocked),
+          sourceName: s.sourceName || s.source || 'Starter',
           userAgent: s.userAgent || null,
           referer: s.referer || null
         });
@@ -167,7 +178,7 @@ function seedStarterIfNeeded() {
   for (const [code, entries] of Object.entries(starters)) {
     const existing = store.channelsByCountry[code];
     if (!Array.isArray(existing) || existing.length === 0 || (needUpgrade && refreshCodes.has(code))) {
-      store.channelsByCountry[code] = aggregateChannels(entries, code, favSet, store.serverMemory, store.watchHistory);
+      store.channelsByCountry[code] = aggregateChannels(entries, code, favSet, store.serverMemory, store.watchHistory, Boolean(store.settings.preferIranHalfPrice));
       changed = true;
     }
   }
@@ -346,7 +357,9 @@ function configureSessions() {
         urlLower.includes('.ts') ||
         urlLower.includes('.mpd') ||
         urlLower.includes('.mp4') ||
+        urlLower.includes('.vtt') ||
         urlLower.includes('/hls/') ||
+        urlLower.includes('movieland.af') ||
         StreamSniffer.isStreamMimeType(ct)
       ) {
         for (const k of Object.keys(resHeaders)) {
@@ -524,7 +537,32 @@ function registerIpc() {
   }));
 
   ipcMain.handle('settings:update', (_e, patch) => {
+    const prevHp = Boolean(store.settings.preferIranHalfPrice);
     store.settings = { ...store.settings, ...(patch || {}) };
+    const nextHp = Boolean(store.settings.preferIranHalfPrice);
+    if (prevHp !== nextHp) {
+      const favSet = new Set(store.favorites || []);
+      for (const [code, list] of Object.entries(store.channelsByCountry || {})) {
+        const flat = [];
+        for (const ch of list || []) {
+          for (const s of ch.servers || []) {
+            flat.push({
+              tvgId: ch.normalizedKey || '',
+              name: ch.name || 'Channel',
+              logoUrl: ch.logoUrl || '',
+              groupTitle: ch.category || 'General',
+              url: s.url,
+              qualityHint: s.qualityHint || '',
+              sourceName: s.sourceName || '',
+              userAgent: s.userAgent || null,
+              referer: s.referer || null,
+              geoBlockedHint: Boolean(s.geoBlockedHint)
+            });
+          }
+        }
+        store.channelsByCountry[code] = aggregateChannels(flat, code, favSet, store.serverMemory, store.watchHistory, nextHp);
+      }
+    }
     saveStore();
     return store.settings;
   });
@@ -676,6 +714,63 @@ function registerIpc() {
   });
 
   ipcMain.handle('sweetfox:servers', (_e, payload) => buildSweetFoxServers(payload.mediaType, payload.tmdbId, payload.season, payload.episode));
+
+  // Combined MovieLand (Iranian + Persian Dub/Dual Audio) + SweetFox (Global) catalog with ZERO duplicates
+  async function fetchSweetFoxFiltered({ mediaFilter = 'all', genreId = null, page = 1 } = {}) {
+    const base = (store.settings.sweetfoxUrl || DEFAULT_SWEETFOX).replace(/\/+$/, '');
+    const headers = { Referer: `${base}/` };
+    const p = Math.max(1, Number(page) || 1);
+    const gid = genreId ? Number(genreId) : null;
+    const filter = String(mediaFilter || 'all').toLowerCase();
+    if (filter === 'iranian' || filter === 'dubbed') return [];
+    if (filter === 'movie') {
+      const g = gid ? `&with_genres=${gid}` : '';
+      const json = await fetchJsonSafe(`${base}/tmdb/discover/movie?language=en-US&sort_by=popularity.desc&page=${p}${g}`, headers);
+      return parseTmdbResultsJson(json).map((x) => ({ ...x, mediaType: 'movie', type: 'Movie', titleEn: x.title, source: 'sweetfox' }));
+    }
+    if (filter === 'tv') {
+      const g = gid ? `&with_genres=${mapGenreForTv(gid)}` : '';
+      const json = await fetchJsonSafe(`${base}/tmdb/discover/tv?language=en-US&sort_by=popularity.desc&page=${p}${g}`, headers);
+      return parseTmdbResultsJson(json).map((x) => ({ ...x, mediaType: 'tv', type: 'Series', titleEn: x.title, source: 'sweetfox' }));
+    }
+    const [moviesJson, seriesJson] = await Promise.all([
+      gid
+        ? fetchJsonSafe(`${base}/tmdb/discover/movie?language=en-US&sort_by=popularity.desc&page=${p}&with_genres=${gid}`, headers)
+        : fetchJsonSafe(`${base}/tmdb/trending/all/week?language=en-US&page=${p}`, headers),
+      fetchJsonSafe(`${base}/tmdb/discover/tv?language=en-US&sort_by=popularity.desc&page=${p}${gid ? `&with_genres=${mapGenreForTv(gid)}` : ''}`, headers)
+    ]);
+    const movies = parseTmdbResultsJson(moviesJson).map((x) => (gid ? { ...x, mediaType: 'movie', type: 'Movie' } : x));
+    const series = parseTmdbResultsJson(seriesJson).map((x) => ({ ...x, mediaType: 'tv', type: 'Series' }));
+    return interleaveAndDedupe(movies, series).map((x) => ({ ...x, titleEn: x.title, source: 'sweetfox' }));
+  }
+
+  ipcMain.handle('movies:catalog', async (_e, { mediaFilter = 'all', genreId = null, page = 1 } = {}) => {
+    const f = String(mediaFilter || 'all').toLowerCase();
+    const [mlItems, sfItems] = await Promise.all([
+      fetchMovieLandCatalog({ filter: f, genreId, page, pageSize: 18 }).catch(() => []),
+      fetchSweetFoxFiltered({ mediaFilter: f, genreId, page }).catch(() => [])
+    ]);
+    if (f === 'iranian' || f === 'dubbed') return mergeAndDedupeMedia([], mlItems);
+    return mergeAndDedupeMedia(sfItems, mlItems);
+  });
+
+  ipcMain.handle('movies:search', async (_e, payload) => {
+    const query = typeof payload === 'string' ? payload : String(payload?.query || '');
+    const page = Math.max(1, Number(typeof payload === 'object' ? payload?.page : 1) || 1);
+    const base = (store.settings.sweetfoxUrl || DEFAULT_SWEETFOX).replace(/\/+$/, '');
+    const [mlItems, sfItems] = await Promise.all([
+      searchMovieLand({ query, page, pageSize: 18 }).catch(() => []),
+      fetchJsonSafe(`${base}/tmdb/search/multi?language=en-US&query=${encodeURIComponent(query)}&page=${page}`, { Referer: `${base}/` })
+        .then((j) => parseTmdbResultsJson(j).map((x) => ({ ...x, titleEn: x.title, source: 'sweetfox' })))
+        .catch(() => [])
+    ]);
+    return mergeAndDedupeMedia(sfItems, mlItems);
+  });
+
+  ipcMain.handle('movieland:movieStream', (_e, uid) => fetchMovieLandMovieStream(uid));
+  ipcMain.handle('movieland:seriesSeasons', (_e, slug) => fetchMovieLandSeriesSeasons(slug));
+  ipcMain.handle('movieland:episodeStream', (_e, uid) => fetchMovieLandEpisodeStream(uid));
+  ipcMain.handle('movieland:findMatch', (_e, payload) => findMovieLandMatch(payload || {}));
 
   ipcMain.handle('downloads:list', () => downloader.list());
   ipcMain.handle('downloads:start', (_e, req) => downloader.startDownload(req));

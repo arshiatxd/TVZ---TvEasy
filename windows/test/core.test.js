@@ -7,8 +7,14 @@ const {
   isNationalIranChannel,
   classifyCategory,
   rankChannel,
+  isIranHalfPriceUrl,
   aggregateChannels
 } = require('../src/catalog');
+const {
+  parseMovieLandItem,
+  pickLocalizedTitle,
+  mergeAndDedupeMedia
+} = require('../src/movieland');
 const {
   AdBlockEngine,
   StreamSniffer,
@@ -114,4 +120,35 @@ test('downloader helpers sanitize names, guess extensions and parse HLS playlist
   assert.equal(parsed.segments[0].url, 'https://cdn.test/v/1080/seg5.ts');
   assert.equal(parsed.segments[0].keyUri, 'https://cdn.test/v/1080/k.key');
   assert.equal(parsed.segments[1].sequence, 6);
+});
+
+test('Iran half-price detection and MovieLand dedupe/localization', () => {
+  assert.equal(isIranHalfPriceUrl('https://ncdn.telewebion.ir/tv1/live.m3u8'), true);
+  assert.equal(isIranHalfPriceUrl('https://cdn1.movieland.af/movies/a/master.m3u8'), true);
+  assert.equal(isIranHalfPriceUrl('https://dygvideo.dygdigital.com/live/hls/startv4puhu?m3u8'), false);
+
+  const ml = parseMovieLandItem({
+    __typename: 'MoviesEntity',
+    uid: 'qv6s38',
+    slug: 'inception',
+    title: 'Inception',
+    secondary_title: 'تلقین',
+    release_year: 2010,
+    rating: 8.8,
+    dubbed: true,
+    bilingual: true,
+    country: { name: 'ایالات متحده آمریکا' }
+  });
+  assert.equal(ml.titleEn, 'Inception');
+  assert.equal(ml.titleFa, 'تلقین');
+  assert.equal(pickLocalizedTitle(ml, 'fa'), 'تلقین');
+  assert.equal(pickLocalizedTitle(ml, 'en'), 'Inception');
+
+  const sf = [{ id: 27205, tmdbId: 27205, title: 'Inception', titleEn: 'Inception', mediaType: 'movie', year: '2010', source: 'sweetfox' }];
+  const merged = mergeAndDedupeMedia(sf, [ml]);
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].tmdbId, 27205);
+  assert.equal(merged[0].mlUid, 'qv6s38');
+  assert.equal(merged[0].dubbed, true);
+  assert.equal(merged[0].titleFa, 'تلقین');
 });

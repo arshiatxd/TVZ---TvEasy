@@ -72,7 +72,22 @@ const I18N = {
     link_copied: 'لینک کپی شد',
     loading_more: 'در حال بارگذاری موارد بیشتر…',
     live_badge: 'زنده',
-    starts_at: 'شروع'
+    starts_at: 'شروع',
+    media_iranian: 'ایرانی',
+    media_dubbed: 'دوبله فارسی',
+    dub_badge: 'دوبله',
+    dual_badge: 'دوزبانه',
+    choose_server_title: 'انتخاب سرور پخش',
+    server_iran_title: 'سرور ایران — MovieLand',
+    server_iran_sub: 'آرشیو فیلم/سریال ایرانی، دوبله فارسی و تغییر زبان صدا *',
+    server_foreign_title: 'سرور خارج — SweetFox',
+    server_foreign_sub: 'سرورهای بین‌المللی با زیرنویس و چند میرور پشتیبان',
+    iran_hp_note: '* سرورهایی که با پرچم ایران مشخص شده‌اند، از داخل کشور با ترافیک نیم‌بها محاسبه می‌شوند.',
+    set_iran_half_price: 'اولویت سرورهای نیم‌بها (داخل ایران)',
+    audio_orig: 'زبان اصلی',
+    audio_persian: 'دوبله فارسی',
+    sub_off: 'خاموش',
+    not_on_iran_srv: 'روی سرور ایران پیدا نشد — باز کردن روی سرور خارج…'
   },
   en: {
     nav_tv: 'Live TV',
@@ -145,7 +160,22 @@ const I18N = {
     link_copied: 'Link copied',
     loading_more: 'Loading more…',
     live_badge: 'LIVE',
-    starts_at: 'Starts'
+    starts_at: 'Starts',
+    media_iranian: 'Iranian',
+    media_dubbed: 'Persian Dub',
+    dub_badge: 'DUB',
+    dual_badge: 'DUAL',
+    choose_server_title: 'Choose Playback Server',
+    server_iran_title: 'Iran Server — MovieLand',
+    server_iran_sub: 'Iranian archive, Persian dub & dual audio switching *',
+    server_foreign_title: 'Foreign Server — SweetFox',
+    server_foreign_sub: 'Global multi-mirror streaming servers',
+    iran_hp_note: '* Servers marked with the Iran flag use half-price domestic traffic from inside Iran.',
+    set_iran_half_price: 'Prioritize Iran half-price servers',
+    audio_orig: 'Original Audio',
+    audio_persian: 'Persian Dub',
+    sub_off: 'Off',
+    not_on_iran_srv: 'Not found on Iran server — opening Foreign server…'
   }
 };
 
@@ -187,8 +217,8 @@ const SPORT_FILTERS = [
 ];
 
 const state = {
-  version: '0.6',
-  settings: { language: 'fa', theme: 'dark', fontScale: 1.0, autoFailover: true, failoverTimeoutSeconds: 12 },
+  version: '0.7',
+  settings: { language: 'fa', theme: 'dark', fontScale: 1.0, autoFailover: true, failoverTimeoutSeconds: 12, preferIranHalfPrice: false },
   countries: [],
   bookmarks: [],
   customPlaylists: [],
@@ -270,6 +300,7 @@ function applyLocaleAndTheme() {
   $('settingTheme').value = state.settings.theme === 'light' ? 'light' : 'dark';
   $('settingFontSize').value = String(scale);
   $('settingAutoFailover').checked = Boolean(state.settings.autoFailover);
+  $('settingPreferIranHalfPrice').checked = Boolean(state.settings.preferIranHalfPrice);
   $('settingTimeout').value = state.settings.failoverTimeoutSeconds || 12;
   $('settingSweetfoxUrl').value = state.settings.sweetfoxUrl || 'https://sweetfox.st/';
   $('settingPpvUrl').value = state.settings.ppvUrl || 'https://ppv.st/';
@@ -416,6 +447,22 @@ function showPlayerStatus(msg, persistMs = 2400) {
 function closeHudPopovers() {
   $('serverPopover').classList.add('hidden');
   $('qualityPopover').classList.add('hidden');
+  $('audioPopover').classList.add('hidden');
+  $('subPopover').classList.add('hidden');
+}
+
+function formatAudioTrackLabel(track, idx) {
+  const raw = `${track.lang || ''} ${track.name || ''}`.toLowerCase();
+  if (/persian|farsi|\bfa\b|\bper\b|\bfas\b/.test(raw)) return `${t('audio_persian')} (${track.name || 'FA'})`;
+  if (/english|\ben\b|\beng\b/.test(raw)) return `${t('audio_orig')} (${track.name || 'EN'})`;
+  return track.name || track.lang || `Track ${idx + 1}`;
+}
+
+function localizedMovieTitle(item) {
+  if (!item) return '';
+  const hasFa = /[\u0600-\u06FF]/.test(String(item.titleFa || ''));
+  if (state.settings.language !== 'en' && hasFa) return item.titleFa;
+  return item.titleEn || item.title || item.titleFa || '';
 }
 
 function updatePlayPauseIcon(paused) {
@@ -436,14 +483,14 @@ function updateFavIcon(isFav) {
     : '<path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" fill="none" stroke="currentColor" stroke-width="1.9"/>';
 }
 
-async function playDirectStream({ title, url, referer = '', userAgent = '', cookie = '', offline = false }) {
+async function playDirectStream({ title, url, referer = '', userAgent = '', cookie = '', offline = false, isVod = false }) {
   state.isOfflinePlayback = offline;
   state.currentChannel = {
     id: `DIRECT:${url}`,
     name: title,
-    category: offline ? 'OFFLINE' : 'STREAM',
+    category: offline ? 'OFFLINE' : (isVod ? 'MOVIE' : 'STREAM'),
     isFavorite: false,
-    servers: [{ url, label: offline ? 'Local File' : 'Stream', referer, userAgent, cookie }]
+    servers: [{ url, label: offline ? 'Local File' : (referer.includes('movieland.af') ? 'Iran Server (MovieLand)' : 'Stream'), referer, userAgent, cookie, isIranHalfPrice: referer.includes('movieland.af') }]
   };
   state.currentServerIdx = 0;
   switchTab('tv');
@@ -472,7 +519,7 @@ async function startStreamAt(idx) {
   $('hudChannelTitle').textContent = ch.name;
   $('nowPlayingName').textContent = ch.name;
   $('nowPlayingMeta').textContent = srv.label ? `• ${srv.label}` : '';
-  $('hudBadgeLabel').textContent = state.isOfflinePlayback ? 'OFFLINE' : 'LIVE';
+  $('hudBadgeLabel').textContent = state.isOfflinePlayback ? 'OFFLINE' : (ch.category === 'MOVIE' ? 'MOVIE' : 'LIVE');
   $('hudServerBadge').textContent = `${idx + 1} / ${ch.servers.length}`;
   $('btnServerMenu').textContent = `S${idx + 1}`;
   updateFavIcon(Boolean(ch.isFavorite));
@@ -481,24 +528,45 @@ async function startStreamAt(idx) {
   srvPop.innerHTML = '';
   const pills = $('serverPills');
   pills.innerHTML = '';
+  let anyIranSrv = false;
   ch.servers.forEach((s, i) => {
+    const isIr = Boolean(s.isIranHalfPrice);
+    if (isIr) anyIranSrv = true;
+    const irImg = isIr ? '<img src="../assets/ic_flag_ir.png" class="inline-ir-flag" alt="IR" />' : '';
     const item = document.createElement('button');
     item.type = 'button';
     item.className = `hud-pop-item${i === idx ? ' active' : ''}`;
-    item.textContent = `${i + 1}. ${s.label || 'Server'}`;
+    item.innerHTML = `${irImg}${i + 1}. ${escapeHtml(s.label || 'Server')}`;
     item.onclick = () => { closeHudPopovers(); startStreamAt(i); };
     srvPop.appendChild(item);
 
     const p = document.createElement('button');
     p.type = 'button';
     p.className = `chip${i === idx ? ' active' : ''}`;
-    p.textContent = `S${i + 1}`;
-    p.title = s.url;
+    p.innerHTML = `${irImg}S${i + 1}${isIr ? '*' : ''}`;
+    p.title = `${s.label || s.url}${isIr ? ' — نیم‌بها' : ''}`;
     p.onclick = () => startStreamAt(i);
     pills.appendChild(p);
   });
+  if (anyIranSrv) {
+    const note = document.createElement('div');
+    note.className = 'hud-popover-note';
+    note.textContent = t('iran_hp_note');
+    srvPop.appendChild(note);
+  }
+  const liveNote = $('liveIranNote');
+  if (liveNote) {
+    liveNote.textContent = t('iran_hp_note');
+    liveNote.classList.toggle('hidden', !anyIranSrv);
+  }
 
   $('qualityAnchor').classList.add('hidden');
+  $('audioAnchor').classList.add('hidden');
+  $('subAnchor').classList.add('hidden');
+  $('btnHudDownload').classList.toggle('hidden', state.isOfflinePlayback || !String(srv.url || '').includes('movieland.af'));
+  $('btnHudDownload').onclick = () => {
+    if (srv.url) showDownloadOptions({ url: srv.url, referer: srv.referer || 'https://movieland.af/' });
+  };
   await window.tveasy.setStreamHeaders(state.isOfflinePlayback ? { url: '' } : {
     url: srv.url,
     referer: srv.referer || '',
@@ -549,7 +617,10 @@ async function startStreamAt(idx) {
         $('btnQualityMenu').textContent = 'Auto';
         $('qualityAnchor').classList.remove('hidden');
       }
+      refreshHlsAudioAndSubMenus(hls);
     });
+    hls.on(window.Hls.Events.AUDIO_TRACKS_UPDATED, () => refreshHlsAudioAndSubMenus(hls));
+    hls.on(window.Hls.Events.SUBTITLE_TRACKS_UPDATED, () => refreshHlsAudioAndSubMenus(hls));
 
     hls.on(window.Hls.Events.ERROR, (_e, data) => {
       if (data && data.fatal) {
@@ -753,6 +824,60 @@ function renderMovieBookmarks() {
   }
 }
 
+function refreshHlsAudioAndSubMenus(hls) {
+  if (!hls || state.hls !== hls) return;
+  const aTracks = hls.audioTracks || [];
+  if (aTracks.length > 1) {
+    const aPop = $('audioPopover');
+    aPop.innerHTML = '';
+    const activeIdx = hls.audioTrack >= 0 ? hls.audioTrack : 0;
+    aTracks.forEach((tr, ti) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `hud-pop-item${ti === activeIdx ? ' active' : ''}`;
+      btn.textContent = formatAudioTrackLabel(tr, ti);
+      btn.onclick = () => {
+        hls.audioTrack = ti;
+        $('btnAudioMenu').textContent = /persian|farsi|\bfa\b/i.test(`${tr.lang} ${tr.name}`) ? t('audio_persian') : t('audio_orig');
+        aPop.querySelectorAll('.hud-pop-item').forEach((n) => n.classList.remove('active'));
+        btn.classList.add('active');
+        closeHudPopovers();
+      };
+      aPop.appendChild(btn);
+    });
+    const curTr = aTracks[activeIdx];
+    $('btnAudioMenu').textContent = curTr && /persian|farsi|\bfa\b/i.test(`${curTr.lang} ${curTr.name}`) ? t('audio_persian') : t('audio_orig');
+    $('audioAnchor').classList.remove('hidden');
+  } else {
+    $('audioAnchor').classList.add('hidden');
+  }
+
+  const sTracks = hls.subtitleTracks || [];
+  if (sTracks.length > 0) {
+    const sPop = $('subPopover');
+    sPop.innerHTML = '';
+    const addSub = (idx, label) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `hud-pop-item${hls.subtitleTrack === idx ? ' active' : ''}`;
+      btn.textContent = label;
+      btn.onclick = () => {
+        hls.subtitleTrack = idx;
+        hls.subtitleDisplay = idx >= 0;
+        sPop.querySelectorAll('.hud-pop-item').forEach((n) => n.classList.remove('active'));
+        btn.classList.add('active');
+        closeHudPopovers();
+      };
+      sPop.appendChild(btn);
+    };
+    addSub(-1, t('sub_off'));
+    sTracks.forEach((tr, si) => addSub(si, tr.name || tr.lang || `Sub ${si + 1}`));
+    $('subAnchor').classList.remove('hidden');
+  } else {
+    $('subAnchor').classList.add('hidden');
+  }
+}
+
 async function loadMoviesPage(reset = true) {
   if (state.moviesLoading && !reset) return;
   const nextPage = reset ? 1 : state.moviesPage + 1;
@@ -766,15 +891,15 @@ async function loadMoviesPage(reset = true) {
     let batch;
     if (query) {
       state.moviesSearchMode = true;
-      const raw = await window.tveasy.searchSweetFox({ query, page: nextPage });
+      const raw = await window.tveasy.searchMoviesCombined({ query, page: nextPage });
       batch = raw.filter((item) => {
-        const typeOk = state.moviesMediaFilter === 'all' || item.mediaType === state.moviesMediaFilter;
+        const typeOk = ['all', 'iranian', 'dubbed'].includes(state.moviesMediaFilter) || item.mediaType === state.moviesMediaFilter;
         const genreOk = !state.moviesGenreId || !item.genreIds?.length || item.genreIds.includes(state.moviesGenreId);
         return typeOk && genreOk;
       });
     } else {
       state.moviesSearchMode = false;
-      batch = await window.tveasy.fetchSweetFoxCatalog({
+      batch = await window.tveasy.fetchMoviesCatalog({
         mediaFilter: state.moviesMediaFilter,
         genreId: state.moviesGenreId,
         page: nextPage
@@ -785,10 +910,24 @@ async function loadMoviesPage(reset = true) {
       state.moviesPage = 1;
       $('moviesGrid').scrollTop = 0;
     } else {
-      const seen = new Set(state.movies.map((x) => `${x.mediaType}:${x.tmdbId || x.id}`));
+      const seen = new Set();
+      for (const x of state.movies) {
+        if (x.tmdbId) seen.add(`tmdb:${x.mediaType}:${x.tmdbId}`);
+        if (x.mlSlug) seen.add(`ml:${x.mediaType}:${x.mlSlug}`);
+        const kEn = String(x.titleEn || x.title || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+        if (kEn) seen.add(`t:${x.mediaType}:${kEn}`);
+      }
       for (const item of batch) {
-        const k = `${item.mediaType}:${item.tmdbId || item.id}`;
-        if (!seen.has(k)) { seen.add(k); state.movies.push(item); }
+        const kEn = String(item.titleEn || item.title || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+        const dup = (item.tmdbId && seen.has(`tmdb:${item.mediaType}:${item.tmdbId}`)) ||
+          (item.mlSlug && seen.has(`ml:${item.mediaType}:${item.mlSlug}`)) ||
+          (kEn && seen.has(`t:${item.mediaType}:${kEn}`));
+        if (!dup) {
+          if (item.tmdbId) seen.add(`tmdb:${item.mediaType}:${item.tmdbId}`);
+          if (item.mlSlug) seen.add(`ml:${item.mediaType}:${item.mlSlug}`);
+          if (kEn) seen.add(`t:${item.mediaType}:${kEn}`);
+          state.movies.push(item);
+        }
       }
       state.moviesPage = nextPage;
     }
@@ -808,13 +947,18 @@ function renderMovies() {
   for (const item of state.movies) {
     const card = document.createElement('div');
     card.className = 'poster-card';
+    const displayTitle = localizedMovieTitle(item);
     const meta = [item.year, item.rating ? `★ ${item.rating}` : ''].filter(Boolean).join(' • ');
     const badge = item.mediaType === 'tv' ? (state.settings.language === 'en' ? 'SERIES' : 'سریال') : (state.settings.language === 'en' ? 'MOVIE' : 'فیلم');
+    const dubBadge = item.bilingual
+      ? `<span class="poster-dub-badge">${escapeHtml(t('dual_badge'))}</span>`
+      : (item.dubbed ? `<span class="poster-dub-badge">${escapeHtml(t('dub_badge'))}</span>` : '');
     card.innerHTML = `
-      <img class="poster-img" src="${escapeHtml(item.posterUrl || '')}" alt="${escapeHtml(item.title)}" onerror="this.style.opacity='0.2'" />
+      <img class="poster-img" src="${escapeHtml(item.posterUrl || '')}" alt="${escapeHtml(displayTitle)}" onerror="this.style.opacity='0.2'" />
       <span class="poster-badge">${badge}</span>
+      ${dubBadge}
       <div class="poster-overlay">
-        <div class="poster-title">${escapeHtml(item.title)}</div>
+        <div class="poster-title">${escapeHtml(displayTitle)}</div>
         <div class="poster-meta">${escapeHtml(meta)}</div>
         <div class="poster-actions">
           <button type="button" class="btn primary btn-watch">${escapeHtml(t('watch'))}</button>
@@ -834,24 +978,146 @@ function renderMovies() {
   }
 }
 
-async function handleMovieClick(item, autoDownload) {
+function handleMovieClick(item, autoDownload) {
+  const displayTitle = localizedMovieTitle(item);
+  openModal(`${displayTitle} — ${t('choose_server_title')}`, (body) => {
+    const irBtn = document.createElement('button');
+    irBtn.type = 'button';
+    irBtn.className = 'server-choice-btn iran';
+    irBtn.innerHTML = `
+      <div>
+        <div style="display:flex;align-items:center;gap:6px;font-weight:700">
+          <img src="../assets/ic_flag_ir.png" class="inline-ir-flag" alt="IR" />
+          <span>${escapeHtml(t('server_iran_title'))}</span>
+        </div>
+        <div class="muted">${escapeHtml(t('server_iran_sub'))}</div>
+      </div>
+      <span>→</span>
+    `;
+    irBtn.onclick = () => { closeModal(); playViaMovieLand(item, autoDownload); };
+    body.appendChild(irBtn);
+
+    const extBtn = document.createElement('button');
+    extBtn.type = 'button';
+    extBtn.className = 'server-choice-btn';
+    extBtn.innerHTML = `
+      <div>
+        <div style="font-weight:700">${escapeHtml(t('server_foreign_title'))}</div>
+        <div class="muted">${escapeHtml(t('server_foreign_sub'))}</div>
+      </div>
+      <span>→</span>
+    `;
+    extBtn.onclick = () => { closeModal(); playViaSweetFox(item, autoDownload); };
+    body.appendChild(extBtn);
+
+    const note = document.createElement('div');
+    note.className = 'server-footnote';
+    note.textContent = t('iran_hp_note');
+    body.appendChild(note);
+  });
+}
+
+async function playViaMovieLand(item, autoDownload) {
+  let target = item;
+  if (!target.mlUid && !target.mlSlug) {
+    toast('Searching Iran server…');
+    try {
+      const m = await window.tveasy.findMovieLandMatch({
+        titleEn: item.titleEn || item.title,
+        titleFa: item.titleFa || '',
+        mediaType: item.mediaType,
+        year: item.year
+      });
+      if (m) target = { ...item, ...m };
+    } catch (_) {}
+  }
+  if (!target.mlUid && !target.mlSlug) {
+    toast(t('not_on_iran_srv'));
+    return playViaSweetFox(item, autoDownload);
+  }
+  const title = localizedMovieTitle(target);
+  if (target.mediaType === 'tv') {
+    const seasons = await window.tveasy.fetchMovieLandSeriesSeasons(target.mlSlug).catch(() => []);
+    if (!seasons.length) {
+      toast(t('not_on_iran_srv'));
+      return playViaSweetFox(item, autoDownload);
+    }
+    showMlSeasonModal(target, title, seasons, autoDownload);
+    return;
+  }
+  const stream = await window.tveasy.fetchMovieLandMovieStream(target.mlUid).catch(() => null);
+  if (!stream || !stream.url) {
+    toast(t('not_on_iran_srv'));
+    return playViaSweetFox(item, autoDownload);
+  }
+  if (autoDownload) {
+    state.portalTitle = title;
+    return showDownloadOptions({ url: stream.url, referer: stream.referer });
+  }
+  playDirectStream({ title, url: stream.url, referer: stream.referer, isVod: true });
+}
+
+function showMlSeasonModal(series, displayTitle, seasons, autoDownload) {
+  openModal(`${displayTitle} — ${t('select_season')}`, (body) => {
+    const grid = document.createElement('div');
+    grid.className = 'modal-grid';
+    for (const s of seasons) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn';
+      b.textContent = `${t('season_n')} ${s.seasonNumber} (${s.episodeCount})`;
+      b.onclick = () => showMlEpisodeModal(series, displayTitle, s, autoDownload);
+      grid.appendChild(b);
+    }
+    body.appendChild(grid);
+  });
+}
+
+function showMlEpisodeModal(series, displayTitle, season, autoDownload) {
+  openModal(`${displayTitle} — S${season.seasonNumber} ${t('select_episode')}`, (body) => {
+    const grid = document.createElement('div');
+    grid.className = 'modal-grid';
+    for (const ep of season.episodes || []) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn';
+      b.textContent = `${t('episode_n')} ${ep.number}`;
+      b.onclick = async () => {
+        closeModal();
+        const stream = await window.tveasy.fetchMovieLandEpisodeStream(ep.uid || ep.id).catch(() => null);
+        if (!stream || !stream.url) return toast('Stream unavailable');
+        const epTitle = `${displayTitle} S${season.seasonNumber}E${ep.number}`;
+        if (autoDownload) {
+          state.portalTitle = epTitle;
+          return showDownloadOptions({ url: stream.url, referer: stream.referer });
+        }
+        playDirectStream({ title: epTitle, url: stream.url, referer: stream.referer, isVod: true });
+      };
+      grid.appendChild(b);
+    }
+    body.appendChild(grid);
+  });
+}
+
+async function playViaSweetFox(item, autoDownload) {
   let target = item;
   if (!target.tmdbId) {
     try {
-      const results = await window.tveasy.searchSweetFox({ query: item.title, page: 1 });
-      target = results.find((r) => r.title.toLowerCase() === item.title.toLowerCase()) || results[0];
+      const q = item.titleEn || item.title;
+      const results = await window.tveasy.searchSweetFox({ query: q, page: 1 });
+      target = results.find((r) => r.title.toLowerCase() === q.toLowerCase()) || results[0];
     } catch (_) {}
   }
   if (!target || !target.tmdbId) {
     const base = (state.settings.sweetfoxUrl || 'https://sweetfox.st').replace(/\/+$/, '');
-    return openPortal({ title: item.title, servers: [{ label: 'Browser', url: `${base}/search/${encodeURIComponent(item.title)}` }], autoDownload });
+    return openPortal({ title: localizedMovieTitle(item), servers: [{ label: 'Browser', url: `${base}/search/${encodeURIComponent(item.titleEn || item.title)}` }], autoDownload });
   }
   if (target.mediaType === 'tv') {
     const seasons = await window.tveasy.fetchSweetFoxSeasons(target.tmdbId).catch(() => [{ seasonNumber: 1, episodeCount: 12, name: 'Season 1' }]);
     showSeasonModal(target, seasons, autoDownload);
   } else {
     const servers = await window.tveasy.buildSweetFoxServers({ mediaType: 'movie', tmdbId: target.tmdbId, season: 1, episode: 1 });
-    openPortal({ title: target.title, servers, autoDownload });
+    openPortal({ title: localizedMovieTitle(item), servers, autoDownload });
   }
 }
 
@@ -1144,11 +1410,29 @@ function bindEvents() {
   $('btnServerMenu').onclick = (e) => {
     e.stopPropagation();
     $('qualityPopover').classList.add('hidden');
+    $('audioPopover').classList.add('hidden');
+    $('subPopover').classList.add('hidden');
     $('serverPopover').classList.toggle('hidden');
+  };
+  $('btnAudioMenu').onclick = (e) => {
+    e.stopPropagation();
+    $('serverPopover').classList.add('hidden');
+    $('qualityPopover').classList.add('hidden');
+    $('subPopover').classList.add('hidden');
+    $('audioPopover').classList.toggle('hidden');
+  };
+  $('btnSubMenu').onclick = (e) => {
+    e.stopPropagation();
+    $('serverPopover').classList.add('hidden');
+    $('qualityPopover').classList.add('hidden');
+    $('audioPopover').classList.add('hidden');
+    $('subPopover').classList.toggle('hidden');
   };
   $('btnQualityMenu').onclick = (e) => {
     e.stopPropagation();
     $('serverPopover').classList.add('hidden');
+    $('audioPopover').classList.add('hidden');
+    $('subPopover').classList.add('hidden');
     $('qualityPopover').classList.toggle('hidden');
   };
   $('btnPipPlayer').onclick = async () => {
@@ -1266,6 +1550,10 @@ function bindEvents() {
   $('settingTheme').onchange = async (e) => { state.settings = await window.tveasy.updateSettings({ theme: e.target.value }); applyLocaleAndTheme(); };
   $('settingFontSize').onchange = async (e) => { state.settings = await window.tveasy.updateSettings({ fontScale: Number(e.target.value) || 1 }); applyLocaleAndTheme(); };
   $('settingAutoFailover').onchange = async (e) => { state.settings = await window.tveasy.updateSettings({ autoFailover: e.target.checked }); };
+  $('settingPreferIranHalfPrice').onchange = async (e) => {
+    state.settings = await window.tveasy.updateSettings({ preferIranHalfPrice: e.target.checked });
+    loadChannels();
+  };
   $('settingTimeout').onchange = async (e) => { state.settings = await window.tveasy.updateSettings({ failoverTimeoutSeconds: Math.max(5, Number(e.target.value) || 12) }); };
   $('btnSaveUrls').onclick = async () => {
     state.settings = await window.tveasy.updateSettings({

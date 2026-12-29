@@ -78,6 +78,7 @@ class SettingsFragment : Fragment() {
         val ctx = requireContext()
         binding.rowSweetfoxUrl.text = "${getString(R.string.settings_sweetfox_url)}: ${prefs.sweetfoxUrl}"
         binding.rowPpvUrl.text = "${getString(R.string.settings_ppv_url)}: ${prefs.ppvUrl}"
+        binding.switchPreferIranHalfPrice.isChecked = prefs.preferIranHalfPrice
         binding.switchDoh.isChecked = prefs.dohEnabled
         binding.switchWebDohProxy.isChecked = prefs.webDohProxyEnabled
 
@@ -165,6 +166,13 @@ class SettingsFragment : Fragment() {
             refreshLabels()
         }
 
+        binding.rowPreferIranHalfPrice.setOnClickListener {
+            app.prefs.preferIranHalfPrice = !app.prefs.preferIranHalfPrice
+            refreshLabels()
+            viewLifecycleOwner.lifecycleScope.launch {
+                app.repository.resortCachedServersByTrafficPreference()
+            }
+        }
         binding.rowDohToggle.setOnClickListener {
             app.prefs.dohEnabled = !app.prefs.dohEnabled
             app.network.rebuild()

@@ -314,4 +314,25 @@
     <string name="sport_tennis">تنیس</string>
     <string name="sport_motorsport">موتوراسپورت</string>
     <string name="sport_hockey">هاکی و سایر</string>
+
+    <!-- v0.7: سرور ایران (MovieLand)، دوبله فارسی و ترافیک نیم‌بها -->
+    <string name="settings_prefer_iran_half_price">اولویت با سرورهای نیم‌بها (ایران)</string>
+    <string name="settings_prefer_iran_half_price_sub">مرتب‌سازی خودکار سرورهای دارای پرچم ایران در ابتدای لیست تلویزیون، ورزش و فیلم</string>
+    <string name="iran_half_price_note">* سرورهایی که پرچم ایران دارند از داخل کشور نیم‌بها محسوب می‌شوند.</string>
+    <string name="media_iranian">ایرانی</string>
+    <string name="media_dubbed">دوبله فارسی</string>
+    <string name="badge_dub">دوبله</string>
+    <string name="badge_dual">دوزبانه</string>
+    <string name="badge_ir">ایران</string>
+    <string name="choose_movie_server">انتخاب سرور پخش</string>
+    <string name="server_iran_movieland">سرور ایران (MovieLand)</string>
+    <string name="server_iran_movieland_sub">پخش مستقیم • آرشیو ایرانی و دوبله • نیم‌بها*</string>
+    <string name="server_foreign_sweetfox">سرور خارج (SweetFox)</string>
+    <string name="server_foreign_sweetfox_sub">سرورهای جهانی و آینه‌های پشتیبان</string>
+    <string name="movieland_stream_unavailable">استریم مستقیم روی سرور ایران در دسترس نبود — در حال باز کردن سرور خارج.</string>
+    <string name="btn_audio_tracks">صدا و زیرنویس</string>
+    <string name="audio_persian_dub">فارسی (دوبله)</string>
+    <string name="audio_english_orig">انگلیسی (اصلی)</string>
+    <string name="subtitle_label">زیرنویس</string>
+    <string name="subtitle_off">خاموش</string>
 </resources>

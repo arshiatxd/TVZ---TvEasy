@@ -1,7 +1,7 @@
 {
   "name": "tveasy-desktop",
   "productName": "TvEasy",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "TvEasy Desktop — Live TV, Sports & Movies for Windows",
   "main": "main.js",
   "author": "arshiatxd",
@@ -41,7 +41,7 @@
       "icon": "assets/icon.ico"
     },
     "portable": {
-      "artifactName": "TvEasy-Windows-v0.6-Portable.exe"
+      "artifactName": "TvEasy-Windows-v0.7-Portable.exe"
     },
     "nsis": {
       "oneClick": false,
@@ -52,7 +52,7 @@
       "installerIcon": "assets/icon.ico",
       "uninstallerIcon": "assets/icon.ico",
       "installerHeaderIcon": "assets/icon.ico",
-      "artifactName": "TvEasy-Windows-v0.6-Setup.exe"
+      "artifactName": "TvEasy-Windows-v0.7-Setup.exe"
     }
   }
 }

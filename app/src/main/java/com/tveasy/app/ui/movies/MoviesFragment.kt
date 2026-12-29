@@ -5,12 +5,16 @@ import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
+import android.widget.ArrayAdapter
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.AppCompatButton
@@ -24,6 +28,9 @@ import coil.load
 import com.tveasy.app.R
 import com.tveasy.app.TvEasyApp
 import com.tveasy.app.data.MovieDownloadManager
+import com.tveasy.app.data.MovieLandApiClient
+import com.tveasy.app.data.MovieLandSeason
+import com.tveasy.app.data.SweetFoxApiClient
 import com.tveasy.app.data.SweetFoxEmbedBuilder
 import com.tveasy.app.data.SweetFoxItem
 import com.tveasy.app.data.SweetFoxSeason
@@ -36,6 +43,8 @@ import com.tveasy.app.ui.player.PlayerActivity
 import com.tveasy.app.ui.web.WebPortalActivity
 import com.tveasy.app.util.DeviceUtils
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -115,6 +124,7 @@ class MoviesFragment : Fragment() {
         val cols = if (isTv || isLandscape) 5 else 2
 
         sweetFoxAdapter = SweetFoxAdapter(
+            languageProvider = { app.prefs.language },
             onClick = { item -> onItemSelected(item, autoDownload = false) },
             onLongClick = { item -> showMovieActionsDialog(item) }
         )
@@ -164,12 +174,13 @@ class MoviesFragment : Fragment() {
     }
 
     private fun showMovieActionsDialog(item: SweetFoxItem) {
+        val displayTitle = MovieLandApiClient.pickLocalizedTitle(item, app.prefs.language)
         val options = arrayOf(
             getString(R.string.movie_action_watch),
             getString(R.string.movie_action_download)
         )
         AlertDialog.Builder(requireContext(), R.style.ThemeOverlay_TvEasy_GlassDialog)
-            .setTitle(item.title)
+            .setTitle(displayTitle)
             .setItems(options) { dialog, which ->
                 dialog.dismiss()
                 onItemSelected(item, autoDownload = which == 1)
@@ -223,30 +234,311 @@ class MoviesFragment : Fragment() {
     }
 
     private fun onItemSelected(item: SweetFoxItem, autoDownload: Boolean) {
+        val displayTitle = MovieLandApiClient.pickLocalizedTitle(item, app.prefs.language)
         viewLifecycleOwner.lifecycleScope.launch {
-            val resolved = if (item.tmdbId != null && item.tmdbId > 0) {
-                item
-            } else {
-                _binding?.moviesProgress?.visibility = View.VISIBLE
-                val match = app.sweetFoxClient.resolveTmdbMatch(item)
-                _binding?.moviesProgress?.visibility = View.INVISIBLE
-                match
+            _binding?.moviesProgress?.visibility = View.VISIBLE
+            val (mlItem, sfItem) = coroutineScope {
+                val mlDef = async {
+                    if (!item.mlUid.isNullOrBlank() || !item.mlSlug.isNullOrBlank()) {
+                        item
+                    } else {
+                        runCatching {
+                            app.movieLandClient.findMatch(
+                                titleEn = item.titleEn.ifBlank { item.title },
+                                titleFa = item.titleFa,
+                                mediaType = item.mediaType,
+                                year = item.year
+                            )
+                        }.getOrNull()
+                    }
+                }
+                val sfDef = async {
+                    if (item.tmdbId != null && item.tmdbId > 0) {
+                        item
+                    } else {
+                        runCatching { app.sweetFoxClient.resolveTmdbMatch(item) }.getOrNull()
+                    }
+                }
+                mlDef.await() to sfDef.await()
             }
-
             if (_binding == null || !isAdded) return@launch
+            binding.moviesProgress.visibility = View.INVISIBLE
 
-            val tmdbId = resolved?.tmdbId
-            if (tmdbId == null || tmdbId <= 0) {
+            val hasMl = mlItem != null && (!mlItem.mlUid.isNullOrBlank() || !mlItem.mlSlug.isNullOrBlank())
+            val hasSf = sfItem?.tmdbId != null && sfItem.tmdbId > 0
+
+            if (!hasMl && !hasSf) {
                 val base = app.prefs.sweetfoxUrl.trimEnd('/')
-                openPortal(item.title, "$base/search/${Uri.encode(item.title)}", wrapInIframe = false)
+                openPortal(displayTitle, "$base/search/${Uri.encode(item.titleEn.ifBlank { item.title })}", wrapInIframe = false)
                 return@launch
             }
 
-            if (resolved.mediaType.equals("tv", ignoreCase = true)) {
-                showTvSeasonPicker(resolved.title, tmdbId, autoDownload)
-            } else {
-                openDirectMoviePlayer(resolved.title, "movie", tmdbId, 1, 1, autoDownload)
+            showSourceChooserDialog(
+                displayTitle = displayTitle,
+                mlItem = if (hasMl) mlItem else null,
+                sfItem = if (hasSf) sfItem else null,
+                autoDownload = autoDownload
+            )
+        }
+    }
+
+    private data class MovieServerOption(
+        val title: String,
+        val subtitle: String,
+        val isIran: Boolean,
+        val isMovieLand: Boolean
+    )
+
+    private fun showSourceChooserDialog(
+        displayTitle: String,
+        mlItem: SweetFoxItem?,
+        sfItem: SweetFoxItem?,
+        autoDownload: Boolean
+    ) {
+        val options = mutableListOf<MovieServerOption>()
+        if (mlItem != null) {
+            options.add(
+                MovieServerOption(
+                    title = getString(R.string.server_iran_movieland) + " *",
+                    subtitle = getString(R.string.server_iran_movieland_sub),
+                    isIran = true,
+                    isMovieLand = true
+                )
+            )
+        }
+        if (sfItem != null) {
+            options.add(
+                MovieServerOption(
+                    title = getString(R.string.server_foreign_sweetfox),
+                    subtitle = getString(R.string.server_foreign_sweetfox_sub),
+                    isIran = false,
+                    isMovieLand = false
+                )
+            )
+        }
+        if (app.prefs.preferIranHalfPrice) {
+            options.sortByDescending { it.isIran }
+        }
+
+        val ctx = requireContext()
+        val density = resources.displayMetrics.density
+        val padH = (16 * density).toInt()
+        val padV = (12 * density).toInt()
+
+        val adapter = object : ArrayAdapter<MovieServerOption>(ctx, android.R.layout.simple_list_item_1, options) {
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                val opt = options[position]
+                val row = LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(padH, padV, padH, padV)
+                }
+                if (opt.isIran) {
+                    row.addView(
+                        ImageView(context).apply {
+                            setImageResource(R.drawable.ic_flag_ir)
+                            scaleType = ImageView.ScaleType.CENTER_CROP
+                            layoutParams = LinearLayout.LayoutParams(
+                                (28 * density).toInt(),
+                                (18 * density).toInt()
+                            ).apply { marginEnd = (12 * density).toInt() }
+                        }
+                    )
+                }
+                val col = LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                }
+                col.addView(
+                    TextView(context).apply {
+                        text = opt.title
+                        textSize = 14f
+                        setTextColor(ContextCompat.getColor(context, R.color.text_primary))
+                        setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    }
+                )
+                col.addView(
+                    TextView(context).apply {
+                        text = opt.subtitle
+                        textSize = 11.5f
+                        setTextColor(ContextCompat.getColor(context, R.color.text_secondary))
+                    }
+                )
+                row.addView(col)
+                return row
             }
+        }
+
+        val noteView = TextView(ctx).apply {
+            text = getString(R.string.iran_half_price_note)
+            textSize = 11.5f
+            setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary))
+            setPadding(padH, (8 * density).toInt(), padH, (10 * density).toInt())
+        }
+
+        val dialog = AlertDialog.Builder(ctx)
+            .setTitle("$displayTitle — ${getString(R.string.choose_movie_server)}")
+            .setAdapter(adapter) { d, which ->
+                d.dismiss()
+                val chosen = options[which]
+                if (chosen.isMovieLand && mlItem != null) {
+                    openMovieLandSelection(displayTitle, mlItem, sfItem, autoDownload)
+                } else if (sfItem?.tmdbId != null) {
+                    if (sfItem.mediaType.equals("tv", ignoreCase = true)) {
+                        showTvSeasonPicker(displayTitle, sfItem.tmdbId, autoDownload)
+                    } else {
+                        openDirectMoviePlayer(displayTitle, "movie", sfItem.tmdbId, 1, 1, autoDownload)
+                    }
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .create()
+        dialog.listView.addFooterView(noteView, null, false)
+        dialog.show()
+    }
+
+    private fun openMovieLandSelection(
+        displayTitle: String,
+        mlItem: SweetFoxItem,
+        fallbackSfItem: SweetFoxItem?,
+        autoDownload: Boolean
+    ) {
+        if (mlItem.mediaType.equals("tv", ignoreCase = true)) {
+            val slug = mlItem.mlSlug.orEmpty()
+            if (slug.isBlank()) {
+                fallbackToSweetFox(displayTitle, fallbackSfItem, autoDownload)
+                return
+            }
+            viewLifecycleOwner.lifecycleScope.launch {
+                _binding?.moviesProgress?.visibility = View.VISIBLE
+                val seasons = app.movieLandClient.fetchSeriesSeasons(slug).getOrNull().orEmpty()
+                if (_binding == null || !isAdded) return@launch
+                binding.moviesProgress.visibility = View.INVISIBLE
+                if (seasons.isEmpty()) {
+                    fallbackToSweetFox(displayTitle, fallbackSfItem, autoDownload)
+                    return@launch
+                }
+                if (seasons.size == 1) {
+                    showMovieLandEpisodePicker(displayTitle, seasons.first(), fallbackSfItem, autoDownload)
+                    return@launch
+                }
+                val labels = seasons.map {
+                    "${getString(R.string.season_number, it.seasonNumber)} (${getString(R.string.episodes_count, it.episodeCount)})"
+                }.toTypedArray()
+                AlertDialog.Builder(requireContext())
+                    .setTitle("$displayTitle — ${getString(R.string.select_season)}")
+                    .setItems(labels) { dialog, which ->
+                        dialog.dismiss()
+                        showMovieLandEpisodePicker(displayTitle, seasons[which], fallbackSfItem, autoDownload)
+                    }
+                    .setNegativeButton(R.string.cancel, null)
+                    .show()
+            }
+            return
+        }
+
+        val uid = mlItem.mlUid.orEmpty()
+        if (uid.isBlank()) {
+            fallbackToSweetFox(displayTitle, fallbackSfItem, autoDownload)
+            return
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            _binding?.moviesProgress?.visibility = View.VISIBLE
+            val stream = app.movieLandClient.fetchMovieStream(uid).getOrNull()
+            if (_binding == null || !isAdded) return@launch
+            binding.moviesProgress.visibility = View.INVISIBLE
+            if (stream == null || stream.url.isBlank()) {
+                fallbackToSweetFox(displayTitle, fallbackSfItem, autoDownload)
+                return@launch
+            }
+            launchOrDownloadMovieLandStream(displayTitle, stream.url, stream.referer, autoDownload)
+        }
+    }
+
+    private fun showMovieLandEpisodePicker(
+        seriesTitle: String,
+        season: MovieLandSeason,
+        fallbackSfItem: SweetFoxItem?,
+        autoDownload: Boolean
+    ) {
+        if (season.episodes.isEmpty()) {
+            fallbackToSweetFox(seriesTitle, fallbackSfItem, autoDownload)
+            return
+        }
+        val labels = season.episodes.map { getString(R.string.episode_number, it.number) }.toTypedArray()
+        AlertDialog.Builder(requireContext())
+            .setTitle("$seriesTitle — S${season.seasonNumber}")
+            .setItems(labels) { dialog, which ->
+                dialog.dismiss()
+                val ep = season.episodes[which]
+                viewLifecycleOwner.lifecycleScope.launch {
+                    _binding?.moviesProgress?.visibility = View.VISIBLE
+                    val stream = app.movieLandClient.fetchEpisodeStream(ep.uid).getOrNull()
+                    if (_binding == null || !isAdded) return@launch
+                    binding.moviesProgress.visibility = View.INVISIBLE
+                    if (stream == null || stream.url.isBlank()) {
+                        fallbackToSweetFox(seriesTitle, fallbackSfItem, autoDownload)
+                        return@launch
+                    }
+                    launchOrDownloadMovieLandStream(
+                        "$seriesTitle (S${season.seasonNumber} E${ep.number})",
+                        stream.url,
+                        stream.referer,
+                        autoDownload
+                    )
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun launchOrDownloadMovieLandStream(
+        displayTitle: String,
+        streamUrl: String,
+        referer: String,
+        autoDownload: Boolean
+    ) {
+        if (autoDownload) {
+            Toast.makeText(requireContext(), getString(R.string.download_started, displayTitle), Toast.LENGTH_SHORT).show()
+            viewLifecycleOwner.lifecycleScope.launch {
+                val res = MovieDownloadManager.downloadHlsStream(
+                    context = requireContext(),
+                    network = app.network,
+                    streamUrl = streamUrl,
+                    title = displayTitle,
+                    userAgent = app.prefs.customUserAgent,
+                    referer = referer
+                ) { _, _, _ -> }
+                if (!isAdded) return@launch
+                res.onSuccess {
+                    Toast.makeText(requireContext(), getString(R.string.download_complete, it.name), Toast.LENGTH_LONG).show()
+                }.onFailure {
+                    Toast.makeText(requireContext(), R.string.download_failed, Toast.LENGTH_SHORT).show()
+                }
+            }
+            return
+        }
+
+        startActivity(
+            Intent(requireContext(), PlayerActivity::class.java).apply {
+                putExtra(PlayerActivity.EXTRA_DIRECT_URL, streamUrl)
+                putExtra(PlayerActivity.EXTRA_DIRECT_TITLE, displayTitle)
+                putExtra(PlayerActivity.EXTRA_REFERER, referer)
+                putExtra(PlayerActivity.EXTRA_USER_AGENT, app.prefs.customUserAgent)
+            }
+        )
+    }
+
+    private fun fallbackToSweetFox(displayTitle: String, sfItem: SweetFoxItem?, autoDownload: Boolean) {
+        if (sfItem?.tmdbId != null && sfItem.tmdbId > 0) {
+            Toast.makeText(requireContext(), R.string.movieland_stream_unavailable, Toast.LENGTH_SHORT).show()
+            if (sfItem.mediaType.equals("tv", ignoreCase = true)) {
+                showTvSeasonPicker(displayTitle, sfItem.tmdbId, autoDownload)
+            } else {
+                openDirectMoviePlayer(displayTitle, "movie", sfItem.tmdbId, 1, 1, autoDownload)
+            }
+        } else {
+            Toast.makeText(requireContext(), R.string.all_servers_failed, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -361,6 +653,12 @@ class MoviesFragment : Fragment() {
         addChip(getString(R.string.media_series), activeMediaFilter == "tv") {
             activeMediaFilter = "tv"; renderFilterChips(); loadCatalogPage(reset = true)
         }
+        addChip(getString(R.string.media_iranian), activeMediaFilter == "iranian") {
+            activeMediaFilter = "iranian"; renderFilterChips(); loadCatalogPage(reset = true)
+        }
+        addChip(getString(R.string.media_dubbed), activeMediaFilter == "dubbed") {
+            activeMediaFilter = "dubbed"; renderFilterChips(); loadCatalogPage(reset = true)
+        }
 
         val genres = listOf(
             null to R.string.genre_all,
@@ -398,40 +696,48 @@ class MoviesFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             _binding?.moviesProgress?.visibility = View.VISIBLE
             if (reset) _binding?.moviesEmptyText?.visibility = View.GONE
-            val res = app.sweetFoxClient.searchTitles(query, nextPage)
+            val (sfList, mlList) = coroutineScope {
+                val sfDef = async {
+                    if (MovieLandApiClient.hasPersian(query)) emptyList()
+                    else app.sweetFoxClient.searchTitles(query, nextPage).getOrDefault(emptyList())
+                }
+                val mlDef = async {
+                    app.movieLandClient.searchTitles(query, nextPage).getOrDefault(emptyList())
+                }
+                sfDef.await() to mlDef.await()
+            }
             isLoadingPage = false
             if (_binding == null) return@launch
             binding.moviesProgress.visibility = View.INVISIBLE
 
-            res.onSuccess { list ->
-                val filtered = list.filter { item ->
-                    val typeOk = activeMediaFilter == "all" || item.mediaType.equals(activeMediaFilter, true)
-                    val genreOk = activeGenreId == null || item.genreIds.isEmpty() ||
-                        item.genreIds.contains(activeGenreId) ||
-                        item.genreIds.contains(com.tveasy.app.data.SweetFoxApiClient.mapGenreForTv(activeGenreId!!))
-                    typeOk && genreOk
+            val merged = MovieLandApiClient.mergeAndDedupeMedia(sfList, mlList)
+            val filtered = merged.filter { item ->
+                val typeOk = when (activeMediaFilter) {
+                    "movie" -> item.mediaType.equals("movie", true)
+                    "tv" -> item.mediaType.equals("tv", true)
+                    "iranian" -> item.isIranian
+                    "dubbed" -> item.dubbed || item.bilingual
+                    else -> true
                 }
-                if (reset) {
-                    displayedItems = filtered.toMutableList()
-                    currentPage = 1
-                } else {
-                    val seen = displayedItems.map { "${it.mediaType}:${it.tmdbId ?: it.id}" }.toHashSet()
-                    filtered.forEach { if (seen.add("${it.mediaType}:${it.tmdbId ?: it.id}")) displayedItems.add(it) }
-                    currentPage = nextPage
-                }
-                hasMorePages = list.isNotEmpty()
-                sweetFoxAdapter.submit(displayedItems.toList())
-                binding.moviesEmptyText.visibility = if (displayedItems.isEmpty()) View.VISIBLE else View.GONE
-                if (displayedItems.isEmpty() && reset && openWebOnEmpty) {
-                    val base = app.prefs.sweetfoxUrl.trimEnd('/')
-                    openPortal("Movies: $query", "$base/search/${Uri.encode(query)}", wrapInIframe = false)
-                }
-            }.onFailure {
-                if (reset) applyLocalFallbackFilter()
-                if (openWebOnEmpty) {
-                    val base = app.prefs.sweetfoxUrl.trimEnd('/')
-                    openPortal("Movies: $query", "$base/search/${Uri.encode(query)}", wrapInIframe = false)
-                }
+                val genreOk = activeGenreId == null || item.genreIds.isEmpty() ||
+                    item.genreIds.contains(activeGenreId) ||
+                    item.genreIds.contains(SweetFoxApiClient.mapGenreForTv(activeGenreId!!))
+                typeOk && genreOk
+            }
+            if (reset) {
+                displayedItems = filtered.toMutableList()
+                currentPage = 1
+            } else {
+                val seen = displayedItems.map { MovieLandApiClient.dedupeKey(it) }.toHashSet()
+                filtered.forEach { if (seen.add(MovieLandApiClient.dedupeKey(it))) displayedItems.add(it) }
+                currentPage = nextPage
+            }
+            hasMorePages = sfList.isNotEmpty() || mlList.isNotEmpty()
+            sweetFoxAdapter.submit(displayedItems.toList())
+            binding.moviesEmptyText.visibility = if (displayedItems.isEmpty()) View.VISIBLE else View.GONE
+            if (displayedItems.isEmpty() && reset && openWebOnEmpty) {
+                val base = app.prefs.sweetfoxUrl.trimEnd('/')
+                openPortal("Movies: $query", "$base/search/${Uri.encode(query)}", wrapInIframe = false)
             }
         }
     }
@@ -444,6 +750,8 @@ class MoviesFragment : Fragment() {
         } else {
             trendingItems.filter {
                 it.title.lowercase().contains(q) ||
+                    it.titleFa.lowercase().contains(q) ||
+                    it.titleEn.lowercase().contains(q) ||
                     it.type.lowercase().contains(q) ||
                     it.year.contains(q)
             }
@@ -464,27 +772,37 @@ class MoviesFragment : Fragment() {
         isLoadingPage = true
         viewLifecycleOwner.lifecycleScope.launch {
             _binding?.moviesProgress?.visibility = View.VISIBLE
-            val res = app.sweetFoxClient.fetchCatalogPage(activeMediaFilter, activeGenreId, nextPage)
+            val mlOnly = activeMediaFilter == "iranian" || activeMediaFilter == "dubbed"
+            val (sfList, mlList) = coroutineScope {
+                val sfDef = async {
+                    if (mlOnly) emptyList()
+                    else app.sweetFoxClient.fetchCatalogPage(activeMediaFilter, activeGenreId, nextPage).getOrDefault(emptyList())
+                }
+                val mlDef = async {
+                    app.movieLandClient.fetchCatalog(activeMediaFilter, activeGenreId, nextPage).getOrDefault(emptyList())
+                }
+                sfDef.await() to mlDef.await()
+            }
             isLoadingPage = false
             if (_binding == null) return@launch
             binding.moviesProgress.visibility = View.INVISIBLE
-            res.onSuccess { list ->
-                if (reset) {
-                    displayedItems = list.toMutableList()
-                    currentPage = 1
-                } else {
-                    val seen = displayedItems.map { "${it.mediaType}:${it.tmdbId ?: it.id}" }.toHashSet()
-                    list.forEach { if (seen.add("${it.mediaType}:${it.tmdbId ?: it.id}")) displayedItems.add(it) }
-                    currentPage = nextPage
-                }
-                if (activeMediaFilter == "all" && activeGenreId == null && reset) {
-                    trendingItems = displayedItems.toList()
-                }
-                hasMorePages = list.isNotEmpty()
-                if (currentQuery.isBlank()) {
-                    sweetFoxAdapter.submit(displayedItems.toList())
-                    binding.moviesEmptyText.visibility = if (displayedItems.isEmpty()) View.VISIBLE else View.GONE
-                }
+
+            val list = MovieLandApiClient.mergeAndDedupeMedia(sfList, mlList)
+            if (reset) {
+                displayedItems = list.toMutableList()
+                currentPage = 1
+            } else {
+                val seen = displayedItems.map { MovieLandApiClient.dedupeKey(it) }.toHashSet()
+                list.forEach { if (seen.add(MovieLandApiClient.dedupeKey(it))) displayedItems.add(it) }
+                currentPage = nextPage
+            }
+            if (activeMediaFilter == "all" && activeGenreId == null && reset) {
+                trendingItems = displayedItems.toList()
+            }
+            hasMorePages = sfList.isNotEmpty() || mlList.isNotEmpty()
+            if (currentQuery.isBlank()) {
+                sweetFoxAdapter.submit(displayedItems.toList())
+                binding.moviesEmptyText.visibility = if (displayedItems.isEmpty()) View.VISIBLE else View.GONE
             }
         }
     }
@@ -556,6 +874,7 @@ class MoviesFragment : Fragment() {
     }
 
     private class SweetFoxAdapter(
+        private val languageProvider: () -> String,
         private val onClick: (SweetFoxItem) -> Unit,
         private val onLongClick: (SweetFoxItem) -> Unit
     ) : RecyclerView.Adapter<SweetFoxAdapter.VH>() {
@@ -575,11 +894,24 @@ class MoviesFragment : Fragment() {
 
         override fun onBindViewHolder(holder: VH, position: Int) {
             val item = items[position]
-            holder.binding.movieTitle.text = item.title
+            val ctx = holder.binding.root.context
+            holder.binding.movieTitle.text = MovieLandApiClient.pickLocalizedTitle(item, languageProvider())
             val meta = listOf(item.type, item.year, if (item.rating.isNotBlank()) "★ ${item.rating}" else "")
                 .filter { it.isNotBlank() }
                 .joinToString(" • ")
             holder.binding.movieMeta.text = meta
+            val badgeText = when {
+                item.bilingual -> ctx.getString(R.string.badge_dual)
+                item.dubbed -> ctx.getString(R.string.badge_dub)
+                item.isIranian -> ctx.getString(R.string.badge_ir)
+                else -> ""
+            }
+            if (badgeText.isNotBlank()) {
+                holder.binding.movieBadge.visibility = View.VISIBLE
+                holder.binding.movieBadge.text = badgeText
+            } else {
+                holder.binding.movieBadge.visibility = View.GONE
+            }
             if (item.posterUrl.isNotBlank()) {
                 holder.binding.moviePoster.load(item.posterUrl) {
                     size(220, 320)

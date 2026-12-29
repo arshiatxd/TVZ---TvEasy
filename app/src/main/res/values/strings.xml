@@ -314,4 +314,25 @@
     <string name="sport_tennis">Tennis</string>
     <string name="sport_motorsport">Motorsport</string>
     <string name="sport_hockey">Hockey &amp; Other</string>
+
+    <!-- v0.7: MovieLand (Iran Server), Persian Dub / Dual Audio & Iran Half-Price Traffic -->
+    <string name="settings_prefer_iran_half_price">Prioritize Iran half-price servers</string>
+    <string name="settings_prefer_iran_half_price_sub">Sorts servers marked with Iran flag first across TV, Sports &amp; Movies</string>
+    <string name="iran_half_price_note">* Servers marked with the Iran flag count as half-price domestic traffic inside Iran.</string>
+    <string name="media_iranian">Iranian</string>
+    <string name="media_dubbed">Persian Dub</string>
+    <string name="badge_dub">DUB</string>
+    <string name="badge_dual">DUAL</string>
+    <string name="badge_ir">IR</string>
+    <string name="choose_movie_server">Choose Watch Server</string>
+    <string name="server_iran_movieland">Iran Server (MovieLand)</string>
+    <string name="server_iran_movieland_sub">Direct HLS • Persian Archive &amp; Dubs • Half-price*</string>
+    <string name="server_foreign_sweetfox">Foreign Server (SweetFox)</string>
+    <string name="server_foreign_sweetfox_sub">Global TMDB Embeds &amp; Backup Mirrors</string>
+    <string name="movieland_stream_unavailable">No direct stream available on Iran server — opening foreign server.</string>
+    <string name="btn_audio_tracks">Audio &amp; Subtitles</string>
+    <string name="audio_persian_dub">Persian (Dub)</string>
+    <string name="audio_english_orig">English (Original)</string>
+    <string name="subtitle_label">Subtitle</string>
+    <string name="subtitle_off">Off</string>
 </resources>
