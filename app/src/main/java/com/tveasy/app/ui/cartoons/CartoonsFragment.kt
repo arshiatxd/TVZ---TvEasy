@@ -424,7 +424,7 @@ class CartoonsFragment : Fragment() {
             }
             if (_binding == null) return@launch
             binding.cartoonsProgress.visibility = View.INVISIBLE
-            animItems = MovieLandApiClient.mergeAndDedupeMedia(sfList, mlList)
+            animItems = app.sweetFoxClient.enrichBrokenPosters(MovieLandApiClient.mergeAndDedupeMedia(sfList, mlList), 14)
             applyAnimFilter()
         }
     }
@@ -455,11 +455,14 @@ class CartoonsFragment : Fragment() {
     private fun renderCartoonShowcase() {
         val b = _binding ?: return
         val heroPool = if (activeSubTab == SUB_ANIME) animeItems else animItems
-        val hero = heroPool.firstOrNull() ?: return
+        val hero = heroPool.firstOrNull { MovieLandApiClient.isReliablePosterUrl(it.backdropUrl.ifBlank { it.posterUrl }) }
+            ?: heroPool.firstOrNull()
+            ?: return
         b.cartoonsShowcaseHeroTitle.text = MovieLandApiClient.pickLocalizedTitle(hero, app.prefs.language)
         b.cartoonsShowcaseHeroMeta.text = listOf(hero.type, hero.year, if (hero.rating.isNotBlank()) "★ ${hero.rating}" else "")
             .filter { it.isNotBlank() }.joinToString(" • ")
-        if (hero.posterUrl.isNotBlank()) b.cartoonsShowcaseHeroImg.load(hero.posterUrl) { size(900, 420) }
+        val heroImg = hero.backdropUrl.ifBlank { hero.posterUrl }
+        if (heroImg.isNotBlank()) b.cartoonsShowcaseHeroImg.load(heroImg) { size(900, 420) }
         else b.cartoonsShowcaseHeroImg.setImageDrawable(null)
         b.btnCartoonsHeroWatch.setOnClickListener { onAnimationSelected(hero) }
 
@@ -567,15 +570,27 @@ class CartoonsFragment : Fragment() {
             }
             val vh = holder as VH
             val item = items[position]
-            vh.binding.shelfTitle.text = MovieLandApiClient.pickLocalizedTitle(item, languageProvider())
+            val displayTitle = MovieLandApiClient.pickLocalizedTitle(item, languageProvider())
+            vh.binding.shelfTitle.text = displayTitle
+            vh.binding.shelfPosterFallback.text = displayTitle
+            vh.binding.shelfPosterFallback.visibility = View.VISIBLE
             vh.binding.shelfMeta.text = listOf(item.type, item.year).filter { it.isNotBlank() }.joinToString(" • ")
             if (item.rating.isNotBlank()) {
                 vh.binding.shelfRating.visibility = View.VISIBLE
                 vh.binding.shelfRating.text = "★ ${item.rating}"
             } else vh.binding.shelfRating.visibility = View.GONE
             vh.binding.shelfBadge.visibility = View.GONE
-            if (item.posterUrl.isNotBlank()) vh.binding.shelfPosterImg.load(item.posterUrl) { size(232, 340) }
-            else vh.binding.shelfPosterImg.setImageDrawable(null)
+            if (item.posterUrl.isNotBlank()) {
+                vh.binding.shelfPosterImg.load(item.posterUrl) {
+                    size(232, 340)
+                    listener(
+                        onSuccess = { _, _ -> vh.binding.shelfPosterFallback.visibility = View.GONE },
+                        onError = { _, _ -> vh.binding.shelfPosterFallback.visibility = View.VISIBLE }
+                    )
+                }
+            } else {
+                vh.binding.shelfPosterImg.setImageDrawable(null)
+            }
             vh.binding.root.setOnClickListener { onClick(item) }
         }
         class VH(val binding: ItemShelfPosterBinding) : RecyclerView.ViewHolder(binding.root)
@@ -837,7 +852,10 @@ class CartoonsFragment : Fragment() {
         override fun onBindViewHolder(holder: VH, position: Int) {
             val item = items[position]
             val ctx = holder.binding.root.context
-            holder.binding.movieTitle.text = MovieLandApiClient.pickLocalizedTitle(item, languageProvider())
+            val displayTitle = MovieLandApiClient.pickLocalizedTitle(item, languageProvider())
+            holder.binding.movieTitle.text = displayTitle
+            holder.binding.moviePosterFallback.text = displayTitle
+            holder.binding.moviePosterFallback.visibility = View.VISIBLE
             holder.binding.movieMeta.text = listOf(item.type, item.year, if (item.rating.isNotBlank()) "★ ${item.rating}" else "")
                 .filter { it.isNotBlank() }.joinToString(" • ")
             val badge = when {
@@ -848,8 +866,17 @@ class CartoonsFragment : Fragment() {
             }
             holder.binding.movieBadge.visibility = if (badge.isNotBlank()) View.VISIBLE else View.GONE
             holder.binding.movieBadge.text = badge
-            if (item.posterUrl.isNotBlank()) holder.binding.moviePoster.load(item.posterUrl) { size(220, 320) }
-            else holder.binding.moviePoster.setImageDrawable(null)
+            if (item.posterUrl.isNotBlank()) {
+                holder.binding.moviePoster.load(item.posterUrl) {
+                    size(220, 320)
+                    listener(
+                        onSuccess = { _, _ -> holder.binding.moviePosterFallback.visibility = View.GONE },
+                        onError = { _, _ -> holder.binding.moviePosterFallback.visibility = View.VISIBLE }
+                    )
+                }
+            } else {
+                holder.binding.moviePoster.setImageDrawable(null)
+            }
             holder.binding.root.setOnClickListener { onClick(item) }
         }
         class VH(val binding: ItemSweetfoxBinding) : RecyclerView.ViewHolder(binding.root)

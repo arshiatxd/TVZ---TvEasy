@@ -303,3 +303,36 @@ test('v0.9 GitHub M3U resolver, ESPN sports schedule & Kitsu anime parsers', () 
   assert.equal(kitsuParsed[0].rating, '8.5');
   assert.equal(kitsuParsed[0].isAnime, true);
 });
+
+test('mergeAndDedupeMedia keeps reliable TMDB poster/backdrop over dead cdn1.movieland.af URLs', () => {
+  const ml = parseMovieLandItem({
+    uid: 'ml-hp',
+    title: 'Harry Potter',
+    secondary_title: 'هری پاتر',
+    release_year: 2026,
+    rating: 7.9,
+    thumbnail_url: 'https://cdn1.movieland.af/images/2026/dead-thumb.jpg',
+    cover_url: 'https://cdn1.movieland.af/images/2026/dead-cover.jpg',
+    dubbed: true
+  }, 'tv');
+  assert.equal(ml.posterUrl, '');
+  assert.equal(ml.backdropUrl, '');
+
+  const sf = {
+    id: 12345,
+    tmdbId: 12345,
+    title: 'Harry Potter',
+    titleEn: 'Harry Potter',
+    mediaType: 'tv',
+    type: 'Series',
+    year: '2026',
+    rating: '7.9',
+    posterUrl: 'https://image.tmdb.org/t/p/w342/hp.jpg',
+    backdropUrl: 'https://image.tmdb.org/t/p/w1280/hp-bg.jpg'
+  };
+  const merged = mergeAndDedupeMedia([sf], [ml]);
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].posterUrl, 'https://image.tmdb.org/t/p/w342/hp.jpg');
+  assert.equal(merged[0].backdropUrl, 'https://image.tmdb.org/t/p/w1280/hp-bg.jpg');
+  assert.equal(merged[0].dubbed, true);
+});

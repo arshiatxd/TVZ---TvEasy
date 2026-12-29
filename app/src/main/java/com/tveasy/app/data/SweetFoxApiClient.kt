@@ -2,12 +2,18 @@ package com.tveasy.app.data
 
 import com.tveasy.app.network.NetworkModule
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URLEncoder
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.abs
 
 data class SweetFoxItem(
     val id: Int,
@@ -28,7 +34,8 @@ data class SweetFoxItem(
     val bilingual: Boolean = false,
     val isIranian: Boolean = false,
     val countryName: String = "",
-    val source: String = "sweetfox"
+    val source: String = "sweetfox",
+    val backdropUrl: String = ""
 )
 
 data class SweetFoxSeason(
@@ -241,8 +248,101 @@ class SweetFoxApiClient(
         }
     }
 
+    suspend fun enrichBrokenPosters(items: List<SweetFoxItem>, maxLookups: Int = 14): List<SweetFoxItem> =
+        withContext(Dispatchers.IO) {
+            if (items.isEmpty()) return@withContext items
+            val now = System.currentTimeMillis()
+            val cleaned = items.map { item ->
+                val p = if (MovieLandApiClient.isBrokenPosterUrl(item.posterUrl)) "" else item.posterUrl
+                val b = if (MovieLandApiClient.isBrokenPosterUrl(item.backdropUrl)) "" else item.backdropUrl
+                if (p != item.posterUrl || b != item.backdropUrl) item.copy(posterUrl = p, backdropUrl = b) else item
+            }
+
+            val keysToLookup = LinkedHashMap<String, SweetFoxItem>()
+            for (item in cleaned) {
+                if (item.posterUrl.isNotBlank() && MovieLandApiClient.isReliablePosterUrl(item.posterUrl)) continue
+                if (item.posterUrl.isNotBlank() && !MovieLandApiClient.isBrokenPosterUrl(item.posterUrl)) continue
+                val term = item.titleEn.ifBlank { item.title }.ifBlank { item.titleFa }.trim()
+                if (term.isBlank()) continue
+                val key = "${if (item.mediaType.equals("tv", true)) "tv" else "movie"}:${MovieLandApiClient.normalizeTitleKey(term)}"
+                val cached = posterCache[key]
+                if (cached != null && now - cached.ts < POSTER_CACHE_TTL_MS) continue
+                if (!keysToLookup.containsKey(key) && keysToLookup.size < maxLookups) {
+                    keysToLookup[key] = item
+                }
+            }
+
+            if (keysToLookup.isNotEmpty()) {
+                val sem = Semaphore(5)
+                coroutineScope {
+                    keysToLookup.map { (key, item) ->
+                        async {
+                            sem.withPermit {
+                                val term = item.titleEn.ifBlank { item.title }.ifBlank { item.titleFa }.trim()
+                                val wantTv = item.mediaType.equals("tv", true)
+                                val targetYear = item.year.toIntOrNull() ?: 0
+                                val targetKey = MovieLandApiClient.normalizeTitleKey(term)
+                                val candidates = runCatching { searchTitles(term, page = 1).getOrDefault(emptyList()) }
+                                    .getOrDefault(emptyList())
+                                    .filter { it.posterUrl.isNotBlank() }
+                                var best: SweetFoxItem? = null
+                                var bestScore = -1
+                                for (c in candidates) {
+                                    var score = 0
+                                    if (c.mediaType.equals("tv", true) == wantTv) score += 6
+                                    val ck = MovieLandApiClient.normalizeTitleKey(c.title)
+                                    if (ck.isNotBlank() && targetKey.isNotBlank() && ck == targetKey) score += 12
+                                    else if (ck.isNotBlank() && targetKey.isNotBlank() && (ck.contains(targetKey) || targetKey.contains(ck))) score += 5
+                                    val cy = c.year.toIntOrNull() ?: 0
+                                    if (targetYear > 0 && cy > 0 && abs(targetYear - cy) <= 1) score += 5
+                                    if (c.backdropUrl.isNotBlank() && c.backdropUrl != c.posterUrl) score += 2
+                                    if (score > bestScore && score >= 8) {
+                                        bestScore = score
+                                        best = c
+                                    }
+                                }
+                                posterCache[key] = TmdbArtHit(
+                                    ts = System.currentTimeMillis(),
+                                    posterUrl = best?.posterUrl.orEmpty(),
+                                    backdropUrl = best?.backdropUrl.orEmpty().ifBlank { best?.posterUrl.orEmpty() },
+                                    tmdbId = best?.tmdbId
+                                )
+                            }
+                        }
+                    }.forEach { it.await() }
+                }
+            }
+
+            cleaned.map { item ->
+                if (item.posterUrl.isNotBlank() && MovieLandApiClient.isReliablePosterUrl(item.backdropUrl.ifBlank { item.posterUrl })) {
+                    return@map item
+                }
+                val term = item.titleEn.ifBlank { item.title }.ifBlank { item.titleFa }.trim()
+                if (term.isBlank()) return@map item
+                val key = "${if (item.mediaType.equals("tv", true)) "tv" else "movie"}:${MovieLandApiClient.normalizeTitleKey(term)}"
+                val hit = posterCache[key] ?: return@map item
+                if (hit.posterUrl.isBlank()) return@map item
+                item.copy(
+                    posterUrl = item.posterUrl.ifBlank { hit.posterUrl },
+                    backdropUrl = item.backdropUrl.ifBlank { hit.backdropUrl.ifBlank { hit.posterUrl } },
+                    tmdbId = item.tmdbId ?: hit.tmdbId
+                )
+            }
+        }
+
     companion object {
         private const val TMDB_BASE = "https://image.tmdb.org/t/p/w342/"
+        private const val TMDB_BACKDROP_BASE = "https://image.tmdb.org/t/p/w1280/"
+        private const val POSTER_CACHE_TTL_MS = 6L * 60L * 60L * 1000L
+
+        private data class TmdbArtHit(
+            val ts: Long,
+            val posterUrl: String,
+            val backdropUrl: String,
+            val tmdbId: Int?
+        )
+
+        private val posterCache = ConcurrentHashMap<String, TmdbArtHit>()
 
         fun mapGenreForTv(movieGenreId: Int): Int {
             return when (movieGenreId) {
@@ -295,10 +395,18 @@ class SweetFoxApiClient(
                 val posterPath = obj.optString("poster_path", "").trim()
                     .ifBlank { obj.optString("backdrop_path", "").trim() }
                     .trimStart('/')
+                val backdropPath = obj.optString("backdrop_path", "").trim()
+                    .ifBlank { obj.optString("poster_path", "").trim() }
+                    .trimStart('/')
                 val poster = when {
                     posterPath.startsWith("http://", true) || posterPath.startsWith("https://", true) -> posterPath
                     posterPath.isNotBlank() && posterPath != "null" -> TMDB_BASE + posterPath
                     else -> ""
+                }
+                val backdrop = when {
+                    backdropPath.startsWith("http://", true) || backdropPath.startsWith("https://", true) -> backdropPath
+                    backdropPath.isNotBlank() && backdropPath != "null" -> TMDB_BACKDROP_BASE + backdropPath
+                    else -> poster
                 }
 
                 val dateStr = obj.optString("release_date", "")
@@ -326,7 +434,8 @@ class SweetFoxApiClient(
                         tmdbId = tmdbId,
                         mediaType = mediaType,
                         genreIds = genreIds,
-                        isIranian = obj.optString("original_language", "").equals("fa", ignoreCase = true)
+                        isIranian = obj.optString("original_language", "").equals("fa", ignoreCase = true),
+                        backdropUrl = backdrop
                     )
                 )
             }

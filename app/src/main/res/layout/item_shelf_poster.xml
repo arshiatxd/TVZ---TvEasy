@@ -12,6 +12,16 @@
         android:layout_height="170dp"
         android:background="@drawable/bg_input">
 
+        <TextView
+            android:id="@+id/shelfPosterFallback"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:padding="10dp"
+            android:textColor="@color/text_secondary"
+            android:textSize="11.5sp"
+            android:textStyle="bold" />
+
         <ImageView
             android:id="@+id/shelfPosterImg"
             android:layout_width="match_parent"

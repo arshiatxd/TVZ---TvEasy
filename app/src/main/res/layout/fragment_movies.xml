@@ -133,43 +133,47 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Compact Type (All / Movies / Series / Persian Dub) + Genre Chips + Origin Toggle -->
-    <LinearLayout
+    <!-- Row 1: Full-width Type + Genre Chips (no clipping on Phone) -->
+    <HorizontalScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/moviesFilterChips"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
+
+    <!-- Row 2: Sort Pill + Origin Toggle -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
-
-        <HorizontalScrollView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
-            android:layout_weight="1"
-            android:scrollbars="none">
-
-            <LinearLayout
-                android:id="@+id/moviesFilterChips"
-                android:layout_width="wrap_content"
-                android:layout_height="34dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal" />
-        </HorizontalScrollView>
 
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnMovieSort"
             android:layout_width="wrap_content"
             android:layout_height="30dp"
-            android:layout_marginEnd="6dp"
             android:background="@drawable/bg_settings_pill"
             android:minWidth="0dp"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
             android:text="@string/sort_popular"
             android:textAllCaps="false"
             android:textColor="@color/text_primary"
             android:textSize="11sp"
             android:textStyle="bold" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
 
         <LinearLayout
             android:id="@+id/moviesOriginToggle"

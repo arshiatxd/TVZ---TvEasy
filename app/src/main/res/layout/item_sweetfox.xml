@@ -11,13 +11,23 @@
 
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="156dp">
+        android:layout_height="156dp"
+        android:background="@drawable/bg_input">
+
+        <TextView
+            android:id="@+id/moviePosterFallback"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:padding="10dp"
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp"
+            android:textStyle="bold" />
 
         <ImageView
             android:id="@+id/moviePoster"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="@drawable/bg_input"
             android:contentDescription="@null"
             android:scaleType="centerCrop" />
 

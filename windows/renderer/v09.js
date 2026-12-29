@@ -62,9 +62,18 @@
     }
   }
 
+  function isReliableArt(url) {
+    return /^https?:\/\/(image\.tmdb\.org|media\.kitsu\.(?:app|io))\//i.test(String(url || '').trim());
+  }
+
   function buildHeroBanner(container, items, stateKey, onWatch, onDownload) {
     if (!container) return;
-    const pool = (items || []).filter((x) => x && (x.backdropUrl || x.posterUrl)).slice(0, 6);
+    const rawPool = (items || []).filter((x) => x && (x.backdropUrl || x.posterUrl));
+    const orderedPool = [
+      ...rawPool.filter((x) => isReliableArt(x.backdropUrl || x.posterUrl)),
+      ...rawPool.filter((x) => !isReliableArt(x.backdropUrl || x.posterUrl))
+    ];
+    const pool = orderedPool.slice(0, 6);
     if (!pool.length) {
       container.classList.add('hidden');
       container.innerHTML = '';
@@ -76,6 +85,7 @@
     const item = pool[idx];
     const title = localizedMovieTitle(item);
     const bg = item.backdropUrl || item.posterUrl;
+    const fallbackPoster = item.posterUrl && item.posterUrl !== bg ? item.posterUrl : '';
     const metaParts = [];
     if (item.year) metaParts.push(`<span>${escapeHtml(item.year)}</span>`);
     if (item.duration) metaParts.push(`<span>${escapeHtml(item.duration)}</span>`);
@@ -83,7 +93,8 @@
     if (item.type) metaParts.push(`<span>${escapeHtml(item.type)}</span>`);
 
     container.innerHTML = `
-      <img class="hero-backdrop" src="${escapeHtml(bg)}" alt="" onerror="this.style.opacity='0.25'" />
+      <div class="hero-fallback-bg"></div>
+      <img class="hero-backdrop" src="${escapeHtml(bg)}" alt="" />
       <div class="hero-scrim"></div>
       <div class="hero-content">
         <div class="hero-title">${escapeHtml(title)}</div>
@@ -103,6 +114,18 @@
         <button type="button" class="hero-icon-btn" data-hero-pause="1" aria-label="Pause">${state.heroPaused ? '▶' : '❚❚'}</button>
       </div>
     `;
+    const heroImg = container.querySelector('.hero-backdrop');
+    if (heroImg) {
+      let swapped = false;
+      heroImg.addEventListener('error', () => {
+        if (!swapped && fallbackPoster) {
+          swapped = true;
+          heroImg.src = fallbackPoster;
+        } else {
+          heroImg.remove();
+        }
+      });
+    }
     container.querySelector('[data-hero-watch]')?.addEventListener('click', () => {
       recordContinueWatching(item);
       onWatch(item);
@@ -148,8 +171,15 @@
     };
     prev.onclick = (e) => { e.stopPropagation(); scrollByDir(-1); };
     next.onclick = (e) => { e.stopPropagation(); scrollByDir(1); };
+    const syncArrows = () => {
+      const noOverflow = row.scrollWidth <= row.clientWidth + 6;
+      prev.classList.toggle('hidden', noOverflow);
+      next.classList.toggle('hidden', noOverflow);
+    };
     wrap.appendChild(prev);
     wrap.appendChild(next);
+    requestAnimationFrame(syncArrows);
+    window.addEventListener('resize', syncArrows, { passive: true });
   }
 
   function buildCustomShelf(title, nodes, { onSeeAll = null, showAllEnd = false } = {}) {

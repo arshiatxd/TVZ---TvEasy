@@ -33,6 +33,24 @@ function mapTmdbGenreToMlSlug(genreId) {
   return TMDB_GENRE_TO_SLUG[Number(genreId)] || null;
 }
 
+function isBrokenPosterUrl(url) {
+  return /^https?:\/\/cdn\d*\.movieland\.af\//i.test(String(url || '').trim());
+}
+
+function isReliablePosterUrl(url) {
+  return /^https?:\/\/(image\.tmdb\.org|media\.kitsu\.(?:app|io))\//i.test(String(url || '').trim());
+}
+
+function pickBestImageUrl(a, b) {
+  const first = String(a || '').trim();
+  const second = String(b || '').trim();
+  if (isReliablePosterUrl(first)) return first;
+  if (isReliablePosterUrl(second)) return second;
+  if (first && !isBrokenPosterUrl(first)) return first;
+  if (second && !isBrokenPosterUrl(second)) return second;
+  return '';
+}
+
 function parseMovieLandItem(obj, forcedMediaType = null) {
   if (!obj) return null;
   const rawType = String(forcedMediaType || obj.__typename || obj.type || '').toLowerCase();
@@ -50,7 +68,10 @@ function parseMovieLandItem(obj, forcedMediaType = null) {
   const year = obj.release_year ? String(obj.release_year) : '';
   const ratingNum = Number(obj.rating || 0);
   const rating = ratingNum > 0 ? ratingNum.toFixed(1) : '';
-  const posterUrl = String(obj.thumbnail_url || obj.cover_url || '').trim();
+  const rawThumb = String(obj.thumbnail_url || '').trim();
+  const rawCover = String(obj.cover_url || '').trim();
+  const posterUrl = pickBestImageUrl(rawThumb, rawCover);
+  const backdropUrl = pickBestImageUrl(rawCover, rawThumb);
 
   return {
     id: String(obj.uid || obj.id || obj.slug || ''),
@@ -61,6 +82,7 @@ function parseMovieLandItem(obj, forcedMediaType = null) {
     titleEn: titleEn || t1 || t2,
     titleFa: titleFa || '',
     posterUrl,
+    backdropUrl,
     rating,
     year,
     type: isTv ? 'Series' : 'Movie',
@@ -89,7 +111,10 @@ function mergeItem(existing, incoming) {
     titleFa: existing.titleFa || incoming.titleFa || '',
     titleEn: existing.titleEn || incoming.titleEn || existing.title || incoming.title || '',
     title: existing.titleEn || incoming.titleEn || existing.title || incoming.title || '',
-    posterUrl: existing.posterUrl || incoming.posterUrl || '',
+    posterUrl: pickBestImageUrl(existing.posterUrl, incoming.posterUrl),
+    backdropUrl: pickBestImageUrl(existing.backdropUrl || existing.posterUrl, incoming.backdropUrl || incoming.posterUrl),
+    overview: existing.overview || incoming.overview || '',
+    genreIds: (existing.genreIds && existing.genreIds.length) ? existing.genreIds : (incoming.genreIds || []),
     rating: existing.rating || incoming.rating || '',
     year: existing.year || incoming.year || '',
     dubbed: Boolean(existing.dubbed || incoming.dubbed),
@@ -334,6 +359,9 @@ module.exports = {
   MOVIELAND_BASE,
   MOVIELAND_GRAPHQL,
   hasPersian,
+  isBrokenPosterUrl,
+  isReliablePosterUrl,
+  pickBestImageUrl,
   normalizeTitleKey,
   mapTmdbGenreToMlSlug,
   parseMovieLandItem,

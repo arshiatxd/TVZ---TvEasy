@@ -805,7 +805,7 @@ class MoviesFragment : Fragment() {
             if (_binding == null) return@launch
             binding.moviesProgress.visibility = View.INVISIBLE
 
-            val merged = MovieLandApiClient.mergeAndDedupeMedia(sfList, mlList)
+            val merged = app.sweetFoxClient.enrichBrokenPosters(MovieLandApiClient.mergeAndDedupeMedia(sfList, mlList), 14)
             val filtered = merged.filter { item ->
                 val typeOk = when (activeMediaFilter) {
                     "movie" -> item.mediaType.equals("movie", true)
@@ -890,7 +890,7 @@ class MoviesFragment : Fragment() {
             if (_binding == null) return@launch
             binding.moviesProgress.visibility = View.INVISIBLE
 
-            val rawList = MovieLandApiClient.mergeAndDedupeMedia(sfList, mlList)
+            val rawList = app.sweetFoxClient.enrichBrokenPosters(MovieLandApiClient.mergeAndDedupeMedia(sfList, mlList), 14)
             val list = when (activeOriginFilter) {
                 "iranian" -> rawList.filter { it.isIranian }
                 "foreign" -> rawList.filter { !it.isIranian }
@@ -941,13 +941,21 @@ class MoviesFragment : Fragment() {
 
     private fun renderPhoneShowcase(items: List<SweetFoxItem>) {
         val b = _binding ?: return
-        val hero = items.firstOrNull() ?: return
+        val hero = items.firstOrNull { MovieLandApiClient.isReliablePosterUrl(it.backdropUrl.ifBlank { it.posterUrl }) }
+            ?: items.firstOrNull()
+            ?: return
         b.moviesShowcaseHeroTitle.text = MovieLandApiClient.pickLocalizedTitle(hero, app.prefs.language)
         b.moviesShowcaseHeroMeta.text = listOf(hero.type, hero.year, if (hero.rating.isNotBlank()) "★ ${hero.rating}" else "")
             .filter { it.isNotBlank() }
             .joinToString(" • ")
-        if (hero.posterUrl.isNotBlank()) {
-            b.moviesShowcaseHeroImg.load(hero.posterUrl) { size(900, 480) }
+        val heroImg = hero.backdropUrl.ifBlank { hero.posterUrl }
+        if (heroImg.isNotBlank()) {
+            b.moviesShowcaseHeroImg.load(heroImg) {
+                size(1000, 560)
+                if (hero.posterUrl.isNotBlank() && hero.posterUrl != heroImg) {
+                    listener(onError = { _, _ -> b.moviesShowcaseHeroImg.load(hero.posterUrl) { size(900, 480) } })
+                }
+            }
         } else {
             b.moviesShowcaseHeroImg.setImageDrawable(null)
         }
@@ -1097,7 +1105,10 @@ class MoviesFragment : Fragment() {
             val vh = holder as VH
             val item = items[position]
             val ctx = vh.binding.root.context
-            vh.binding.shelfTitle.text = MovieLandApiClient.pickLocalizedTitle(item, languageProvider())
+            val displayTitle = MovieLandApiClient.pickLocalizedTitle(item, languageProvider())
+            vh.binding.shelfTitle.text = displayTitle
+            vh.binding.shelfPosterFallback.text = displayTitle
+            vh.binding.shelfPosterFallback.visibility = View.VISIBLE
             vh.binding.shelfMeta.text = listOf(item.type, item.year).filter { it.isNotBlank() }.joinToString(" • ")
             val badgeText = when {
                 item.bilingual -> ctx.getString(R.string.badge_dual)
@@ -1113,8 +1124,17 @@ class MoviesFragment : Fragment() {
             } else {
                 vh.binding.shelfRating.visibility = View.GONE
             }
-            if (item.posterUrl.isNotBlank()) vh.binding.shelfPosterImg.load(item.posterUrl) { size(232, 340) }
-            else vh.binding.shelfPosterImg.setImageDrawable(null)
+            if (item.posterUrl.isNotBlank()) {
+                vh.binding.shelfPosterImg.load(item.posterUrl) {
+                    size(232, 340)
+                    listener(
+                        onSuccess = { _, _ -> vh.binding.shelfPosterFallback.visibility = View.GONE },
+                        onError = { _, _ -> vh.binding.shelfPosterFallback.visibility = View.VISIBLE }
+                    )
+                }
+            } else {
+                vh.binding.shelfPosterImg.setImageDrawable(null)
+            }
             vh.binding.root.setOnClickListener { onClick(item) }
         }
         class VH(val binding: ItemShelfPosterBinding) : RecyclerView.ViewHolder(binding.root)
@@ -1132,7 +1152,7 @@ class MoviesFragment : Fragment() {
         b.moviesHeroMeta.text = listOf(item.type, item.year, if (item.rating.isNotBlank()) "★ ${item.rating}" else "")
             .filter { it.isNotBlank() }
             .joinToString(" • ")
-        val imgUrl = item.posterUrl
+        val imgUrl = item.backdropUrl.ifBlank { item.posterUrl }
         if (imgUrl.isNotBlank()) {
             b.moviesHeroBackdrop.load(imgUrl) { size(800, 320) }
         } else {
@@ -1229,7 +1249,10 @@ class MoviesFragment : Fragment() {
         override fun onBindViewHolder(holder: VH, position: Int) {
             val item = items[position]
             val ctx = holder.binding.root.context
-            holder.binding.movieTitle.text = MovieLandApiClient.pickLocalizedTitle(item, languageProvider())
+            val displayTitle = MovieLandApiClient.pickLocalizedTitle(item, languageProvider())
+            holder.binding.movieTitle.text = displayTitle
+            holder.binding.moviePosterFallback.text = displayTitle
+            holder.binding.moviePosterFallback.visibility = View.VISIBLE
             val meta = listOf(item.type, item.year, if (item.rating.isNotBlank()) "★ ${item.rating}" else "")
                 .filter { it.isNotBlank() }
                 .joinToString(" • ")
@@ -1249,6 +1272,10 @@ class MoviesFragment : Fragment() {
             if (item.posterUrl.isNotBlank()) {
                 holder.binding.moviePoster.load(item.posterUrl) {
                     size(220, 320)
+                    listener(
+                        onSuccess = { _, _ -> holder.binding.moviePosterFallback.visibility = View.GONE },
+                        onError = { _, _ -> holder.binding.moviePosterFallback.visibility = View.VISIBLE }
+                    )
                 }
             } else {
                 holder.binding.moviePoster.setImageDrawable(null)

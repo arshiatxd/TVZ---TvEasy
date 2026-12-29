@@ -275,7 +275,24 @@ class MovieLandApiClient(
             10751 to "family"
         )
 
+        private val BROKEN_POSTER_REGEX = Regex("""^https?://cdn\d*\.movieland\.af/""", RegexOption.IGNORE_CASE)
+        private val RELIABLE_POSTER_REGEX = Regex("""^https?://(image\.tmdb\.org|media\.kitsu\.(app|io))/""", RegexOption.IGNORE_CASE)
+
         fun hasPersian(str: String?): Boolean = !str.isNullOrBlank() && PERSIAN_CHAR_REGEX.containsMatchIn(str)
+
+        fun isBrokenPosterUrl(url: String?): Boolean = !url.isNullOrBlank() && BROKEN_POSTER_REGEX.containsMatchIn(url.trim())
+
+        fun isReliablePosterUrl(url: String?): Boolean = !url.isNullOrBlank() && RELIABLE_POSTER_REGEX.containsMatchIn(url.trim())
+
+        fun pickBestImageUrl(a: String?, b: String?): String {
+            val first = a.orEmpty().trim()
+            val second = b.orEmpty().trim()
+            if (isReliablePosterUrl(first)) return first
+            if (isReliablePosterUrl(second)) return second
+            if (first.isNotBlank() && !isBrokenPosterUrl(first)) return first
+            if (second.isNotBlank() && !isBrokenPosterUrl(second)) return second
+            return ""
+        }
 
         fun normalizeTitleKey(str: String?): String =
             str.orEmpty().trim().lowercase(Locale.ROOT).replace(CLEAN_KEY_REGEX, "")
@@ -317,8 +334,10 @@ class MovieLandApiClient(
             val year = if (yearInt > 0) yearInt.toString() else ""
             val ratingDouble = obj.optDouble("rating", 0.0)
             val rating = if (ratingDouble > 0.0) String.format(Locale.US, "%.1f", ratingDouble) else ""
-            val poster = obj.optString("thumbnail_url", "").trim().takeIf { it != "null" && it.isNotBlank() }
-                ?: obj.optString("cover_url", "").trim().takeIf { it != "null" }.orEmpty()
+            val rawThumb = obj.optString("thumbnail_url", "").trim().takeIf { it != "null" && it.isNotBlank() }.orEmpty()
+            val rawCover = obj.optString("cover_url", "").trim().takeIf { it != "null" && it.isNotBlank() }.orEmpty()
+            val poster = pickBestImageUrl(rawThumb, rawCover)
+            val backdrop = pickBestImageUrl(rawCover, rawThumb)
             val uid = obj.optString("uid", "").trim().takeIf { it != "null" && it.isNotBlank() }
                 ?: obj.optString("id", "").trim().takeIf { it != "null" && it.isNotBlank() }
             val slug = obj.optString("slug", "").trim().takeIf { it != "null" && it.isNotBlank() }
@@ -343,7 +362,8 @@ class MovieLandApiClient(
                 bilingual = obj.optBoolean("bilingual", false),
                 isIranian = isIranian,
                 countryName = countryName,
-                source = "movieland"
+                source = "movieland",
+                backdropUrl = backdrop
             )
         }
 
@@ -387,7 +407,8 @@ class MovieLandApiClient(
                 titleEn = mergedTitleEn,
                 titleFa = mergedTitleFa,
                 title = mergedTitleEn,
-                posterUrl = existing.posterUrl.ifBlank { incoming.posterUrl },
+                posterUrl = pickBestImageUrl(existing.posterUrl, incoming.posterUrl),
+                backdropUrl = pickBestImageUrl(existing.backdropUrl.ifBlank { existing.posterUrl }, incoming.backdropUrl.ifBlank { incoming.posterUrl }),
                 rating = existing.rating.ifBlank { incoming.rating },
                 year = existing.year.ifBlank { incoming.year },
                 dubbed = existing.dubbed || incoming.dubbed,

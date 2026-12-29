@@ -513,10 +513,109 @@ function configureSessions() {
 }
 
 const SHORT_CACHE_TTL_MS = 5 * 60 * 1000;
+const TMDB_POSTER_TTL_MS = 6 * 60 * 60 * 1000;
 const moviesCatalogCache = new Map();
+const tmdbPosterCache = new Map();
 let moviesShowcaseCache = { ts: 0, data: null };
 let cartoonsShowcaseCache = { ts: 0, data: null };
 let ppvEventsCache = { ts: 0, data: null };
+
+async function enrichMissingPostersFromTmdb(items, maxLookups = 18) {
+  if (!Array.isArray(items) || !items.length) return items;
+  const base = (store.settings.sweetfoxUrl || DEFAULT_SWEETFOX).replace(/\/+$/, '');
+  const headers = { Referer: `${base}/`, Accept: 'application/json' };
+  const pendingByKey = new Map();
+
+  for (const item of items) {
+    if (!item) continue;
+    if (movielandMod.isBrokenPosterUrl(item.posterUrl)) item.posterUrl = '';
+    if (movielandMod.isBrokenPosterUrl(item.backdropUrl)) item.backdropUrl = '';
+    if (movielandMod.isReliablePosterUrl(item.posterUrl) && movielandMod.isReliablePosterUrl(item.backdropUrl || item.posterUrl)) {
+      if (!item.backdropUrl) item.backdropUrl = item.posterUrl;
+      continue;
+    }
+    if (item.posterUrl && !movielandMod.isBrokenPosterUrl(item.posterUrl)) continue;
+
+    const searchTerm = String(item.titleEn || item.title || item.titleFa || '').trim();
+    if (!searchTerm) continue;
+    const key = `${item.mediaType === 'tv' ? 'tv' : 'movie'}:${movielandMod.normalizeTitleKey(searchTerm)}`;
+    const cached = tmdbPosterCache.get(key);
+    if (cached && Date.now() - cached.ts < TMDB_POSTER_TTL_MS) {
+      if (cached.hit) {
+        item.posterUrl = item.posterUrl || cached.hit.posterUrl || '';
+        item.backdropUrl = item.backdropUrl || cached.hit.backdropUrl || item.posterUrl;
+        if (!item.tmdbId && cached.hit.tmdbId) item.tmdbId = cached.hit.tmdbId;
+        if (!item.overview && cached.hit.overview) item.overview = cached.hit.overview;
+      }
+      continue;
+    }
+    if (!pendingByKey.has(key) && pendingByKey.size < maxLookups) {
+      pendingByKey.set(key, { item, searchTerm });
+    } else if (pendingByKey.has(key)) {
+      const existing = pendingByKey.get(key);
+      if (!existing.extras) existing.extras = [];
+      existing.extras.push(item);
+    }
+  }
+
+  const entries = Array.from(pendingByKey.entries());
+  if (!entries.length) return items;
+
+  let cursor = 0;
+  const workerCount = Math.min(6, entries.length);
+  await Promise.all(Array.from({ length: workerCount }, async () => {
+    while (cursor < entries.length) {
+      const idx = cursor++;
+      const [key, entry] = entries[idx];
+      const { item, searchTerm, extras } = entry;
+      const wantTv = item.mediaType === 'tv';
+      const targetYear = parseInt(item.year, 10) || 0;
+      const targetKey = movielandMod.normalizeTitleKey(searchTerm);
+      let hit = null;
+      try {
+        const text = await fetchText(
+          `${base}/tmdb/search/multi?language=en-US&query=${encodeURIComponent(searchTerm)}&page=1`,
+          headers,
+          4500
+        );
+        const candidates = portalMod.parseTmdbResultsJson(JSON.parse(text)).filter((c) => c && c.posterUrl);
+        let bestScore = -1;
+        for (const c of candidates) {
+          let score = 0;
+          if ((c.mediaType === 'tv') === wantTv) score += 6;
+          const ck = movielandMod.normalizeTitleKey(c.title);
+          if (ck && targetKey && ck === targetKey) score += 12;
+          else if (ck && targetKey && (ck.includes(targetKey) || targetKey.includes(ck))) score += 5;
+          const cy = parseInt(c.year, 10) || 0;
+          if (targetYear && cy && Math.abs(targetYear - cy) <= 1) score += 5;
+          if (c.backdropUrl && c.backdropUrl !== c.posterUrl) score += 2;
+          if (score > bestScore && score >= 8) {
+            bestScore = score;
+            hit = c;
+          }
+        }
+      } catch (_) {}
+      tmdbPosterCache.set(key, {
+        ts: Date.now(),
+        hit: hit ? {
+          posterUrl: hit.posterUrl || '',
+          backdropUrl: hit.backdropUrl || hit.posterUrl || '',
+          tmdbId: hit.tmdbId || null,
+          overview: hit.overview || ''
+        } : null
+      });
+      if (hit) {
+        for (const target of [item, ...(extras || [])]) {
+          target.posterUrl = target.posterUrl || hit.posterUrl || '';
+          target.backdropUrl = target.backdropUrl || hit.backdropUrl || target.posterUrl;
+          if (!target.tmdbId && hit.tmdbId) target.tmdbId = hit.tmdbId;
+          if (!target.overview && hit.overview) target.overview = hit.overview;
+        }
+      }
+    }
+  }));
+  return items;
+}
 
 function prefetchNonStoreCaches() {
   if (IS_STORE_EDITION || !sportsScheduleMod) return;
@@ -600,8 +699,13 @@ async function fetchMoviesShowcaseCached({ force = false } = {}) {
     seen.add(k);
     return true;
   });
+  const reliableHero = trending.filter((x) => movielandMod.isReliablePosterUrl(x.backdropUrl || x.posterUrl));
+  const otherHero = trending.filter((x) => !movielandMod.isReliablePosterUrl(x.backdropUrl || x.posterUrl) && (x.backdropUrl || x.posterUrl));
+  const heroPool = [...reliableHero, ...otherHero, ...pick(moviesRes).filter((x) => movielandMod.isReliablePosterUrl(x.backdropUrl || x.posterUrl))]
+    .filter((x, i, arr) => arr.findIndex((y) => (y.tmdbId || y.mlUid || y.title) === (x.tmdbId || x.mlUid || x.title)) === i)
+    .slice(0, 6);
   const data = {
-    hero: trending.slice(0, 6),
+    hero: heroPool,
     trending,
     movies: pick(moviesRes),
     series: pick(seriesRes),
@@ -665,6 +769,7 @@ async function fetchMoviesCatalogCached({ mediaFilter = 'all', genreId = null, o
   const out = origin === 'iranian'
     ? merged.filter((item) => Boolean(item.isIranian))
     : (origin === 'foreign' ? merged.filter((item) => !item.isIranian) : merged);
+  await enrichMissingPostersFromTmdb(out, 18);
   if (out.length) moviesCatalogCache.set(cacheKey, { ts: Date.now(), data: out });
   return out;
 }
@@ -1132,7 +1237,9 @@ function registerIpc() {
         .then((j) => portalMod.parseTmdbResultsJson(j).map((x) => ({ ...x, titleEn: x.title, source: 'sweetfox' })))
         .catch(() => [])
     ]);
-    return movielandMod.mergeAndDedupeMedia(sfItems, mlItems);
+    const merged = movielandMod.mergeAndDedupeMedia(sfItems, mlItems);
+    await enrichMissingPostersFromTmdb(merged, 18);
+    return merged;
   });
 
   ipcMain.handle('movieland:movieStream', (_e, uid) => movielandMod.fetchMovieLandMovieStream(uid));

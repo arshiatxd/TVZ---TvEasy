@@ -2055,7 +2055,8 @@ function renderMovies() {
       ? `<span class="poster-dub-badge">${escapeHtml(t('dual_badge'))}</span>`
       : (item.dubbed ? `<span class="poster-dub-badge">${escapeHtml(t('dub_badge'))}</span>` : '');
     card.innerHTML = `
-      <img class="poster-img" src="${escapeHtml(item.posterUrl || '')}" alt="${escapeHtml(displayTitle)}" onerror="this.style.opacity='0.2'" />
+      <div class="poster-fallback">${escapeHtml(displayTitle)}</div>
+      ${item.posterUrl ? `<img class="poster-img" src="${escapeHtml(item.posterUrl)}" alt="${escapeHtml(displayTitle)}" onerror="this.remove()" />` : ''}
       <span class="poster-badge">${badge}</span>
       ${dubBadge}
       <div class="poster-overlay">

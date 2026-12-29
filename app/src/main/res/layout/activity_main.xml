@@ -126,110 +126,107 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent" />
 
-        <!-- Icon-Only Floating Glossy Glass Dock: 5 tabs inside capsule + detached Settings orb -->
-        <LinearLayout
+        <!-- Unified Solid-Gradient Icon-Only Floating Pill Dock with Active Dot -->
+        <FrameLayout
             android:id="@+id/phoneBottomNav"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="60dp"
             android:layout_gravity="bottom|center_horizontal"
             android:layout_marginStart="16dp"
             android:layout_marginEnd="16dp"
             android:layout_marginBottom="14dp"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:background="@drawable/bg_phone_nav_pill"
+            android:elevation="12dp">
 
-            <FrameLayout
-                android:id="@+id/phoneNavPill"
-                android:layout_width="0dp"
-                android:layout_height="58dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_glass_pill_dock"
-                android:elevation="14dp"
-                android:padding="4dp">
+            <LinearLayout
+                android:id="@+id/phoneNavTabsRow"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp">
 
-                <View
-                    android:id="@+id/phoneNavActiveBubble"
-                    android:layout_width="56dp"
+                <ImageButton
+                    android:id="@+id/bottomTv"
+                    android:layout_width="0dp"
                     android:layout_height="match_parent"
-                    android:background="@drawable/bg_glass_active_capsule" />
+                    android:layout_weight="1"
+                    android:background="@android:color/transparent"
+                    android:contentDescription="@string/nav_tv"
+                    android:paddingBottom="7dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_nav_tv"
+                    app:tint="@color/phone_nav_icon_tint" />
 
-                <LinearLayout
-                    android:id="@+id/phoneNavTabsRow"
-                    android:layout_width="match_parent"
+                <ImageButton
+                    android:id="@+id/bottomSports"
+                    android:layout_width="0dp"
                     android:layout_height="match_parent"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:layout_weight="1"
+                    android:background="@android:color/transparent"
+                    android:contentDescription="@string/nav_sports"
+                    android:paddingBottom="7dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_nav_sports"
+                    app:tint="@color/phone_nav_icon_tint" />
 
-                    <ImageButton
-                        android:id="@+id/bottomTv"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:background="@android:color/transparent"
-                        android:contentDescription="@string/nav_tv"
-                        android:scaleType="centerInside"
-                        android:src="@drawable/ic_nav_tv"
-                        app:tint="@color/focus_icon_tint" />
+                <ImageButton
+                    android:id="@+id/bottomCartoons"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@android:color/transparent"
+                    android:contentDescription="@string/nav_cartoons"
+                    android:paddingBottom="7dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_nav_cartoons"
+                    app:tint="@color/phone_nav_icon_tint" />
 
-                    <ImageButton
-                        android:id="@+id/bottomSports"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:background="@android:color/transparent"
-                        android:contentDescription="@string/nav_sports"
-                        android:scaleType="centerInside"
-                        android:src="@drawable/ic_nav_sports"
-                        app:tint="@color/focus_icon_tint" />
+                <ImageButton
+                    android:id="@+id/bottomMovies"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@android:color/transparent"
+                    android:contentDescription="@string/nav_movies"
+                    android:paddingBottom="7dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_nav_movies"
+                    app:tint="@color/phone_nav_icon_tint" />
 
-                    <ImageButton
-                        android:id="@+id/bottomCartoons"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:background="@android:color/transparent"
-                        android:contentDescription="@string/nav_cartoons"
-                        android:scaleType="centerInside"
-                        android:src="@drawable/ic_nav_cartoons"
-                        app:tint="@color/focus_icon_tint" />
+                <ImageButton
+                    android:id="@+id/bottomCustom"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@android:color/transparent"
+                    android:contentDescription="@string/nav_custom"
+                    android:paddingBottom="7dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_nav_custom"
+                    app:tint="@color/phone_nav_icon_tint" />
 
-                    <ImageButton
-                        android:id="@+id/bottomMovies"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:background="@android:color/transparent"
-                        android:contentDescription="@string/nav_movies"
-                        android:scaleType="centerInside"
-                        android:src="@drawable/ic_nav_movies"
-                        app:tint="@color/focus_icon_tint" />
+                <ImageButton
+                    android:id="@+id/bottomSettings"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@android:color/transparent"
+                    android:contentDescription="@string/nav_settings"
+                    android:paddingBottom="7dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_nav_settings"
+                    app:tint="@color/phone_nav_icon_tint" />
+            </LinearLayout>
 
-                    <ImageButton
-                        android:id="@+id/bottomCustom"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:background="@android:color/transparent"
-                        android:contentDescription="@string/nav_custom"
-                        android:scaleType="centerInside"
-                        android:src="@drawable/ic_nav_custom"
-                        app:tint="@color/focus_icon_tint" />
-                </LinearLayout>
-            </FrameLayout>
-
-            <ImageButton
-                android:id="@+id/bottomSettings"
-                android:layout_width="58dp"
-                android:layout_height="58dp"
-                android:layout_marginStart="10dp"
-                android:background="@drawable/bg_glass_orb_selector"
-                android:contentDescription="@string/nav_settings"
-                android:elevation="14dp"
-                android:scaleType="centerInside"
-                android:src="@drawable/ic_nav_settings"
-                app:tint="@color/focus_icon_tint" />
-        </LinearLayout>
+            <View
+                android:id="@+id/phoneNavActiveDot"
+                android:layout_width="5dp"
+                android:layout_height="5dp"
+                android:layout_gravity="bottom|left"
+                android:layout_marginBottom="9dp"
+                android:background="@drawable/bg_phone_nav_dot" />
+        </FrameLayout>
     </FrameLayout>
 </LinearLayout>

@@ -136,44 +136,35 @@ class MainActivity : BaseActivity() {
         binding.railCustom.isSelected = currentTab == TAB_CUSTOM
         binding.railSettings.isSelected = currentTab == TAB_SETTINGS
 
-        binding.bottomTv.isSelected = currentTab == TAB_TV
-        binding.bottomSports.isSelected = currentTab == TAB_SPORTS
-        binding.bottomCartoons.isSelected = currentTab == TAB_CARTOONS
-        binding.bottomMovies.isSelected = currentTab == TAB_MOVIES
-        binding.bottomCustom.isSelected = currentTab == TAB_CUSTOM
-        binding.bottomSettings.isSelected = currentTab == TAB_SETTINGS
-
-        val activePillView: View? = when (currentTab) {
-            TAB_TV -> binding.bottomTv
-            TAB_SPORTS -> binding.bottomSports
-            TAB_CARTOONS -> binding.bottomCartoons
-            TAB_MOVIES -> binding.bottomMovies
-            TAB_CUSTOM -> binding.bottomCustom
-            else -> null
+        val navItems = listOf(
+            TAB_TV to binding.bottomTv,
+            TAB_SPORTS to binding.bottomSports,
+            TAB_CARTOONS to binding.bottomCartoons,
+            TAB_MOVIES to binding.bottomMovies,
+            TAB_CUSTOM to binding.bottomCustom,
+            TAB_SETTINGS to binding.bottomSettings
+        )
+        navItems.forEach { (tab, view) ->
+            val selected = currentTab == tab
+            view.isSelected = selected
+            val targetScale = if (selected) 1.10f else 0.94f
+            view.animate().scaleX(targetScale).scaleY(targetScale).setDuration(180).start()
         }
-        val bubble = binding.phoneNavActiveBubble
-        if (activePillView == null) {
-            bubble.animate().alpha(0f).setDuration(160).start()
-        } else {
-            binding.phoneNavTabsRow.post {
-                val lp = bubble.layoutParams
-                val targetW = activePillView.width
-                if (targetW > 0 && lp.width != targetW) {
-                    lp.width = targetW
-                    bubble.layoutParams = lp
-                }
-                val targetX = activePillView.left.toFloat()
-                if (bubble.alpha < 0.2f) {
-                    bubble.translationX = targetX
-                    bubble.animate().alpha(1f).setDuration(160).start()
-                } else {
-                    bubble.animate()
-                        .translationX(targetX)
-                        .alpha(1f)
-                        .setDuration(220)
-                        .setInterpolator(android.view.animation.DecelerateInterpolator())
-                        .start()
-                }
+
+        val activeView = navItems.firstOrNull { it.first == currentTab }?.second ?: binding.bottomTv
+        val dot = binding.phoneNavActiveDot
+        binding.phoneNavTabsRow.post {
+            val dotW = if (dot.width > 0) dot.width else (5 * resources.displayMetrics.density).toInt()
+            val targetX = activeView.left + (activeView.width - dotW) / 2f + binding.phoneNavTabsRow.left
+            if (dot.tag != true) {
+                dot.translationX = targetX
+                dot.tag = true
+            } else {
+                dot.animate()
+                    .translationX(targetX)
+                    .setDuration(220)
+                    .setInterpolator(android.view.animation.DecelerateInterpolator())
+                    .start()
             }
         }
     }
