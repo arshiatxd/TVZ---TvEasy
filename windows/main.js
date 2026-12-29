@@ -33,6 +33,7 @@ const {
   mapGenreForTv,
   interleaveAndDedupe
 } = require('./src/portal');
+const { parseReleaseNotesBlocks } = require('./src/releaseNotes');
 const {
   MOVIELAND_BASE,
   mergeAndDedupeMedia,
@@ -926,10 +927,15 @@ function registerIpc() {
     const json = JSON.parse(text);
     const asset = selectWindowsReleaseAsset(json.assets);
     const hasUpdate = isNewerVersion(json.tag_name, APP_VERSION);
+    const body = json.body || '';
     return {
       hasUpdate,
       tagName: json.tag_name,
-      notes: json.body || '',
+      notes: body,
+      parsedNotes: {
+        fa: parseReleaseNotesBlocks(body, 'fa'),
+        en: parseReleaseNotesBlocks(body, 'en')
+      },
       htmlUrl: json.html_url || 'https://github.com/arshiatxd/TVZ---TvEasy/releases',
       asset
     };

@@ -1859,6 +1859,9 @@ async function openPortal({ title, servers, autoDownload = false }) {
 }
 
 function closePortal() {
+  if (document.fullscreenElement) {
+    document.exitFullscreen().catch(() => {});
+  }
   const wasOpen = document.body.classList.contains('portal-open');
   document.body.classList.remove('portal-open');
   $('portalOverlay').classList.add('hidden');
@@ -2452,12 +2455,10 @@ function bindEvents() {
       const info = await window.tveasy.checkUpdate();
       if (info.hasUpdate) {
         openModal(`${t('update_available')} ${info.tagName}`, (body) => {
-          const pre = document.createElement('pre');
-          pre.style.whiteSpace = 'pre-wrap';
-          pre.style.fontSize = '12px';
-          pre.style.fontFamily = 'inherit';
-          pre.textContent = info.notes.slice(0, 1200);
-          body.appendChild(pre);
+          const lang = state.settings.language === 'en' ? 'en' : 'fa';
+          const blocks = (info.parsedNotes && info.parsedNotes[lang]) || [];
+          const notesBox = renderReleaseNotesDom(blocks, info.notes, lang);
+          body.appendChild(notesBox);
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'btn primary';
@@ -2486,6 +2487,76 @@ function bindEvents() {
       showDownloadOptions(stream);
     }
   });
+}
+
+function appendInlineRuns(el, runs) {
+  for (const run of runs || []) {
+    if (!run || !run.text) continue;
+    if (run.code) {
+      const code = document.createElement('code');
+      code.textContent = run.text;
+      el.appendChild(code);
+    } else if (run.bold) {
+      const strong = document.createElement('strong');
+      strong.textContent = run.text;
+      el.appendChild(strong);
+    } else {
+      el.appendChild(document.createTextNode(run.text));
+    }
+  }
+}
+
+function renderReleaseNotesDom(blocks, rawFallback, lang) {
+  const box = document.createElement('div');
+  box.className = 'release-notes-box';
+  const isFa = lang !== 'en';
+  box.dir = isFa ? 'rtl' : 'ltr';
+
+  if (!Array.isArray(blocks) || !blocks.length) {
+    const p = document.createElement('p');
+    p.textContent = String(rawFallback || '').replace(/<\/?[a-zA-Z][^>]*>/g, '').trim();
+    box.appendChild(p);
+    return box;
+  }
+
+  let currentList = null;
+  let currentSubList = null;
+  for (const block of blocks) {
+    if (block.type === 'bullet') {
+      if (!currentList) {
+        currentList = document.createElement('ul');
+        box.appendChild(currentList);
+        currentSubList = null;
+      }
+      const li = document.createElement('li');
+      appendInlineRuns(li, block.runs);
+      if (block.indent > 0 && currentList.lastElementChild) {
+        if (!currentSubList) {
+          currentSubList = document.createElement('ul');
+          currentList.lastElementChild.appendChild(currentSubList);
+        }
+        currentSubList.appendChild(li);
+      } else {
+        currentSubList = null;
+        currentList.appendChild(li);
+      }
+      continue;
+    }
+
+    currentList = null;
+    currentSubList = null;
+    if (block.type === 'heading') {
+      const h = document.createElement('h4');
+      h.className = block.level <= 2 ? 'rn-h-main' : 'rn-h-sub';
+      appendInlineRuns(h, block.runs);
+      box.appendChild(h);
+    } else {
+      const p = document.createElement('p');
+      appendInlineRuns(p, block.runs);
+      box.appendChild(p);
+    }
+  }
+  return box;
 }
 
 async function init() {

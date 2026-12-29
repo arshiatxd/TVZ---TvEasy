@@ -32,6 +32,10 @@ const {
   parseHlsMasterBestVariant,
   parseHlsMediaSegments
 } = require('../src/downloader');
+const {
+  extractLocalizedReleaseNotes,
+  parseReleaseNotesBlocks
+} = require('../src/releaseNotes');
 
 test('parses M3U and splits Iran national vs satellite channels', () => {
   const m3u = `
@@ -165,4 +169,40 @@ test('Iran half-price detection and MovieLand dedupe/localization', () => {
   assert.equal(merged[0].mlUid, 'qv6s38');
   assert.equal(merged[0].dubbed, true);
   assert.equal(merged[0].titleFa, 'تلقین');
+});
+
+test('extracts and parses localized bilingual release notes without raw HTML or markdown', () => {
+  const raw = `<div dir="rtl">
+
+### فارسی (Patch Notes)
+- **بهبود اتصال:** افزودن **Multi-DoH** و بای‌پس \`10.10.34.*\`.
+  - تست **BBC Persian**.
+- جزئیات در [گیتهاب](https://github.com/arshiatxd/TVZ---TvEasy).
+
+</div>
+
+<div dir="ltr">
+
+### English (Patch Notes)
+- **Connectivity Fix:** Added **Multi-DoH** and bypass for \`10.10.34.*\`.
+  - Tested **BBC Persian**.
+- Details on [GitHub](https://github.com/arshiatxd/TVZ---TvEasy).
+
+</div>`;
+
+  const faText = extractLocalizedReleaseNotes(raw, 'fa');
+  const enText = extractLocalizedReleaseNotes(raw, 'en');
+  assert.equal(faText.includes('<div'), false);
+  assert.equal(faText.includes('Connectivity Fix'), false);
+  assert.equal(faText.includes('بهبود اتصال'), true);
+  assert.equal(enText.includes('<div'), false);
+  assert.equal(enText.includes('بهبود اتصال'), false);
+  assert.equal(enText.includes('Connectivity Fix'), true);
+
+  const faBlocks = parseReleaseNotesBlocks(raw, 'fa');
+  assert.equal(faBlocks.length, 3);
+  assert.equal(faBlocks[0].type, 'bullet');
+  assert.equal(faBlocks[0].runs.some((r) => r.code && r.text === '10.10.34.*'), true);
+  assert.equal(faBlocks[1].indent, 1);
+  assert.equal(faBlocks[2].runs.map((r) => r.text).join('').includes('https://'), false);
 });

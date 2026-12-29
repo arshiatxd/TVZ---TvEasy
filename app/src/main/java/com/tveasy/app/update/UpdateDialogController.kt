@@ -8,7 +8,9 @@ import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.view.Gravity
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.Button
@@ -17,6 +19,7 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.LifecycleCoroutineScope
 import com.tveasy.app.R
@@ -47,12 +50,26 @@ object UpdateDialogController {
 
         val readyApk = app.updater.getReadyDownloadedApk(info)
         val sizeMb = (readyApk?.length() ?: info.asset.sizeBytes) / (1024.0 * 1024.0)
-        val previewNotes = info.notes
-            .lineSequence()
-            .take(14)
-            .joinToString("\n")
-            .take(900)
-            .ifBlank { info.asset.name }
+        val lang = app.prefs.language
+        val isFa = lang.lowercase(Locale.ROOT).startsWith("fa")
+        val targetDir = if (isFa) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+        view.layoutDirection = targetDir
+        notesView.layoutDirection = targetDir
+        notesView.textDirection = if (isFa) View.TEXT_DIRECTION_RTL else View.TEXT_DIRECTION_LTR
+        notesView.gravity = Gravity.START
+
+        val headingColor = ContextCompat.getColor(context, R.color.glass_text_primary)
+        val accentColor = ContextCompat.getColor(context, R.color.accent_primary)
+        val codeBgColor = ContextCompat.getColor(context, R.color.bg_pill_subtle)
+        val formattedNotes = ReleaseNotesFormatter.formatForTextView(
+            rawNotes = info.notes,
+            language = lang,
+            headingColor = headingColor,
+            boldColor = headingColor,
+            codeBgColor = codeBgColor,
+            codeTextColor = accentColor,
+            density = context.resources.displayMetrics.density
+        ).ifBlank { info.asset.name }
 
         titleView.text = context.getString(R.string.update_available_title, info.tagName)
         versionBadge.text = info.tagName
@@ -61,7 +78,7 @@ object UpdateDialogController {
             sizeMb > 0.05 -> context.getString(R.string.update_size_mb, sizeMb)
             else -> info.asset.name
         }
-        notesView.text = previewNotes
+        notesView.text = formattedNotes
         btnAction.setText(if (readyApk != null) R.string.update_install_only else R.string.update_download_install)
 
         val saveDismissPref = {

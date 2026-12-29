@@ -390,6 +390,7 @@ class WebPortalActivity : BaseActivity() {
                 binding.webTopBar.visibility = View.VISIBLE
             }
             ctrl.show(WindowInsetsCompat.Type.systemBars())
+            binding.webView.evaluateJavascript(EXIT_FULLSCREEN_VIDEO_JS, null)
             updateCursorVisibility()
         }
         applySafeInsets()
@@ -501,12 +502,20 @@ class WebPortalActivity : BaseActivity() {
                 binding.webView.evaluateJavascript(js, null)
                 try {
                     val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-                    am.adjustStreamVolume(
-                        AudioManager.STREAM_MUSIC,
-                        if (isWebMuted) AudioManager.ADJUST_MUTE else AudioManager.ADJUST_UNMUTE,
-                        0
-                    )
-                    didMuteSystemStream = isWebMuted
+                    if (isWebMuted) {
+                        val alreadyMuted = try {
+                            am.isStreamMute(AudioManager.STREAM_MUSIC)
+                        } catch (_: Exception) {
+                            false
+                        }
+                        if (!alreadyMuted) {
+                            am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_MUTE, 0)
+                            didMuteSystemStream = true
+                        }
+                    } else if (didMuteSystemStream) {
+                        am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0)
+                        didMuteSystemStream = false
+                    }
                 } catch (_: Exception) {
                 }
             }
@@ -549,7 +558,7 @@ class WebPortalActivity : BaseActivity() {
             binding.webProgress.visibility = View.GONE
             binding.virtualMouse.visibility = View.GONE
         } else {
-            if (customFullscreenView == null) {
+            if (customFullscreenView == null && !isImmersiveFullscreen) {
                 binding.webTopBar.visibility = View.VISIBLE
             }
             updateCursorVisibility()
@@ -1302,6 +1311,9 @@ class WebPortalActivity : BaseActivity() {
               } catch(e){}
             })();
         """.trimIndent()
+
+        private val EXIT_FULLSCREEN_VIDEO_JS =
+            "(function(){try{var el=document.getElementById('__tveasy_fs');if(el&&el.parentNode)el.parentNode.removeChild(el);}catch(e){}})();"
 
         private val ANTI_POPUP_AND_POLYFILL_JS = """
             (function(){
