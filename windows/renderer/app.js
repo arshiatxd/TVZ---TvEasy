@@ -179,7 +179,32 @@ const I18N = {
     store_credit_sub: 'پخش‌کننده مستقل لیست‌های M3U، استریم‌های HLS و فایل‌های ویدیویی لوکال',
     store_onboarding_title: 'پلیر M3U و رسانه لوکال شما آماده است',
     store_onboarding_body: 'برای شروع، یک فایل .m3u/.m3u8 از سیستم وارد کنید، لینک لیست پخش یا استریم شخصی خود را اضافه کنید یا یک ویدیوی لوکال باز نمایید.',
-    store_dmca_disclaimer: 'نسخه Microsoft Store شامل شبکه‌های رسمی و رایگان تلویزیونی (FTA) به همراه پشتیبانی از لیست‌های پخش M3U و فایل‌های ویدیویی شخصی شماست و هیچ محتوای فیلم/سریال دارای حق نشر یا لینک شخص ثالث میزبانی نمی‌کند.'
+    store_dmca_disclaimer: 'نسخه Microsoft Store شامل شبکه‌های رسمی و رایگان تلویزیونی (FTA) به همراه پشتیبانی از لیست‌های پخش M3U و فایل‌های ویدیویی شخصی شماست و هیچ محتوای فیلم/سریال دارای حق نشر یا لینک شخص ثالث میزبانی نمی‌کند.',
+    discover_title: 'در حال جستجوی سرور جدید…',
+    find_new_servers: 'سرور جدید',
+    no_new_servers: 'سرور فعال جدیدی پیدا نشد',
+    servers_added_count: 'سرور جدید اضافه شد',
+    resolving_stream: 'در حال دریافت لینک مستقیم دانلود…',
+    resolving_server_step: 'بررسی سرور',
+    syncing_country: 'در حال همگام‌سازی کانال‌های',
+    iranian_animations: 'انیمیشن و کارتون‌های ایرانی',
+    dubbed_cartoons: 'انیمه و انیمیشن‌های دوبله فارسی',
+    channel_name_label: 'نام کانال',
+    channel_urls_label: 'آدرس استریم (هر خط یک سرور)',
+    logo_label: 'آدرس لوگو (اختیاری)',
+    category_label: 'دسته‌بندی',
+    playlist_name_label: 'نام لیست پخش',
+    playlist_url_label: 'لینک M3U یا GitHub',
+    cat_general: 'عمومی',
+    cat_movies: 'فیلم و سریال',
+    cat_sports: 'ورزشی',
+    cat_kids: 'کودک و کارتون',
+    cat_news: 'خبری',
+    cat_music: 'موسیقی',
+    cat_entertainment: 'سرگرمی',
+    cat_documentary: 'مستند',
+    discover_searching: 'جستجو در منابع برای',
+    discover_btn_hint: 'جستجوی خودکار سرورهای جدید'
   },
   en: {
     nav_tv: 'Live TV',
@@ -359,7 +384,32 @@ const I18N = {
     store_credit_sub: 'Standalone M3U playlist, HLS stream, and local video player',
     store_onboarding_title: 'Your M3U & Local Media Player Is Ready',
     store_onboarding_body: 'Import a .m3u/.m3u8 file from your PC, add your own M3U playlist URL or stream link, or open a local video file to begin.',
-    store_dmca_disclaimer: 'This Microsoft Store edition includes official free-to-air public broadcasters alongside user-supplied M3U playlists and local media playback. No copyrighted movies, PPV events, or unauthorized third-party restreams are hosted or included.'
+    store_dmca_disclaimer: 'This Microsoft Store edition includes official free-to-air public broadcasters alongside user-supplied M3U playlists and local media playback. No copyrighted movies, PPV events, or unauthorized third-party restreams are hosted or included.',
+    discover_title: 'Searching for new servers…',
+    find_new_servers: 'Find Servers',
+    no_new_servers: 'No new working servers found',
+    servers_added_count: 'new server(s) added',
+    resolving_stream: 'Fetching direct download link…',
+    resolving_server_step: 'Checking server',
+    syncing_country: 'Syncing channels for',
+    iranian_animations: 'Iranian Animations & Cartoons',
+    dubbed_cartoons: 'Persian-Dubbed Anime & Animations',
+    channel_name_label: 'Channel Name',
+    channel_urls_label: 'Stream URL(s) (one per line)',
+    logo_label: 'Logo URL (optional)',
+    category_label: 'Category',
+    playlist_name_label: 'Playlist Name',
+    playlist_url_label: 'M3U or GitHub URL',
+    cat_general: 'General',
+    cat_movies: 'Movies & Series',
+    cat_sports: 'Sports',
+    cat_kids: 'Kids & Cartoons',
+    cat_news: 'News',
+    cat_music: 'Music',
+    cat_entertainment: 'Entertainment',
+    cat_documentary: 'Documentary',
+    discover_searching: 'Searching playlists for',
+    discover_btn_hint: 'Auto-discover working mirrors'
   }
 };
 
@@ -432,8 +482,11 @@ const state = {
   sportsSchedule: [],
   iranLiveSports: null,
   sportsChannels: [],
-  cartoonSubTab: 'anime',
+  cartoonSubTab: 'all',
   cartoonLiveOnly: false,
+  failedServerCount: 0,
+  discoverTriedForChannelId: null,
+  discoverRunning: false,
   cartoonAnimFilter: 'all',
   cartoonAnimOrigin: 'all',
   cartoonCategory: 'ALL',
@@ -922,7 +975,7 @@ function closeVodPlayer() {
   }
   state.vodStream = null;
   state.vodSeeking = false;
-  document.body.classList.remove('vod-open');
+  document.body.classList.remove('vod-open', 'vod-pip');
   $('vodOverlay')?.classList.add('hidden');
   $('vodStatusPill')?.classList.add('hidden');
 }
@@ -1048,6 +1101,7 @@ function renderVodSpeedMenu() {
 
 async function openVodPlayer({ title, url, referer = '', userAgent = '', cookie = '', offline = false, isIranHalfPrice = false, seriesCtx = null }) {
   stopCinemaPlayback();
+  window.closeSportsInlinePlayer?.();
   closePortal();
   closeVodPlayer();
 
@@ -1166,14 +1220,57 @@ async function playDirectStream({ title, url, referer = '', userAgent = '', cook
 }
 
 async function playChannel(ch, serverIdx = 0) {
+  window.closeSportsInlinePlayer?.();
   closeVodPlayer();
   closePortal();
   state.isOfflinePlayback = false;
   state.currentChannel = ch;
+  state.failedServerCount = 0;
+  state.discoverTriedForChannelId = null;
+  hideDiscoverOverlay();
   state.currentServerIdx = Math.max(0, Math.min(serverIdx, ch.servers.length - 1));
   if (!String(ch.id).startsWith('DIRECT:')) window.tveasy.recordWatch(ch.id);
   renderChannels();
   await startStreamAt(state.currentServerIdx);
+}
+
+function hideDiscoverOverlay() {
+  $('discoverOverlay')?.classList.add('hidden');
+  state.discoverRunning = false;
+}
+
+async function triggerDiscoverServers(ch = state.currentChannel) {
+  if (!ch || state.storeEdition || state.discoverRunning || !window.tveasy.discoverServers) return;
+  state.discoverRunning = true;
+  state.discoverTriedForChannelId = ch.id;
+  const ov = $('discoverOverlay');
+  const txt = $('discoverProgressText');
+  if (txt) txt.textContent = `${t('discover_searching')} ${ch.name}…`;
+  ov?.classList.remove('hidden');
+  try {
+    const res = await window.tveasy.discoverServers({
+      channelId: ch.id,
+      channelName: ch.name,
+      countryCode: ch.countryCode || 'SPORTS',
+      existingUrls: (ch.servers || []).map((s) => s.url)
+    });
+    hideDiscoverOverlay();
+    if (res && res.cancelled) return;
+    if (res && res.ok && res.addedServers && res.addedServers.length) {
+      if (res.channel) state.currentChannel = res.channel;
+      else ch.servers = [...(ch.servers || []), ...res.addedServers];
+      const newIdx = Math.max(0, state.currentChannel.servers.length - res.addedServers.length);
+      state.failedServerCount = 0;
+      toast(`${res.addedServers.length} ${t('servers_added_count')}`);
+      showPlayerStatus(`S${newIdx + 1} / ${state.currentChannel.servers.length}`, 2200);
+      await startStreamAt(newIdx);
+    } else {
+      showPlayerStatus(t('no_new_servers'), 3500);
+    }
+  } catch (_) {
+    hideDiscoverOverlay();
+    showPlayerStatus(t('no_new_servers'), 3000);
+  }
 }
 
 async function startStreamAt(idx) {
@@ -1244,9 +1341,15 @@ async function startStreamAt(idx) {
   });
 
   const scheduleFailover = () => {
-    if (state.isOfflinePlayback || !state.settings.autoFailover || ch.servers.length <= 1) return;
+    if (state.isOfflinePlayback || !state.settings.autoFailover) return;
     const ms = Math.max(5, Number(state.settings.failoverTimeoutSeconds) || 12) * 1000;
     state.failoverTimer = setTimeout(() => {
+      state.failedServerCount = (state.failedServerCount || 0) + 1;
+      if (state.failedServerCount >= ch.servers.length && state.discoverTriedForChannelId !== ch.id && !state.storeEdition && !String(ch.id).startsWith('DIRECT:')) {
+        triggerDiscoverServers(ch);
+        return;
+      }
+      if (ch.servers.length <= 1) return;
       const next = (state.currentServerIdx + 1) % ch.servers.length;
       showPlayerStatus(`S${next + 1} / ${ch.servers.length}`);
       startStreamAt(next);
@@ -1263,6 +1366,7 @@ async function startStreamAt(idx) {
 
     hls.on(window.Hls.Events.MANIFEST_PARSED, (_e, data) => {
       clearTimeout(state.failoverTimer);
+      state.failedServerCount = 0;
       video.play().catch(() => {});
       if (!String(ch.id).startsWith('DIRECT:')) window.tveasy.saveWorkingServer(ch.id, idx);
       if (data.levels && data.levels.length > 1) {
@@ -1295,6 +1399,11 @@ async function startStreamAt(idx) {
     hls.on(window.Hls.Events.ERROR, (_e, data) => {
       if (data && data.fatal) {
         clearTimeout(state.failoverTimer);
+        state.failedServerCount = (state.failedServerCount || 0) + 1;
+        if (state.failedServerCount >= ch.servers.length && state.discoverTriedForChannelId !== ch.id && !state.storeEdition && !String(ch.id).startsWith('DIRECT:')) {
+          triggerDiscoverServers(ch);
+          return;
+        }
         if (ch.servers.length > 1 && state.settings.autoFailover) {
           const next = (state.currentServerIdx + 1) % ch.servers.length;
           showPlayerStatus(`S${next + 1} / ${ch.servers.length}`);
@@ -1310,10 +1419,16 @@ async function startStreamAt(idx) {
     scheduleFailover();
     video.onplaying = () => {
       clearTimeout(state.failoverTimer);
+      state.failedServerCount = 0;
       if (!String(ch.id).startsWith('DIRECT:')) window.tveasy.saveWorkingServer(ch.id, idx);
     };
     video.onerror = () => {
       clearTimeout(state.failoverTimer);
+      state.failedServerCount = (state.failedServerCount || 0) + 1;
+      if (state.failedServerCount >= ch.servers.length && state.discoverTriedForChannelId !== ch.id && !state.storeEdition && !String(ch.id).startsWith('DIRECT:')) {
+        triggerDiscoverServers(ch);
+        return;
+      }
       if (!state.isOfflinePlayback && ch.servers.length > 1 && state.settings.autoFailover) {
         const next = (state.currentServerIdx + 1) % ch.servers.length;
         showPlayerStatus(`S${next + 1} / ${ch.servers.length}`);
@@ -1578,7 +1693,7 @@ function renderCartoonFilterChips() {
   const originToggle = $('cartoonOriginToggle');
   if (!box) return;
   const sortEl = $('cartoonAnimSortSelect');
-  const isMedia = state.cartoonSubTab === 'anime' || state.cartoonSubTab === 'animations';
+  const isMedia = state.cartoonSubTab === 'all' || state.cartoonSubTab === 'anime' || state.cartoonSubTab === 'animations';
   if (sortEl) sortEl.classList.toggle('hidden', !isMedia);
   if (originToggle) originToggle.classList.toggle('hidden', !isMedia);
   box.innerHTML = '';
@@ -1830,21 +1945,37 @@ function renderCustomTab() {
 function openAddCustomChannelModal() {
   openModal(t('custom_add_channel'), (body) => {
     body.innerHTML = `
-      <input id="ccName" class="field" placeholder="${escapeHtml(t('channel_name'))}" />
-      <textarea id="ccUrls" class="field" dir="ltr" rows="3" placeholder="${escapeHtml(t('channel_urls'))}"></textarea>
-      <input id="ccLogo" class="field" dir="ltr" placeholder="${escapeHtml(t('logo_optional'))}" />
-      <select id="ccCat" class="field">
-        <option value="GENERAL">General</option>
-        <option value="MOVIES">Movies &amp; Series</option>
-        <option value="SPORTS">Sports</option>
-        <option value="KIDS">Kids / Cartoons</option>
-        <option value="NEWS">News</option>
-        <option value="MUSIC">Music</option>
-        <option value="ENTERTAINMENT">Entertainment</option>
-        <option value="DOCUMENTARY">Documentary</option>
-      </select>
-      <button id="ccSave" type="button" class="btn primary">${escapeHtml(t('save'))}</button>
+      <div class="form-field-group">
+        <label class="form-label" for="ccName">${escapeHtml(t('channel_name_label'))}</label>
+        <input id="ccName" class="field" placeholder="${escapeHtml(t('channel_name'))}" />
+      </div>
+      <div class="form-field-group">
+        <label class="form-label" for="ccUrls">${escapeHtml(t('channel_urls_label'))}</label>
+        <textarea id="ccUrls" class="field" dir="ltr" rows="3" placeholder="https://.../stream.m3u8"></textarea>
+      </div>
+      <div class="form-field-group">
+        <label class="form-label" for="ccLogo">${escapeHtml(t('logo_label'))}</label>
+        <input id="ccLogo" class="field" dir="ltr" placeholder="https://.../logo.png" />
+      </div>
+      <div class="form-field-group">
+        <label class="form-label" for="ccCat">${escapeHtml(t('category_label'))}</label>
+        <select id="ccCat" class="field select">
+          <option value="GENERAL">${escapeHtml(t('cat_general'))}</option>
+          <option value="MOVIES">${escapeHtml(t('cat_movies'))}</option>
+          <option value="SPORTS">${escapeHtml(t('cat_sports'))}</option>
+          <option value="KIDS">${escapeHtml(t('cat_kids'))}</option>
+          <option value="NEWS">${escapeHtml(t('cat_news'))}</option>
+          <option value="MUSIC">${escapeHtml(t('cat_music'))}</option>
+          <option value="ENTERTAINMENT">${escapeHtml(t('cat_entertainment'))}</option>
+          <option value="DOCUMENTARY">${escapeHtml(t('cat_documentary'))}</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button id="ccCancel" type="button" class="btn">${escapeHtml(t('cancel'))}</button>
+        <button id="ccSave" type="button" class="btn primary">${escapeHtml(t('save'))}</button>
+      </div>
     `;
+    body.querySelector('#ccCancel').onclick = closeModal;
     body.querySelector('#ccSave').onclick = async () => {
       const name = body.querySelector('#ccName').value.trim();
       const urls = body.querySelector('#ccUrls').value.trim();
@@ -1864,10 +1995,20 @@ function openAddCustomChannelModal() {
 function openAddCustomM3uModal() {
   openModal(t('custom_add_m3u'), (body) => {
     body.innerHTML = `
-      <input id="cmName" class="field" placeholder="${escapeHtml(t('playlist_name'))}" />
-      <input id="cmUrl" class="field" dir="ltr" placeholder="https://.../list.m3u" />
-      <button id="cmSave" type="button" class="btn primary">${escapeHtml(t('save'))}</button>
+      <div class="form-field-group">
+        <label class="form-label" for="cmName">${escapeHtml(t('playlist_name_label'))}</label>
+        <input id="cmName" class="field" placeholder="${escapeHtml(t('playlist_name'))}" />
+      </div>
+      <div class="form-field-group">
+        <label class="form-label" for="cmUrl">${escapeHtml(t('playlist_url_label'))}</label>
+        <input id="cmUrl" class="field" dir="ltr" placeholder="https://.../list.m3u" />
+      </div>
+      <div class="modal-actions">
+        <button id="cmCancel" type="button" class="btn">${escapeHtml(t('cancel'))}</button>
+        <button id="cmSave" type="button" class="btn primary">${escapeHtml(t('save'))}</button>
+      </div>
     `;
+    body.querySelector('#cmCancel').onclick = closeModal;
     body.querySelector('#cmSave').onclick = async () => {
       const name = body.querySelector('#cmName').value.trim() || 'M3U';
       const url = body.querySelector('#cmUrl').value.trim();
@@ -2208,6 +2349,52 @@ function showMlEpisodeModal(series, displayTitle, seasons, seasonIdx, autoDownlo
   });
 }
 
+async function resolveAndDownloadSilently(title, servers) {
+  if (!window.tveasy.resolveStreamSilent) {
+    return openPortal({ title, servers, autoDownload: true });
+  }
+  state.portalTitle = title;
+  let cancelled = false;
+  openModal(title, (body) => {
+    body.innerHTML = `
+      <div style="display:flex;align-items:center;gap:14px;padding:10px 4px">
+        <div class="discover-spinner"></div>
+        <div class="discover-copy">
+          <strong>${escapeHtml(t('resolving_stream'))}</strong>
+          <span id="silentResolveStep" class="muted">${escapeHtml(t('resolving_server_step'))} 1 / ${Math.min(6, servers.length)}</span>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="btnCancelSilentRes" type="button" class="btn danger-outline">${escapeHtml(t('cancel'))}</button>
+      </div>
+    `;
+    body.querySelector('#btnCancelSilentRes').onclick = () => {
+      cancelled = true;
+      window.tveasy.cancelResolveSilent();
+      closeModal();
+    };
+  });
+
+  try {
+    const res = await window.tveasy.resolveStreamSilent({
+      urls: (servers || []).map((s) => s.url).filter(Boolean),
+      referer: ''
+    });
+    if (cancelled) return;
+    closeModal();
+    if (res && res.ok && res.stream && res.stream.url) {
+      await showDownloadOptions(res.stream);
+    } else if (res && !res.cancelled) {
+      toast(t('no_new_servers'));
+    }
+  } catch (e) {
+    if (!cancelled) {
+      closeModal();
+      toast(e.message || 'Download resolve failed');
+    }
+  }
+}
+
 async function playViaSweetFox(item, autoDownload) {
   let target = item;
   if (!target.tmdbId) {
@@ -2220,14 +2407,17 @@ async function playViaSweetFox(item, autoDownload) {
   if (!target || !target.tmdbId) {
     const base = String(state.settings.sweetfoxUrl || '').replace(/\/+$/, '');
     if (!base) return toast('Source URL not configured');
-    return openPortal({ title: localizedMovieTitle(item), servers: [{ label: 'Browser', url: `${base}/search/${encodeURIComponent(item.titleEn || item.title)}` }], autoDownload });
+    const fallbackUrl = `${base}/search/${encodeURIComponent(item.titleEn || item.title)}`;
+    if (autoDownload) return resolveAndDownloadSilently(localizedMovieTitle(item), [{ label: 'Source', url: fallbackUrl }]);
+    return openPortal({ title: localizedMovieTitle(item), servers: [{ label: 'Browser', url: fallbackUrl }], autoDownload });
   }
   if (target.mediaType === 'tv') {
     const seasons = await window.tveasy.fetchSweetFoxSeasons(target.tmdbId).catch(() => [{ seasonNumber: 1, episodeCount: 12, name: 'Season 1' }]);
     showSeasonModal(target, seasons, autoDownload);
   } else {
     const servers = await window.tveasy.buildSweetFoxServers({ mediaType: 'movie', tmdbId: target.tmdbId, season: 1, episode: 1 });
-    openPortal({ title: localizedMovieTitle(item), servers, autoDownload });
+    if (autoDownload) return resolveAndDownloadSilently(localizedMovieTitle(item), servers);
+    openPortal({ title: localizedMovieTitle(item), servers, autoDownload: false });
   }
 }
 
@@ -2260,10 +2450,15 @@ function showEpisodeModal(series, seasons, season, autoDownload) {
       b.onclick = async () => {
         closeModal();
         const servers = await window.tveasy.buildSweetFoxServers({ mediaType: 'tv', tmdbId: series.tmdbId, season: season.seasonNumber, episode: ep });
+        const epTitle = `${series.title} S${season.seasonNumber}E${ep}`;
+        if (autoDownload) {
+          resolveAndDownloadSilently(epTitle, servers);
+          return;
+        }
         openPortal({
-          title: `${series.title} S${season.seasonNumber}E${ep}`,
+          title: epTitle,
           servers,
-          autoDownload,
+          autoDownload: false,
           seriesCtx: { source: 'sweetfox', displayTitle: series.title, tmdbId: series.tmdbId, seasons, seasonNumber: season.seasonNumber, episodeNumber: ep }
         });
       };
@@ -2276,7 +2471,9 @@ function showEpisodeModal(series, seasons, season, autoDownload) {
 /* ===== Portal & Download Manager Chooser ===== */
 async function openPortal({ title, servers, autoDownload = false, seriesCtx = null }) {
   stopCinemaPlayback();
+  window.closeSportsInlinePlayer?.();
   closeVodPlayer();
+  document.body.classList.remove('portal-pip');
   state.portalTitle = title;
   state.portalServers = servers;
   state.portalSeriesCtx = seriesCtx || null;
@@ -2314,7 +2511,7 @@ function closePortal() {
     document.exitFullscreen().catch(() => {});
   }
   const wasOpen = document.body.classList.contains('portal-open');
-  document.body.classList.remove('portal-open');
+  document.body.classList.remove('portal-open', 'portal-pip');
   $('portalOverlay').classList.add('hidden');
   const wv = $('portalWebview');
   if (wasOpen && wv) {
@@ -2549,7 +2746,19 @@ function bindEvents() {
   vodSeekBar.onchange = endSeek;
   vodSeekBar.onpointerup = endSeek;
 
-  $('vodClose').onclick = closeVodPlayer;
+  $('vodClose').onclick = () => {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    document.body.classList.add('vod-pip');
+  };
+  $('vodHardClose')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    closeVodPlayer();
+  });
+  $('vodOverlay')?.querySelector('.vod-topbar')?.addEventListener('click', (e) => {
+    if (document.body.classList.contains('vod-pip') && !e.target.closest('button')) {
+      document.body.classList.remove('vod-pip');
+    }
+  });
   $('vodPlayPause').onclick = () => { vodVideo.paused ? vodVideo.play().catch(() => {}) : vodVideo.pause(); };
   $('vodStop').onclick = () => {
     vodVideo.pause();
@@ -2847,13 +3056,23 @@ function bindEvents() {
   $('btnChangeDownloadsFolder').onclick = handleChooseFolder;
   $('btnSettingsChooseFolder').onclick = handleChooseFolder;
 
-  // Portal
+  // Portal (Back arrow returns straight to menu with corner Mini-Player, NOT previous episode/page)
   if (!state.storeEdition && $('portalClose')) {
     $('portalClose').onclick = closePortal;
-    $('portalBack').onclick = () => { const wv = $('portalWebview'); wv.canGoBack() ? wv.goBack() : closePortal(); };
+    $('portalBack').onclick = () => {
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      document.body.classList.add('portal-pip');
+    };
+    $('portalTitle')?.addEventListener('click', () => {
+      if (document.body.classList.contains('portal-pip')) document.body.classList.remove('portal-pip');
+    });
     $('portalReload').onclick = () => $('portalWebview').reload();
     $('portalOpenExt').onclick = () => window.tveasy.openExternal($('portalWebview').src);
     $('portalFullscreen').onclick = () => {
+      if (document.body.classList.contains('portal-pip')) {
+        document.body.classList.remove('portal-pip');
+        return;
+      }
       document.fullscreenElement ? document.exitFullscreen() : $('portalOverlay').requestFullscreen().catch(() => {});
     };
     $('portalServerSelect').onchange = (e) => {
@@ -2947,7 +3166,53 @@ function bindEvents() {
         showDownloadOptions(stream);
       }
     });
+    if (window.tveasy.onDiscoverProgress) {
+      window.tveasy.onDiscoverProgress((data) => {
+        const txt = $('discoverProgressText');
+        const stxt = $('sipDiscoverProgressText');
+        const line = data?.msg || '';
+        if (txt && line) txt.textContent = line;
+        if (stxt && line) stxt.textContent = line;
+      });
+    }
+    if (window.tveasy.onSilentResolveProgress) {
+      window.tveasy.onSilentResolveProgress((data) => {
+        const el = $('silentResolveStep');
+        if (el && data?.index && data?.total) {
+          el.textContent = `${t('resolving_server_step')} ${data.index} / ${data.total}`;
+        }
+      });
+    }
   }
+  $('btnCancelDiscover')?.addEventListener('click', () => {
+    window.tveasy.cancelDiscoverServers?.();
+    hideDiscoverOverlay();
+  });
+  setupFsIdleAutoHide();
+}
+
+let fsIdleTimer = null;
+function setupFsIdleAutoHide() {
+  const getTargets = () => [
+    $('portalOverlay'),
+    $('vodVideoShell'),
+    $('videoShell'),
+    $('sipVideoShell')
+  ].filter(Boolean);
+  const clearAll = () => getTargets().forEach((el) => el.classList.remove('fs-idle'));
+  const bump = () => {
+    clearTimeout(fsIdleTimer);
+    clearAll();
+    const fsEl = document.fullscreenElement;
+    if (!fsEl) return;
+    fsIdleTimer = setTimeout(() => {
+      if (document.fullscreenElement === fsEl) fsEl.classList.add('fs-idle');
+    }, 2200);
+  };
+  ['mousemove', 'pointermove', 'mousedown', 'keydown', 'touchstart'].forEach((ev) => {
+    window.addEventListener(ev, bump, { passive: true });
+  });
+  document.addEventListener('fullscreenchange', bump);
 }
 
 function appendInlineRuns(el, runs) {

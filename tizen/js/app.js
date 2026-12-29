@@ -224,12 +224,22 @@
     return arr;
   }
 
+  function flagHtml(code) {
+    var upper = String(code || '').toUpperCase();
+    if (upper === 'IR' || upper === 'IR_SAT') return '<img class="tz-flag-img" src="img/flags/ir.png" alt="IR" />';
+    if (upper === 'SPORTS') return '<span class="tz-flag-badge">⚽</span>';
+    if (upper === 'KIDS') return '<span class="tz-flag-badge">★</span>';
+    if (upper === 'FAV') return '<span class="tz-flag-badge">♥</span>';
+    if (upper === 'CUSTOM') return '<span class="tz-flag-badge">+</span>';
+    return '<img class="tz-flag-img" src="img/flags/' + upper.toLowerCase() + '.png" alt="' + upper + '" onerror="this.style.display=\'none\'" />';
+  }
+
   function renderCountries() {
     var host = document.getElementById('countryList');
     host.innerHTML = '';
     var favBtn = document.createElement('button');
     favBtn.className = 'list-item focusable' + (activeCountry === 'FAV' ? ' selected' : '');
-    favBtn.textContent = state.lang === 'fa' ? 'علاقه‌مندی‌ها' : 'Favorites';
+    favBtn.innerHTML = flagHtml('FAV') + '<span>' + (state.lang === 'fa' ? 'علاقه‌مندی‌ها' : 'Favorites') + '</span>';
     favBtn.onclick = function () { activeCountry = 'FAV'; renderCountries(); renderChannels(); };
     host.appendChild(favBtn);
 
@@ -241,7 +251,7 @@
       (function (c) {
         var btn = document.createElement('button');
         btn.className = 'list-item focusable' + (c.code === activeCountry ? ' selected' : '');
-        btn.textContent = state.lang === 'fa' ? c.fa : c.en;
+        btn.innerHTML = flagHtml(c.code) + '<span>' + (state.lang === 'fa' ? c.fa : c.en) + '</span>';
         btn.onclick = function () {
           activeCountry = c.code;
           renderCountries();
@@ -273,7 +283,7 @@
         var sel = Boolean(workingCountrySet[c.code]);
         var tile = document.createElement('button');
         tile.className = 'tz-country-tile focusable' + (sel ? ' selected' : '');
-        tile.textContent = (state.lang === 'fa' ? c.fa : c.en) + (sel ? '  ✓' : '  +');
+        tile.innerHTML = flagHtml(c.code) + '<span>' + (state.lang === 'fa' ? c.fa : c.en) + (sel ? '  ✓' : '  +') + '</span>';
         tile.onclick = function () {
           if (workingCountrySet[c.code]) delete workingCountrySet[c.code];
           else workingCountrySet[c.code] = true;

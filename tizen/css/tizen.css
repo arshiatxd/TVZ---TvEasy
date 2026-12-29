@@ -358,6 +358,36 @@ html, body {
   gap: 12px;
   align-content: flex-start;
 }
+.tz-flag-img {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: rgba(255, 255, 255, 0.06);
+  padding: 0;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  display: inline-block;
+}
+.tz-flag-badge {
+  width: 34px;
+  height: 24px;
+  border-radius: 4px;
+  background: rgba(59, 130, 246, 0.18);
+  color: var(--accent);
+  font-size: 0.72em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.list-item > span:last-child,
+.tz-country-tile > span:last-child {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .tz-country-tile {
   width: 262px;
   padding: 16px 18px;
@@ -369,7 +399,8 @@ html, body {
   font-weight: 700;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
+  gap: 10px;
   cursor: pointer;
 }
 .tz-country-tile.selected {

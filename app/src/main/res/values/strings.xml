@@ -419,4 +419,18 @@
     <string name="anime_top_rated">Top Rated Anime</string>
     <string name="settings_general">General</string>
     <string name="settings_about">About</string>
+    <string name="iranian_animations">Iranian Animations &amp; Cartoons</string>
+    <string name="dubbed_cartoons">Persian-Dubbed Anime &amp; Animations</string>
+    <string name="discover_servers_title">Searching for new servers…</string>
+    <string name="discover_servers_testing">Testing mirrors (%1$d/%2$d)…</string>
+    <string name="discover_servers_found">%1$d new server(s) found</string>
+    <string name="discover_servers_none">No new working servers found</string>
+    <string name="find_new_servers">Find Servers</string>
+    <string name="syncing_broadcaster">Syncing %1$s channels…</string>
+    <string name="sport_status_all">All Status</string>
+    <string name="sport_status_upcoming">Upcoming</string>
+    <string name="sport_sort_live_first">Live First</string>
+    <string name="sport_sort_kickoff">Kickoff Time</string>
+    <string name="sport_sort_league">By League</string>
+    <string name="sport_sort_name">A–Z</string>
 </resources>

@@ -11,10 +11,10 @@
 
     <FrameLayout
         android:id="@+id/flagRing"
-        android:layout_width="46dp"
-        android:layout_height="46dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:background="@drawable/bg_flag_circle"
-        android:padding="3dp">
+        android:padding="2dp">
 
         <ImageView
             android:id="@+id/chipFlag"

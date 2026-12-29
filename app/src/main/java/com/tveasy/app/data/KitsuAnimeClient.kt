@@ -98,9 +98,15 @@ object KitsuAnimeClient {
                 val avg = attrs.optDouble("averageRating", 0.0)
                 val rating = if (avg > 0.0) String.format(java.util.Locale.US, "%.1f", avg / 10.0) else ""
                 val posterObj = attrs.optJSONObject("posterImage")
-                val posterUrl = posterObj?.optString("medium").takeIf { !it.isNullOrBlank() }
-                    ?: posterObj?.optString("large").takeIf { !it.isNullOrBlank() }
-                    ?: posterObj?.optString("small").orEmpty()
+                val posterUrl = posterObj?.optString("medium").takeIf { !it.isNullOrBlank() && it != "null" }
+                    ?: posterObj?.optString("small").takeIf { !it.isNullOrBlank() && it != "null" }
+                    ?: posterObj?.optString("large").takeIf { !it.isNullOrBlank() && it != "null" }
+                    ?: posterObj?.optString("original").takeIf { !it.isNullOrBlank() && it != "null" }
+                    .orEmpty()
+                val coverObj = attrs.optJSONObject("coverImage")
+                val backdropUrl = coverObj?.optString("large").takeIf { !it.isNullOrBlank() && it != "null" }
+                    ?: coverObj?.optString("small").takeIf { !it.isNullOrBlank() && it != "null" }
+                    ?: posterUrl
                 val subtype = attrs.optString("subtype", "TV")
                 val mediaType = if (subtype.equals("movie", true)) "movie" else "tv"
 
@@ -111,6 +117,7 @@ object KitsuAnimeClient {
                         title = title,
                         titleEn = title,
                         posterUrl = posterUrl,
+                        backdropUrl = backdropUrl,
                         rating = rating,
                         type = "Anime",
                         year = year,

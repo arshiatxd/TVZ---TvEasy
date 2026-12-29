@@ -13,11 +13,11 @@
 
     <ImageView
         android:id="@+id/chipFlag"
-        android:layout_width="24dp"
-        android:layout_height="16dp"
+        android:layout_width="22dp"
+        android:layout_height="22dp"
         android:layout_marginEnd="8dp"
         android:contentDescription="@null"
-        android:scaleType="fitXY" />
+        android:scaleType="centerCrop" />
 
     <TextView
         android:id="@+id/chipLabel"

@@ -15,7 +15,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.widget.PopupMenu
+import com.tveasy.app.ui.common.TvEasyDropdown
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
@@ -60,7 +60,7 @@ class CartoonsFragment : Fragment() {
     private lateinit var channelAdapter: ChannelRowAdapter
     private lateinit var animAdapter: AnimAdapter
 
-    private var activeSubTab = SUB_ANIME
+    private var activeSubTab = SUB_ALL
     private var animSubFilter = "all"
     private var animOriginFilter = "all"
     private var activeAnimeCategory = "ALL"
@@ -68,6 +68,8 @@ class CartoonsFragment : Fragment() {
     private var allLiveCartoons: List<PpvEvent> = emptyList()
     private var currentChannels: List<Channel> = emptyList()
     private var animItems: List<SweetFoxItem> = emptyList()
+    private var iranianAnims: List<SweetFoxItem> = emptyList()
+    private var dubbedCartoons: List<SweetFoxItem> = emptyList()
     private var animeItems: List<SweetFoxItem> = emptyList()
     private var animePopular: List<SweetFoxItem> = emptyList()
     private var animeTopRated: List<SweetFoxItem> = emptyList()
@@ -89,6 +91,13 @@ class CartoonsFragment : Fragment() {
 
         val isTv = DeviceUtils.isTv(requireContext())
         val isLandscape = resources.configuration.screenWidthDp > resources.configuration.screenHeightDp
+        if (isTv || isLandscape) {
+            val padBot = (16 * resources.displayMetrics.density).toInt()
+            binding.cartoonsShowcaseScroll.setPadding(0, 0, 0, padBot)
+            binding.cartoonsLiveList.setPadding(0, 0, 0, padBot)
+            binding.cartoonsChannelList.setPadding(0, 0, 0, padBot)
+            binding.cartoonsAnimGrid.setPadding(0, 0, 0, padBot)
+        }
 
         liveAdapter = LiveCartoonAdapter { ev -> openLiveCartoon(ev) }
         val liveLm = if (isTv || isLandscape) GridLayoutManager(requireContext(), 2) else LinearLayoutManager(requireContext())
@@ -142,6 +151,7 @@ class CartoonsFragment : Fragment() {
         binding.cartoonsAnimGrid.adapter = animAdapter
         binding.cartoonsAnimGrid.itemAnimator = null
 
+        binding.tabCartoonsAll.setOnClickListener { switchSubTab(SUB_ALL) }
         binding.tabCartoonsAnime.setOnClickListener { switchSubTab(SUB_ANIME) }
         binding.tabCartoonsAnimations.setOnClickListener { switchSubTab(SUB_ANIMATIONS) }
         binding.tabCartoonsChannels.setOnClickListener { switchSubTab(SUB_CHANNELS) }
@@ -149,6 +159,7 @@ class CartoonsFragment : Fragment() {
 
         binding.btnRefreshCartoons.setOnClickListener {
             when (activeSubTab) {
+                SUB_ALL -> { loadAnime(); loadAnimations(); loadCartoonChannels() }
                 SUB_ANIME -> loadAnime()
                 SUB_LIVE -> loadLiveCartoons()
                 SUB_CHANNELS -> syncCartoonChannels()
@@ -170,15 +181,15 @@ class CartoonsFragment : Fragment() {
                     currentQuery = q.trim()
                     applyLiveFilter()
                     loadCartoonChannels()
-                    if (activeSubTab == SUB_ANIMATIONS) loadAnimations()
-                    if (activeSubTab == SUB_ANIME) loadAnime()
+                    if (activeSubTab == SUB_ANIMATIONS || activeSubTab == SUB_ALL) loadAnimations()
+                    if (activeSubTab == SUB_ANIME || activeSubTab == SUB_ALL) loadAnime()
                 }
             }
         })
 
         setupCartoonDropdowns()
         val legacyWv = AudioRouteFixer.detectWebViewMajorVersion(requireContext()) in 1..79
-        switchSubTab(if (legacyWv) SUB_CHANNELS else SUB_ANIME)
+        switchSubTab(if (legacyWv) SUB_CHANNELS else SUB_ALL)
 
         viewLifecycleOwner.lifecycleScope.launch {
             app.repository.ensureStarterSeeded()
@@ -197,26 +208,26 @@ class CartoonsFragment : Fragment() {
 
     private fun switchSubTab(tab: Int) {
         activeSubTab = tab
+        binding.tabCartoonsAll.isSelected = tab == SUB_ALL
         binding.tabCartoonsAnime.isSelected = tab == SUB_ANIME
         binding.tabCartoonsLive.isSelected = tab == SUB_LIVE
         binding.tabCartoonsChannels.isSelected = tab == SUB_CHANNELS
         binding.tabCartoonsAnimations.isSelected = tab == SUB_ANIMATIONS
         binding.cartoonsLiveList.visibility = if (tab == SUB_LIVE) View.VISIBLE else View.GONE
         binding.cartoonsChannelList.visibility = if (tab == SUB_CHANNELS) View.VISIBLE else View.GONE
-        binding.cartoonsFilterBar.visibility = if (tab == SUB_ANIMATIONS || tab == SUB_ANIME) View.VISIBLE else View.GONE
-        val usePhoneShowcase = !DeviceUtils.isTv(requireContext()) && currentQuery.isBlank() &&
-            activeAnimeCategory == "ALL" && animSubFilter == "all" && animOriginFilter == "all" &&
-            (tab == SUB_ANIME || tab == SUB_ANIMATIONS)
-        binding.cartoonsShowcaseScroll.visibility = if (usePhoneShowcase) View.VISIBLE else View.GONE
-        binding.cartoonsAnimGrid.visibility = if (!usePhoneShowcase && (tab == SUB_ANIMATIONS || tab == SUB_ANIME)) View.VISIBLE else View.GONE
-        if (tab == SUB_ANIME) {
-            if (animeItems.isEmpty()) loadAnime() else {
-                animAdapter.submit(animeItems)
-                if (usePhoneShowcase) renderCartoonShowcase()
-            }
+        val isMedia = tab == SUB_ALL || tab == SUB_ANIMATIONS || tab == SUB_ANIME
+        binding.cartoonsFilterBar.visibility = if (isMedia) View.VISIBLE else View.GONE
+        val useShowcase = currentQuery.isBlank() &&
+            activeAnimeCategory == "ALL" && animSubFilter == "all" && animOriginFilter == "all" && isMedia
+        binding.cartoonsShowcaseScroll.visibility = if (useShowcase) View.VISIBLE else View.GONE
+        binding.cartoonsAnimGrid.visibility = if (!useShowcase && isMedia) View.VISIBLE else View.GONE
+        if (tab == SUB_ALL || tab == SUB_ANIME) {
+            if (animeItems.isEmpty()) loadAnime()
+            if (tab == SUB_ALL && animItems.isEmpty()) loadAnimations()
+            applyAnimeOrAnimGrid()
         } else if (tab == SUB_ANIMATIONS) {
             applyAnimFilter()
-            if (usePhoneShowcase) renderCartoonShowcase()
+            if (useShowcase) renderCartoonShowcase()
         } else if (tab == SUB_CHANNELS && currentChannels.size <= 4) {
             syncCartoonChannels()
         }
@@ -259,12 +270,11 @@ class CartoonsFragment : Fragment() {
             animeAdventure = animeResults[5]
             animeComedy = animeResults[6]
             animeFantasy = animeResults[7]
-            if (activeSubTab == SUB_ANIME) {
-                animAdapter.submit(sortCartoonItems(animeItems))
-                val showSc = !DeviceUtils.isTv(requireContext()) && currentQuery.isBlank() && activeAnimeCategory == "ALL" && animSubFilter == "all" && animOriginFilter == "all" && animeItems.isNotEmpty()
+            if (activeSubTab == SUB_ALL || activeSubTab == SUB_ANIME) {
+                val showSc = currentQuery.isBlank() && activeAnimeCategory == "ALL" && animSubFilter == "all" && animOriginFilter == "all" && animeItems.isNotEmpty()
                 binding.cartoonsShowcaseScroll.visibility = if (showSc) View.VISIBLE else View.GONE
                 binding.cartoonsAnimGrid.visibility = if (showSc) View.GONE else View.VISIBLE
-                if (showSc) renderCartoonShowcase()
+                if (showSc) renderCartoonShowcase() else applyAnimeOrAnimGrid()
             }
             updateEmptyState()
         }
@@ -324,17 +334,16 @@ class CartoonsFragment : Fragment() {
                 Triple("fantasy", "all", R.string.anime_fantasy),
                 Triple("ALL", "dubbed", R.string.media_dubbed)
             )
-            val popup = PopupMenu(requireContext(), anchor)
-            opts.forEachIndexed { idx, (_, _, res) -> popup.menu.add(0, idx, idx, getString(res)) }
-            popup.setOnMenuItemClickListener { item ->
-                val (cat, sub, _) = opts[item.itemId]
+            val selIdx = opts.indexOfFirst { (cat, sub, _) ->
+                if (animSubFilter == "dubbed") sub == "dubbed" else (sub == "all" && cat == activeAnimeCategory)
+            }
+            TvEasyDropdown.show(anchor, opts.map { getString(it.third) }, selIdx) { idx ->
+                val (cat, sub, _) = opts[idx]
                 activeAnimeCategory = cat
                 animSubFilter = sub
                 updateCartoonDropdownLabels()
                 applyAnimeOrAnimGrid()
-                true
             }
-            popup.show()
         }
 
         binding.btnCartoonSort.setOnClickListener { anchor ->
@@ -343,16 +352,13 @@ class CartoonsFragment : Fragment() {
                 "newest" to R.string.sort_newest,
                 "rating" to R.string.sort_rating
             )
-            val popup = PopupMenu(requireContext(), anchor)
-            opts.forEachIndexed { idx, (_, res) -> popup.menu.add(0, idx, idx, getString(res)) }
-            popup.setOnMenuItemClickListener { item ->
-                activeSort = opts[item.itemId].first
+            val selIdx = opts.indexOfFirst { it.first == activeSort }
+            TvEasyDropdown.show(anchor, opts.map { getString(it.second) }, selIdx) { idx ->
+                activeSort = opts[idx].first
                 updateCartoonDropdownLabels()
                 if (binding.cartoonsShowcaseScroll.visibility == View.VISIBLE) renderCartoonShowcase()
                 else applyAnimeOrAnimGrid()
-                true
             }
-            popup.show()
         }
 
         binding.btnCartoonOrigin.setOnClickListener { anchor ->
@@ -361,21 +367,18 @@ class CartoonsFragment : Fragment() {
                 "iranian" to R.string.media_iranian,
                 "foreign" to R.string.media_foreign
             )
-            val popup = PopupMenu(requireContext(), anchor)
-            opts.forEachIndexed { idx, (_, res) -> popup.menu.add(0, idx, idx, getString(res)) }
-            popup.setOnMenuItemClickListener { item ->
-                animOriginFilter = opts[item.itemId].first
+            val selIdx = opts.indexOfFirst { it.first == animOriginFilter }
+            TvEasyDropdown.show(anchor, opts.map { getString(it.second) }, selIdx) { idx ->
+                animOriginFilter = opts[idx].first
                 updateCartoonDropdownLabels()
                 applyAnimeOrAnimGrid()
-                true
             }
-            popup.show()
         }
     }
 
     private fun applyAnimeOrAnimGrid() {
         val noFilter = currentQuery.isBlank() && activeAnimeCategory == "ALL" && animSubFilter == "all" && animOriginFilter == "all"
-        if (!DeviceUtils.isTv(requireContext()) && noFilter && (activeSubTab == SUB_ANIME || activeSubTab == SUB_ANIMATIONS)) {
+        if (noFilter && (activeSubTab == SUB_ALL || activeSubTab == SUB_ANIME || activeSubTab == SUB_ANIMATIONS)) {
             binding.cartoonsShowcaseScroll.visibility = View.VISIBLE
             binding.cartoonsAnimGrid.visibility = View.GONE
             renderCartoonShowcase()
@@ -388,16 +391,17 @@ class CartoonsFragment : Fragment() {
         binding.cartoonsShowcaseScroll.visibility = View.GONE
         binding.cartoonsAnimGrid.visibility = View.VISIBLE
         val base = when {
-            animSubFilter == "dubbed" -> animItems.filter { it.dubbed || it.bilingual }
+            animSubFilter == "dubbed" -> (dubbedCartoons + animItems.filter { it.dubbed || it.bilingual })
             activeAnimeCategory == "action" -> animeAction
             activeAnimeCategory == "adventure" -> animeAdventure
             activeAnimeCategory == "comedy" -> animeComedy
             activeAnimeCategory == "fantasy" -> animeFantasy
+            activeSubTab == SUB_ALL -> iranianAnims + dubbedCartoons + animeItems + animItems + animePopular
             else -> animeItems + animePopular + animeTopRated
         }
         val filtered = sortCartoonItems(base.filter {
             (animOriginFilter != "iranian" || it.isIranian) && (animOriginFilter != "foreign" || !it.isIranian)
-        }.distinctBy { it.title.lowercase() })
+        }.distinctBy { MovieLandApiClient.normalizeTitleKey(it.titleEn.ifBlank { it.title }) })
         animAdapter.submit(filtered)
         updateEmptyState()
     }
@@ -449,7 +453,7 @@ class CartoonsFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             _binding?.cartoonsProgress?.visibility = View.VISIBLE
             val q = currentQuery
-            val (sfList, mlList) = coroutineScope {
+            val (sfList, mlList, irTmdb, mlDubbed) = coroutineScope {
                 val sfDef = async {
                     if (animOriginFilter == "iranian" || (q.isNotBlank() && MovieLandApiClient.hasPersian(q))) emptyList()
                     else if (q.isNotBlank()) app.sweetFoxClient.searchTitles(q, 1).getOrDefault(emptyList())
@@ -460,17 +464,43 @@ class CartoonsFragment : Fragment() {
                     if (q.isNotBlank()) app.movieLandClient.searchTitles(q, 1).getOrDefault(emptyList())
                     else app.movieLandClient.fetchCatalog("all", 16, 1, 18, animOriginFilter).getOrDefault(emptyList())
                 }
-                sfDef.await() to mlDef.await()
+                val irDef = async {
+                    if (q.isNotBlank()) emptyList()
+                    else app.sweetFoxClient.fetchIranianAnimations().getOrDefault(emptyList())
+                }
+                val dubDef = async {
+                    if (q.isNotBlank()) emptyList()
+                    else app.movieLandClient.fetchDubbedCartoons(18).getOrDefault(emptyList())
+                }
+                listOf(sfDef.await(), mlDef.await(), irDef.await(), dubDef.await())
             }
             if (_binding == null) return@launch
             binding.cartoonsProgress.visibility = View.INVISIBLE
-            animItems = app.sweetFoxClient.enrichBrokenPosters(MovieLandApiClient.mergeAndDedupeMedia(sfList, mlList), 28)
-            applyAnimFilter()
+            animItems = app.sweetFoxClient.enrichBrokenPosters(MovieLandApiClient.mergeAndDedupeMedia(sfList, mlList), 24)
+            if (q.isBlank()) {
+                iranianAnims = app.sweetFoxClient.enrichBrokenPosters(irTmdb, 16)
+                    .distinctBy { MovieLandApiClient.normalizeTitleKey(it.titleEn.ifBlank { it.title }) }
+                    .let { list ->
+                        val seenPosters = mutableSetOf<String>()
+                        list.filter { item ->
+                            val p = item.posterUrl.trim()
+                            p.isBlank() || seenPosters.add(p)
+                        }
+                    }
+                dubbedCartoons = app.sweetFoxClient.enrichBrokenPosters(mlDubbed, 20)
+            }
+            if (activeSubTab == SUB_ALL) {
+                val showSc = currentQuery.isBlank() && activeAnimeCategory == "ALL" && animSubFilter == "all" && animOriginFilter == "all"
+                if (showSc) renderCartoonShowcase() else applyAnimeOrAnimGrid()
+            } else {
+                applyAnimFilter()
+            }
         }
     }
 
     private fun applyAnimFilter() {
-        val filtered = animItems.filter { item ->
+        val src = if (animSubFilter == "dubbed") (dubbedCartoons + animItems) else (iranianAnims + animItems)
+        val filtered = src.filter { item ->
             val subOk = when (animSubFilter) {
                 "dubbed" -> item.dubbed || item.bilingual
                 else -> true
@@ -481,10 +511,10 @@ class CartoonsFragment : Fragment() {
                 else -> true
             }
             subOk && originOk
-        }
+        }.distinctBy { MovieLandApiClient.normalizeTitleKey(it.titleEn.ifBlank { it.title }) }
         animAdapter.submit(filtered)
         if (activeSubTab == SUB_ANIMATIONS) {
-            val showSc = !DeviceUtils.isTv(requireContext()) && currentQuery.isBlank() && filtered.isNotEmpty()
+            val showSc = currentQuery.isBlank() && activeAnimeCategory == "ALL" && animSubFilter == "all" && animOriginFilter == "all" && filtered.isNotEmpty()
             binding.cartoonsShowcaseScroll.visibility = if (showSc) View.VISIBLE else View.GONE
             binding.cartoonsAnimGrid.visibility = if (showSc) View.GONE else View.VISIBLE
             if (showSc) renderCartoonShowcase()
@@ -494,7 +524,11 @@ class CartoonsFragment : Fragment() {
 
     private fun renderCartoonShowcase() {
         val b = _binding ?: return
-        val heroPool = if (activeSubTab == SUB_ANIME) animeItems else animItems
+        val heroPool = when (activeSubTab) {
+            SUB_ANIME -> animeItems
+            SUB_ANIMATIONS -> iranianAnims + animItems
+            else -> animeItems.take(3) + iranianAnims.take(1) + dubbedCartoons.take(2) + animItems
+        }
         val hero = heroPool.firstOrNull { MovieLandApiClient.isReliablePosterUrl(it.backdropUrl.ifBlank { it.posterUrl }) }
             ?: heroPool.firstOrNull()
             ?: return
@@ -514,17 +548,29 @@ class CartoonsFragment : Fragment() {
             updateCartoonDropdownLabels()
             applyAnimeOrAnimGrid()
         }
-        addCartoonShelf(container, getString(R.string.kitsu_trending), sortCartoonItems(animeItems.take(half))) { showGrid("ALL") }
-        addCartoonShelf(container, getString(R.string.kitsu_airing), sortCartoonItems(animeItems.drop(half))) { showGrid("ALL") }
-        addCartoonShelf(container, getString(R.string.anime_popular), sortCartoonItems(animePopular.ifEmpty { animeItems })) { showGrid("ALL") }
-        addCartoonShelf(container, getString(R.string.anime_top_rated), sortCartoonItems(animeTopRated.ifEmpty { animeItems.sortedByDescending { it.rating.toDoubleOrNull() ?: 0.0 } })) { showGrid("ALL") }
-        addCartoonShelf(container, getString(R.string.anime_action), sortCartoonItems(animeAction)) { showGrid("action") }
-        addCartoonShelf(container, getString(R.string.anime_adventure), sortCartoonItems(animeAdventure)) { showGrid("adventure") }
-        addCartoonShelf(container, getString(R.string.anime_comedy), sortCartoonItems(animeComedy)) { showGrid("comedy") }
-        addCartoonShelf(container, getString(R.string.anime_fantasy), sortCartoonItems(animeFantasy)) { showGrid("fantasy") }
+        if (activeSubTab == SUB_ALL || activeSubTab == SUB_ANIMATIONS) {
+            addCartoonShelf(container, getString(R.string.iranian_animations), sortCartoonItems(iranianAnims)) {
+                animOriginFilter = "iranian"; updateCartoonDropdownLabels(); applyAnimeOrAnimGrid()
+            }
+            addCartoonShelf(container, getString(R.string.dubbed_cartoons), sortCartoonItems(dubbedCartoons.ifEmpty { animItems.filter { it.dubbed || it.bilingual } })) {
+                animSubFilter = "dubbed"; updateCartoonDropdownLabels(); applyAnimeOrAnimGrid()
+            }
+        }
+        if (activeSubTab == SUB_ALL || activeSubTab == SUB_ANIME) {
+            addCartoonShelf(container, getString(R.string.kitsu_trending), sortCartoonItems(animeItems.take(half))) { showGrid("ALL") }
+            addCartoonShelf(container, getString(R.string.kitsu_airing), sortCartoonItems(animeItems.drop(half))) { showGrid("ALL") }
+            addCartoonShelf(container, getString(R.string.anime_popular), sortCartoonItems(animePopular.ifEmpty { animeItems })) { showGrid("ALL") }
+            addCartoonShelf(container, getString(R.string.anime_top_rated), sortCartoonItems(animeTopRated.ifEmpty { animeItems.sortedByDescending { it.rating.toDoubleOrNull() ?: 0.0 } })) { showGrid("ALL") }
+            addCartoonShelf(container, getString(R.string.anime_action), sortCartoonItems(animeAction)) { showGrid("action") }
+            addCartoonShelf(container, getString(R.string.anime_adventure), sortCartoonItems(animeAdventure)) { showGrid("adventure") }
+            addCartoonShelf(container, getString(R.string.anime_comedy), sortCartoonItems(animeComedy)) { showGrid("comedy") }
+            addCartoonShelf(container, getString(R.string.anime_fantasy), sortCartoonItems(animeFantasy)) { showGrid("fantasy") }
+        }
         addCartoonShelf(container, getString(R.string.featured_animations), sortCartoonItems(animItems)) { switchSubTab(SUB_ANIMATIONS) }
-        addCartoonShelf(container, getString(R.string.persian_dubbed), sortCartoonItems(animItems.filter { it.dubbed || it.bilingual })) {
-            animSubFilter = "dubbed"; updateCartoonDropdownLabels(); applyAnimeOrAnimGrid()
+        if (activeSubTab == SUB_ANIME) {
+            addCartoonShelf(container, getString(R.string.dubbed_cartoons), sortCartoonItems(dubbedCartoons.ifEmpty { animItems.filter { it.dubbed || it.bilingual } })) {
+                animSubFilter = "dubbed"; updateCartoonDropdownLabels(); applyAnimeOrAnimGrid()
+            }
         }
     }
 
@@ -632,6 +678,11 @@ class CartoonsFragment : Fragment() {
                 vh.binding.shelfPosterImg.setImageDrawable(null)
             }
             vh.binding.root.setOnClickListener { onClick(item) }
+            vh.binding.root.setOnFocusChangeListener { v, hasFocus ->
+                val scale = if (hasFocus) 1.06f else 1.0f
+                v.animate().scaleX(scale).scaleY(scale).setDuration(130L).start()
+                v.elevation = if (hasFocus) 10f else 0f
+            }
         }
         class VH(val binding: ItemShelfPosterBinding) : RecyclerView.ViewHolder(binding.root)
         class ShowAllVH(val binding: ItemShelfShowAllBinding) : RecyclerView.ViewHolder(binding.root)
@@ -642,7 +693,11 @@ class CartoonsFragment : Fragment() {
         val count = when (activeSubTab) {
             SUB_LIVE -> liveAdapter.itemCount
             SUB_CHANNELS -> channelAdapter.itemCount
-            else -> animAdapter.itemCount
+            else -> if (binding.cartoonsShowcaseScroll.visibility == View.VISIBLE) {
+                binding.cartoonsShelvesContainer.childCount
+            } else {
+                animAdapter.itemCount
+            }
         }
         binding.cartoonsEmptyText.visibility =
             if (count == 0 && binding.cartoonsProgress.visibility != View.VISIBLE) View.VISIBLE else View.GONE
@@ -927,5 +982,6 @@ class CartoonsFragment : Fragment() {
         private const val SUB_CHANNELS = 1
         private const val SUB_ANIMATIONS = 2
         private const val SUB_ANIME = 3
+        private const val SUB_ALL = 4
     }
 }

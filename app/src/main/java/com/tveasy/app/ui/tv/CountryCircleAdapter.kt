@@ -58,10 +58,6 @@ class CountryCircleAdapter(
     }
 
     inner class RailVH(private val b: ItemCountryRailBinding) : RecyclerView.ViewHolder(b.root) {
-        init {
-            ViewUtils.applyCircleClip(b.chipFlag)
-        }
-
         fun bind(item: CountryCircleItem, isActive: Boolean) {
             b.chipLabel.text = item.label
             b.chipLabel.setTextColor(
@@ -71,6 +67,7 @@ class CountryCircleAdapter(
                 )
             )
             b.chipFlag.setImageResource(item.flagRes)
+            ViewUtils.applyCircleClip(b.chipFlag)
             b.flagRing.setBackgroundResource(
                 if (isActive) R.drawable.bg_flag_circle_selected else R.drawable.bg_flag_circle
             )
@@ -102,10 +99,6 @@ class CountryCircleAdapter(
     }
 
     inner class CircleVH(private val b: ItemCountryCircleBinding) : RecyclerView.ViewHolder(b.root) {
-        init {
-            ViewUtils.applyCircleClip(b.chipFlag)
-        }
-
         fun bind(item: CountryCircleItem, isActive: Boolean) {
             b.chipLabel.text = item.label
             b.chipLabel.setTextColor(
@@ -115,6 +108,7 @@ class CountryCircleAdapter(
                 )
             )
             b.chipFlag.setImageResource(item.flagRes)
+            ViewUtils.applyCircleClip(b.chipFlag)
             b.flagRing.setBackgroundResource(
                 if (isActive) R.drawable.bg_flag_circle_selected else R.drawable.bg_flag_circle
             )

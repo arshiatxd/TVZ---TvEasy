@@ -483,6 +483,7 @@ function sortServersForTurkeyIp(servers, countryCode, preferIranHalfPrice = fals
       }
       if (s.geoBlockedHint) return 2;
       if (isIran && !preferIranHalfPrice && u.includes('telewebion.ir')) return 1;
+      if (!preferIranHalfPrice && /(akamaized\.net|cloudfront\.net|cdn77\.org|persiana\.live|ard-mcdn\.de|antik\.sk|cdn-redge\.media|wns\.live|4utv\.live|247box\.live)/.test(u)) return -1;
       return 0;
     };
     const diff = score(a) - score(b);

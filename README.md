@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/promo-hero.png" alt="TvEasy Desktop Showcase" width="100%" />
+  <img src="docs/images/promo-hero.png" alt="TvEasy v0.9 Showcase" width="100%" />
 </p>
 
 ---
@@ -21,49 +21,42 @@
 ## Showcase
 
 <p align="center">
-  <img src="docs/images/promo-live-tv.png" alt="TvEasy Multi-Server Live TV & Sports" width="100%" />
+  <img src="docs/images/promo-devices.png" alt="TvEasy Across Desktop, Android TV, Phone & Web" width="100%" />
 </p>
 
 <p align="center">
-  <img src="docs/images/promo-android.png" alt="TvEasy Android — Persian Dubs & Server Picker" width="100%" />
+  <img src="docs/images/promo-android.png" alt="TvEasy Android — Circular Flags, Cartoons, Sports & Movies" width="100%" />
 </p>
 
 ## Screenshots
 
 ### Windows Desktop
-| Live TV (Persian RTL — 3-Column) | Movies & Series (`All / Iranian / Foreign`) |
+| Live TV (Persian RTL — 3-Column) | Cartoons & Anime (`All` Default) |
 | :---: | :---: |
-| <img src="docs/images/desktop-tv-fa.png" alt="Windows Live TV" width="100%" /> | <img src="docs/images/desktop-movies-en.png" alt="Windows Movies & Series" width="100%" /> |
-| **Live Sports & Category Filters** | **In-Place VOD Player (`MovieLand` / Half-Price)** |
-| <img src="docs/images/desktop-sports-en.png" alt="Windows Live Sports" width="100%" /> | <img src="docs/images/desktop-vod-fa.png" alt="Windows VOD Player" width="100%" /> |
+| <img src="docs/images/desktop-tv-fa.png" alt="Windows Live TV" width="100%" /> | <img src="docs/images/desktop-cartoons-fa.png" alt="Windows Cartoons & Anime" width="100%" /> |
+| **Live Sports & YouTube-Style Player** | **Movies & Series (`All / Iranian / Foreign`)** |
+| <img src="docs/images/desktop-sports-fa.png" alt="Windows Live Sports" width="100%" /> | <img src="docs/images/desktop-movies-fa.png" alt="Windows Movies & Series" width="100%" /> |
 
 ### Android (Phone & TV)
-| Live TV (English) | Live TV (Persian) | Movies & Series | Server Picker (`Iran *` / Foreign) |
+| Live TV (Circular Flags) | `+ Add Country` (43 Flags) | Movies & Series | Sports (Dropdown Filters) |
 | :---: | :---: | :---: | :---: |
-| <img src="docs/images/android-tv-list-en.jpg" alt="Android Live TV EN" width="190" /> | <img src="docs/images/android-tv-list-fa.jpg" alt="Android Live TV FA" width="190" /> | <img src="docs/images/android-movies-en.jpg" alt="Android Movies" width="190" /> | <img src="docs/images/android-server-picker-en.jpg" alt="Android Server Picker EN" width="190" /> |
+| <img src="docs/images/phone-tv.png" alt="Android Live TV" width="190" /> | <img src="docs/images/phone-flags.png" alt="Android Add Country Flags" width="190" /> | <img src="docs/images/phone-movies.png" alt="Android Movies" width="190" /> | <img src="docs/images/phone-sports.png" alt="Android Sports" width="190" /> |
 
-| Live Sports Player (Android) | Dual-Audio & Subtitles (Android VOD) |
+| Phone Landscape (Side Rail & 2-Col Sports) | Android TV Home |
 | :---: | :---: |
-| <img src="docs/images/android-player-live.jpg" alt="Android Live Sports Player" width="420" /> | <img src="docs/images/android-player-vod.jpg" alt="Android VOD Audio & Subtitles" width="420" /> |
+| <img src="docs/images/phone-sports-land.png" alt="Android Phone Landscape Sports" width="420" /> | <img src="docs/images/tv-home.png" alt="Android TV Home" width="420" /> |
 
 ---
 
-## Key Features (`v0.8`)
+## Key Features (`v0.9`)
 
-- **Android TV, Android Phone & Windows Desktop (`Portable`, `Setup`, & `Microsoft Store .appx`)**
-  - **Android TV (`tv` flavor):** Remote-friendly 3-column D-Pad layout, **Font Size** moved to the top of Settings (with Android 8 `fontScale` override fix + **TV Jumbo 145%** preset), embedded **LibVLC 3.6.5**, virtual cursor, and full **Fullscreen + Video Control HUD** inside Movies/Sports/Cartoons portals (`-10s`/`+10s`, Play/Pause, Mute, Server Picker, Native Player handoff).
-  - **Android Phone (`phone` flavor):** Touch UI with Android 15 / 3-button nav safe insets and **silent-phone volume protection** (never unmutes or raises volume when opening a stream while muted).
-  - **Windows Desktop (`windows/`):** Compact matte **3-column TV-style layout**, bare transparent logo, circular vector flags for 28+ countries, flag-based language dropdown, Dark & Light themes, RTL/LTR, floating corner mini-player, true portal fullscreen, and **Setup**, **Portable**, and **Microsoft Store (`.appx`)** packages.
-- **Iran Satellite Connectivity & Multi-Server Auto-Failover**
-  - Chained **Multi-DoH** DNS fallback (**Cloudflare → Google → Quad9**) with automatic **Iran ISP DNS sinkhole bypass (`10.10.34.*`)** and Turkey sinkhole detection (`195.175.254.2`).
-  - Automatic **LibVLC → DoH-protected ExoPlayer** fallback when all servers fail, refreshed **BBC Persian, Iran International, VOA Persian, MBC Persia, Persiana Sport, and GEM** mirrors (`329` bundled servers across `113` channels), and clear ISP-filtering hint when a satellite host requires VPN/Proxy.
-- **MovieLand + SweetFox Zero-Duplicate Archive, Dual Audio & Origin Toggle**
-  - Composable **All / Iranian / Foreign** origin toggle (default: **All**) placed below **Open in Browser** across Movies, Series, Persian Dub, all Genres, Search, and Cartoon Animations.
-  - Localized Persian titles with simultaneous Persian + English search, **Iran Server (MovieLand)** half-price `*` flag badge vs **Foreign Server (SweetFox)** chooser, and **single-stream invariant** (zero overlapping audio when switching from floating mini-player).
-  - Full VOD controls: seekbar, `-10s`/`+10s`, Stop, real HLS quality selector (`Auto`, `240p`–`1080p`), speed (`0.75x`–`2x`), dual audio (Persian Dub / Original), HLS + local `.srt`/`.vtt` subtitles (Windows).
-- **Sports, Cartoons, Custom `+` Tab & Offline Downloads**
-  - Soccer-ball Sports tab with live count, sport filters, and unrelated streams removed; dedicated **Cartoons** tab (Live 24/7, Cartoon TV, Animations); dedicated **`+` Custom Channels** tab (multi-server channels + M3U playlists).
-  - Built-in direct + HLS (AES-128) downloader, **IDM / FDM** (Windows) & **ADM / 1DM** (Android) handoff, and custom download folder.
+- **True 1:1 Circular Flags for All 43 Countries:** Crisp, unclipped circular flags across Windows, Android Phone, Android TV, Samsung Tizen, and Web — including the **Lion-and-Sun Iran flag**, full **UAE red hoist bar**, **Saudi shahada/sword**, **Iraq**, and traditional **Afghanistan** tricolor.
+- **Global Diaspora & Europe / Germany Support (`204` Starter Channels):** `starterVersion = 13` adds 19 verified live Germany (`DE`) and global Iranian Satellite (`IR_SAT`) channels plus 20 backup mirrors (total **`204` starter channels** synced across all platforms), with global CDN tier ranking when Iran half-price mode is off.
+- **In-Place YouTube-Style Sports Player & Accurate Broadcasters:** Windows plays Sports broadcasters inline with a full YouTube-style Live HUD (red progress line, NO timestamp, Prev/Play-Pause/Next, Mute+Volume, `S1` server & Quality popovers, Fav, Reload, PiP, Fullscreen, Find Servers). ESPN schedule cards show **real verified broadcasters only** (zero fake injections) with broadcaster logos and on-demand country sync.
+- **Android Sports Dropdowns, Phone Landscape Rail & Matte Pill Nav:** Compact single-row matte dropdowns (`Sport / Status / Sort`) on Android Sports matching Movies & Cartoons, scrollable Hero card, automatic side-rail navigation + 2-column grids in Phone Landscape, and a unified icon-only matte bottom pill in Portrait.
+- **Cartoons `All` Default, Iranian Animations & Persian-Dubbed Content:** Default `All` tab blends Kitsu Anime, Iranian Animations, Persian-Dubbed cartoons, Kids TV, and 24/7 streams with cached TMDB artwork enrichment and clean empty-state handling.
+- **Silent Desktop Downloads, Corner Mini-Player & Auto-Discover Servers:** Silent in-app downloads on Windows, Back arrow returns straight to the menu with corner mini-player (`portal-pip` / `vod-pip`), fullscreen top-bar auto-hide, **+12% larger** status/discover overlays, and cancelable automatic new-server discovery when all servers fail.
+- **Cross-Platform Editions:** Android TV (`tv`), Android Phone (`phone`), Windows x64 (`Setup.exe`, `Portable.exe`, `Portable.zip`), DMCA-safe Microsoft Store (`.appx`), and Samsung Smart TV (`Tizen .wgt` 3.0–8.0+).
 
 ## Release Downloads (`v0.9` — 12 Files)
 
@@ -99,4 +92,4 @@ npm run build:win    # Portable + NSIS Setup EXEs
 npm run build:store  # Microsoft Store .appx package
 ```
 
-> **Microsoft Partner Center Note:** Before uploading `TvEasy-Windows-v0.8-Store.appx` to Microsoft Store, replace `build.appx.identityName`, `build.appx.publisher`, and `build.appx.publisherDisplayName` in `windows/package.json` with the exact values assigned to your app in Partner Center.
+> **Microsoft Partner Center Note:** Before uploading `TvEasy-Windows-v0.9-Store.appx` to Microsoft Store, replace `build.appx.identityName`, `build.appx.publisher`, and `build.appx.publisherDisplayName` in `windows/package.json` with the exact values assigned to your app in Partner Center.

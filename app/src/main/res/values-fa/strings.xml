@@ -419,4 +419,18 @@
     <string name="anime_top_rated">برترین امتیازها</string>
     <string name="settings_general">عمومی</string>
     <string name="settings_about">درباره و آپدیت</string>
+    <string name="iranian_animations">انیمیشن و کارتون‌های ایرانی</string>
+    <string name="dubbed_cartoons">انیمه و انیمیشن‌های دوبله فارسی</string>
+    <string name="discover_servers_title">در حال جستجوی سرور جدید…</string>
+    <string name="discover_servers_testing">بررسی سرورهای جدید (%1$d/%2$d)…</string>
+    <string name="discover_servers_found">%1$d سرور جدید اضافه شد</string>
+    <string name="discover_servers_none">سرور فعال جدیدی پیدا نشد</string>
+    <string name="find_new_servers">سرور جدید</string>
+    <string name="syncing_broadcaster">در حال همگام‌سازی کانال‌های %1$s…</string>
+    <string name="sport_status_all">همه وضعیت‌ها</string>
+    <string name="sport_status_upcoming">پیش‌رو</string>
+    <string name="sport_sort_live_first">اولویت زنده</string>
+    <string name="sport_sort_kickoff">زمان شروع</string>
+    <string name="sport_sort_league">بر اساس لیگ</string>
+    <string name="sport_sort_name">الفبایی</string>
 </resources>

@@ -83,6 +83,7 @@ function parseMovieLandItem(obj, forcedMediaType = null) {
     id: String(obj.uid || obj.id || obj.slug || ''),
     mlUid: obj.uid ? String(obj.uid) : (obj.id ? String(obj.id) : null),
     mlSlug: obj.slug ? String(obj.slug) : null,
+    imdbId: obj.imdb_id ? String(obj.imdb_id).trim() : null,
     tmdbId: null,
     title: titleEn || titleFa || t1 || t2,
     titleEn: titleEn || t1 || t2,
@@ -215,11 +216,11 @@ async function gql(query, variables = {}, ua = DEFAULT_UA) {
   }
 }
 
-async function fetchMovieLandCatalog({ filter = 'all', genreId = null, originFilter = 'all', page = 1, pageSize = 18 } = {}) {
+async function fetchMovieLandCatalog({ filter = 'all', genreId = null, genreSlugOverride = null, originFilter = 'all', page = 1, pageSize = 18 } = {}) {
   const p = Math.max(1, Number(page) || 1);
   const f = String(filter || 'all').toLowerCase();
   const origin = String(originFilter || 'all').toLowerCase();
-  const genreSlug = genreId ? mapTmdbGenreToMlSlug(genreId) : null;
+  const genreSlug = genreSlugOverride || (genreId ? mapTmdbGenreToMlSlug(genreId) : null);
   const filterInput = {};
   if (genreSlug) filterInput.genreSlugs = [genreSlug];
   if (origin === 'iranian' || f === 'iranian') filterInput.countrySlugs = ['iran'];
@@ -228,14 +229,14 @@ async function fetchMovieLandCatalog({ filter = 'all', genreId = null, originFil
   const movieQuery = `
     query($filterInput: MediaFilterInput!, $page: Int!, $pageSize: Int!) {
       movies(filterInput: $filterInput, paginationInput: { page: $page, pageSize: $pageSize }, sortingInput: {}) {
-        movies { id uid title secondary_title slug release_year rating dubbed bilingual thumbnail_url cover_url country { name } }
+        movies { id uid title secondary_title slug imdb_id release_year rating dubbed bilingual thumbnail_url cover_url country { name } }
       }
     }
   `;
   const seriesQuery = `
     query($filterInput: MediaFilterInput!, $page: Int!, $pageSize: Int!) {
       series(filterInput: $filterInput, paginationInput: { page: $page, pageSize: $pageSize }, sortingInput: {}) {
-        series { id title secondary_title slug release_year rating dubbed thumbnail_url cover_url country { name } }
+        series { id title secondary_title slug imdb_id release_year rating dubbed thumbnail_url cover_url country { name } }
       }
     }
   `;
@@ -272,8 +273,8 @@ async function searchMovieLand({ query, page = 1, pageSize = 18 } = {}) {
       search(filterInput: {}, paginationInput: { page: $page, pageSize: $pageSize }, sortingInput: {}, term: $term) {
         result {
           __typename
-          ... on MoviesEntity { id uid title secondary_title slug release_year rating dubbed bilingual thumbnail_url cover_url country { name } }
-          ... on SeriesEntity { id title secondary_title slug release_year rating dubbed thumbnail_url cover_url country { name } }
+          ... on MoviesEntity { id uid title secondary_title slug imdb_id release_year rating dubbed bilingual thumbnail_url cover_url country { name } }
+          ... on SeriesEntity { id title secondary_title slug imdb_id release_year rating dubbed thumbnail_url cover_url country { name } }
         }
       }
     }

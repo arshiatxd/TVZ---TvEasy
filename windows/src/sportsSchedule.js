@@ -15,48 +15,57 @@ const ESPN_LEAGUES = [
   { key: 'ufc', path: 'mma/ufc', name: 'UFC', nameFa: 'مبارزات UFC', sport: 'UFC' }
 ];
 
-function suggestBroadcasters(leagueKey, rawNames = []) {
+function suggestBroadcasters(_leagueKey, rawNames = []) {
   const mapped = [];
   const seen = new Set();
   const add = (label, query) => {
-    const k = label.toLowerCase();
-    if (!seen.has(k)) { seen.add(k); mapped.push({ label, query }); }
+    const clean = String(label || '').trim();
+    if (!clean) return;
+    const k = clean.toLowerCase();
+    if (!seen.has(k)) { seen.add(k); mapped.push({ label: clean, query }); }
   };
 
   for (const n of rawNames) {
-    const low = String(n || '').toLowerCase();
-    if (low.includes('espn')) add('ESPN', 'espn');
-    else if (low.includes('cbs') || low.includes('paramount')) add('CBS Sports', 'cbs sports');
+    const raw = String(n || '').trim();
+    if (!raw) continue;
+    const low = raw.toLowerCase();
+    if (low.includes('espn+')) add('ESPN+', 'espn');
+    else if (low.includes('espn2')) add('ESPN2', 'espn');
+    else if (low.includes('espn')) add('ESPN', 'espn');
+    else if (low.includes('cbs sports')) add('CBS Sports', 'cbs sports');
+    else if (low.includes('paramount')) add('Paramount+', 'paramount');
+    else if (low.includes('cbs')) add('CBS', 'cbs');
     else if (low.includes('bein')) add('beIN SPORTS', 'bein');
     else if (low.includes('dazn')) add('DAZN', 'dazn');
-    else if (low.includes('trt')) add('TRT Spor', 'trt spor');
+    else if (low.includes('trt spor')) add('TRT Spor', 'trt spor');
+    else if (low.includes('trt')) add('TRT', 'trt');
     else if (low.includes('a spor')) add('A Spor', 'a spor');
+    else if (low.includes('s sport')) add('S Sport', 's sport');
+    else if (low.includes('fs1')) add('FS1', 'fs1');
     else if (low.includes('fox')) add('FOX Sports', 'fox');
-    else if (low.includes('nbc') || low.includes('peacock')) add('NBC / Peacock', 'nbc');
-    else if (n) add(String(n).slice(0, 20), String(n).toLowerCase());
+    else if (low.includes('nbc sports')) add('NBC Sports', 'nbc sports');
+    else if (low.includes('peacock')) add('Peacock', 'peacock');
+    else if (low.includes('nbc')) add('NBC', 'nbc');
+    else if (low.includes('usa net')) add('USA Network', 'usa network');
+    else if (low.includes('universo')) add('Universo', 'universo');
+    else if (low.includes('telemundo')) add('Telemundo', 'telemundo');
+    else if (low.includes('tnt sports')) add('TNT Sports', 'tnt sports');
+    else if (low.includes('tnt')) add('TNT', 'tnt');
+    else if (low.includes('sky sport')) add('Sky Sports', 'sky sport');
+    else if (low.includes('abc')) add('ABC', 'abc');
+    else if (low.includes('sport1')) add('Sport1', 'sport1');
+    else if (low.includes('daserste') || low.includes('das erste') || low === 'ard') add('Das Erste', 'das erste');
+    else if (low.includes('zdf')) add('ZDF', 'zdf');
+    else if (low.includes('rtl')) add('RTL', 'rtl');
+    else if (low.includes('canal+')) add('Canal+', 'canal');
+    else if (low.includes('prime video')) add('Prime Video', 'prime');
+    else if (low.includes('apple tv')) add('Apple TV', 'apple');
+    else if (low.includes('irib varzesh') || low.includes('varzesh')) add('IRIB Varzesh', 'varzesh');
+    else if (low.includes('irib tv3') || low.includes('tv3')) add('IRIB TV3', 'irib tv3');
+    else if (low.includes('persiana sport')) add('Persiana Sport', 'persiana sport');
+    else add(raw.slice(0, 22), low);
   }
 
-  // Always attach playable regional sports channel fallbacks
-  if (['eng.1', 'esp.1', 'ita.1', 'ger.1', 'fra.1', 'uefa.champions'].includes(leagueKey)) {
-    add('IRIB TV3', 'irib tv3');
-    add('IRIB Varzesh', 'varzesh');
-    add('Persiana Sport', 'persiana sport');
-    add('beIN SPORTS', 'bein');
-  } else if (leagueKey === 'tur.1') {
-    add('beIN SPORTS', 'bein');
-    add('A Spor', 'a spor');
-    add('TRT Spor', 'trt spor');
-  } else if (leagueKey === 'ksa.1') {
-    add('Al Iraqia Sport', 'iraqia');
-    add('IRIB Varzesh', 'varzesh');
-    add('beIN SPORTS', 'bein');
-  } else if (leagueKey === 'nba') {
-    add('ESPN', 'espn');
-    add('IRIB Varzesh', 'varzesh');
-  } else if (leagueKey === 'ufc') {
-    add('DAZN Combat', 'dazn');
-    add('Persiana Sport', 'persiana sport');
-  }
   return mapped.slice(0, 6);
 }
 
@@ -183,8 +192,8 @@ function parseKitsuAnimeJson(json) {
       rating,
       duration: a.episodeLength ? `${a.episodeLength}m` : '',
       overview: String(a.synopsis || '').replace(/\s+/g, ' ').trim().slice(0, 340),
-      posterUrl: a.posterImage?.medium || a.posterImage?.large || a.posterImage?.small || '',
-      backdropUrl: a.coverImage?.large || a.coverImage?.original || a.posterImage?.large || '',
+      posterUrl: a.posterImage?.medium || a.posterImage?.small || a.posterImage?.large || a.posterImage?.original || a.coverImage?.small || '',
+      backdropUrl: a.coverImage?.large || a.coverImage?.original || a.posterImage?.large || a.posterImage?.medium || '',
       source: 'kitsu',
       isAnime: true,
       isIranian: false,

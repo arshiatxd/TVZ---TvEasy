@@ -27,6 +27,9 @@ class MainActivity : BaseActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private var currentTab = TAB_TV
+    private var useSideRail = false
+    private var baseBottomMargin = 0
+    private var isTvDevice = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -55,15 +58,16 @@ class MainActivity : BaseActivity() {
             }
         }
 
-        val isTv = DeviceUtils.isTv(this)
+        isTvDevice = DeviceUtils.isTv(this)
+        baseBottomMargin = (binding.phoneBottomNav.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.bottomMargin ?: 0
+        useSideRail = isTvDevice || resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-        binding.tvNavRail.visibility = if (isTv) View.VISIBLE else View.GONE
-        binding.phoneBottomNav.visibility = if (isTv) View.GONE else View.VISIBLE
+        binding.tvNavRail.visibility = if (useSideRail) View.VISIBLE else View.GONE
+        binding.phoneBottomNav.visibility = if (useSideRail) View.GONE else View.VISIBLE
 
-        val baseBottomMargin = (binding.phoneBottomNav.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.bottomMargin ?: 0
         ViewCompat.setOnApplyWindowInsetsListener(binding.rootContainer) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            if (!isTv) {
+            if (!useSideRail) {
                 binding.rootContainer.setPadding(bars.left, 0, bars.right, 0)
                 binding.fragmentContainer.setPadding(0, bars.top, 0, 0)
                 (binding.phoneBottomNav.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.let { lp ->
@@ -72,18 +76,40 @@ class MainActivity : BaseActivity() {
                 }
             } else {
                 binding.rootContainer.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+                binding.fragmentContainer.setPadding(0, 0, 0, 0)
             }
             insets
         }
         ViewCompat.requestApplyInsets(binding.rootContainer)
+
+        binding.phoneNavTabsRow.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
+            if ((right - left) != (oldRight - oldLeft) && !useSideRail) {
+                repositionPhoneNavDot(animate = false)
+            }
+        }
 
         bindNavClicks()
 
         val initialTab = savedInstanceState?.getInt(STATE_TAB, TAB_TV) ?: TAB_TV
         selectTab(initialTab, forceReplace = savedInstanceState == null)
 
-        if (isTv) {
+        if (isTvDevice) {
             binding.railTv.post { binding.railTv.requestFocus() }
+        }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val nextSideRail = isTvDevice || newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE
+        if (nextSideRail != useSideRail) {
+            useSideRail = nextSideRail
+            binding.tvNavRail.visibility = if (useSideRail) View.VISIBLE else View.GONE
+            binding.phoneBottomNav.visibility = if (useSideRail) View.GONE else View.VISIBLE
+            ViewCompat.requestApplyInsets(binding.rootContainer)
+            selectTab(currentTab, forceReplace = true)
+            if (!useSideRail) {
+                repositionPhoneNavDot(animate = false)
+            }
         }
     }
 
@@ -151,12 +177,24 @@ class MainActivity : BaseActivity() {
             view.animate().scaleX(targetScale).scaleY(targetScale).setDuration(180).start()
         }
 
+        repositionPhoneNavDot(animate = true)
+    }
+
+    private fun repositionPhoneNavDot(animate: Boolean) {
+        val navItems = listOf(
+            TAB_TV to binding.bottomTv,
+            TAB_SPORTS to binding.bottomSports,
+            TAB_CARTOONS to binding.bottomCartoons,
+            TAB_MOVIES to binding.bottomMovies,
+            TAB_CUSTOM to binding.bottomCustom,
+            TAB_SETTINGS to binding.bottomSettings
+        )
         val activeView = navItems.firstOrNull { it.first == currentTab }?.second ?: binding.bottomTv
         val dot = binding.phoneNavActiveDot
         binding.phoneNavTabsRow.post {
             val dotW = if (dot.width > 0) dot.width else (5 * resources.displayMetrics.density).toInt()
             val targetX = (binding.phoneNavTabsRow.left + activeView.left + (activeView.width - dotW) / 2f) - dot.left
-            if (dot.tag != true) {
+            if (!animate || dot.tag != true) {
                 dot.translationX = targetX
                 dot.tag = true
             } else {

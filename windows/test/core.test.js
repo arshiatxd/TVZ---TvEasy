@@ -279,12 +279,25 @@ test('v0.9 GitHub M3U resolver, ESPN sports schedule & Kitsu anime parsers', () 
         ],
         broadcasts: [{ names: ['ESPN', 'beIN SPORTS'] }]
       }]
+    }, {
+      id: '1000',
+      date: '2026-12-30T21:00:00Z',
+      status: { type: { state: 'pre', shortDetail: 'Scheduled' } },
+      competitions: [{
+        competitors: [
+          { homeAway: 'home', team: { shortDisplayName: 'Brighton' } },
+          { homeAway: 'away', team: { shortDisplayName: 'Spurs' } }
+        ],
+        broadcasts: []
+      }]
     }]
   }, sportsSchedule.ESPN_LEAGUES[0]);
-  assert.equal(espnParsed.length, 1);
+  assert.equal(espnParsed.length, 2);
   assert.equal(espnParsed[0].status, 'LIVE');
   assert.equal(espnParsed[0].score, '2 - 1');
   assert.equal(espnParsed[0].broadcasters.some((b) => b.label === 'beIN SPORTS'), true);
+  assert.equal(espnParsed[0].broadcasters.some((b) => /irib|varzesh|persiana/i.test(b.label)), false);
+  assert.equal(espnParsed[1].broadcasters.length, 0);
 
   const kitsuParsed = sportsSchedule.parseKitsuAnimeJson({
     data: [{
@@ -341,4 +354,28 @@ test('normalizeTitleKey unifies Persian/Arabic variants and strips ZWNJ', () => 
   const { normalizeTitleKey } = require('../src/movieland');
   assert.equal(normalizeTitleKey('خواب‌نما'), normalizeTitleKey('خواب نما'));
   assert.equal(normalizeTitleKey('هاي كپي'), normalizeTitleKey('های کپی'));
+});
+
+test('all 40 country flag PNGs + Lion-and-Sun IR flag exist and have valid PNG headers', () => {
+  const flagsDir = path.resolve(__dirname, '..', 'assets', 'flags');
+  const files = fs.readdirSync(flagsDir).filter((f) => f.endsWith('.png'));
+  assert.ok(files.length >= 40, `Expected >= 40 flag PNGs, got ${files.length}`);
+  const pngSig = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
+  for (const f of files) {
+    const buf = fs.readFileSync(path.join(flagsDir, f));
+    assert.ok(buf.subarray(0, 4).equals(pngSig), `Invalid PNG signature: ${f}`);
+  }
+  const irBuf = fs.readFileSync(path.resolve(__dirname, '..', 'assets', 'ic_flag_ir.png'));
+  assert.ok(irBuf.subarray(0, 4).equals(pngSig));
+});
+
+test('parseMovieLandItem preserves imdb_id for TMDB find poster enrichment', () => {
+  const item = parseMovieLandItem({
+    uid: 'ml-imdb',
+    title: 'Sample Movie',
+    secondary_title: 'فیلم نمونه',
+    imdb_id: 'tt1375666',
+    release_year: 2010
+  }, 'movie');
+  assert.equal(item.imdbId, 'tt1375666');
 });

@@ -3464,6 +3464,13 @@
     "logo": "",
     "servers": [
       {
+        "url": "https://kikahls.akamaized.net/hls/live/2022690/livetvkika_ww/master.m3u8",
+        "label": "Akamai Global",
+        "qualityHint": "1080p",
+        "sourceName": "Starter-EU",
+        "geoBlockedHint": false
+      },
+      {
         "url": "https://kikageohls.akamaized.net/hls/live/2022693/livetvkika_de/master.m3u8",
         "quality": "HD",
         "source": "Akamai"
@@ -4245,6 +4252,291 @@
         "url": "https://rtalive.com/rta/playlist.m3u8",
         "sourceName": "Public Broadcaster",
         "qualityHint": "HD"
+      }
+    ]
+  },
+  {
+    "country": "DE",
+    "name": "Das Erste HD",
+    "category": "General",
+    "tvgId": "DasErste.de",
+    "servers": [
+      {
+        "url": "https://daserste-live.ard-mcdn.de/daserste/live/hls/int/master.m3u8",
+        "label": "ARD Global HD",
+        "qualityHint": "1080p",
+        "sourceName": "Starter-EU",
+        "geoBlockedHint": false
+      }
+    ]
+  },
+  {
+    "country": "DE",
+    "name": "Sport1 Germany",
+    "category": "Sports",
+    "tvgId": "Sport1.de",
+    "servers": [
+      {
+        "url": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/sport1/live.livx/playlist.m3u8",
+        "label": "EU CDN",
+        "qualityHint": "540p",
+        "sourceName": "Starter-EU",
+        "geoBlockedHint": false
+      }
+    ]
+  },
+  {
+    "country": "DE",
+    "name": "RTL Germany",
+    "category": "Entertainment",
+    "tvgId": "RTL.de",
+    "servers": [
+      {
+        "url": "https://dash4.antik.sk/live/test_rtl_ger_tizen/playlist.m3u8",
+        "label": "EU Mirror",
+        "qualityHint": "720p",
+        "sourceName": "Starter-EU",
+        "geoBlockedHint": false
+      }
+    ]
+  },
+  {
+    "country": "DE",
+    "name": "RTL Zwei",
+    "category": "Entertainment",
+    "tvgId": "RTLZwei.de",
+    "servers": [
+      {
+        "url": "https://dash4.antik.sk/live/test_rtl_zwei_tizen/playlist.m3u8",
+        "label": "EU Mirror",
+        "qualityHint": "720p",
+        "sourceName": "Starter-EU",
+        "geoBlockedHint": false
+      }
+    ]
+  },
+  {
+    "country": "DE",
+    "name": "ARTE HD",
+    "category": "Documentary",
+    "tvgId": "arte.de",
+    "servers": [
+      {
+        "url": "https://dash4.antik.sk/live/test_arte_avc_25p/playlist.m3u8",
+        "label": "EU HD",
+        "qualityHint": "1080p",
+        "sourceName": "Starter-EU",
+        "geoBlockedHint": false
+      }
+    ]
+  },
+  {
+    "country": "DE",
+    "name": "3sat",
+    "category": "Documentary",
+    "tvgId": "3sat.de",
+    "servers": [
+      {
+        "url": "https://dash4.antik.sk/live/test_drei_sat_tizen/playlist.m3u8",
+        "label": "EU Mirror",
+        "qualityHint": "720p",
+        "sourceName": "Starter-EU",
+        "geoBlockedHint": false
+      }
+    ]
+  },
+  {
+    "country": "IR_SAT",
+    "name": "Persiana Plus",
+    "category": "Entertainment",
+    "tvgId": "PersianaPlus.fr",
+    "servers": [
+      {
+        "url": "https://euhls.persiana.live/hls/stream.m3u8",
+        "label": "Persiana EU",
+        "qualityHint": "1080p",
+        "sourceName": "Starter-Global",
+        "geoBlockedHint": false
+      }
+    ]
+  },
+  {
+    "country": "IR_SAT",
+    "name": "Persiana Nostalgia",
+    "category": "Movies",
+    "tvgId": "PersianaNostalgia.fr",
+    "servers": [
+      {
+        "url": "https://noshls.persiana.live/hls/stream.m3u8",
+        "label": "Persiana EU",
+        "qualityHint": "1080p",
+        "sourceName": "Starter-Global",
+        "geoBlockedHint": false
+      }
+    ]
+  },
+  {
+    "country": "IR_SAT",
+    "name": "Persiana Reality",
+    "category": "Entertainment",
+    "tvgId": "PersianaReality.fr",
+    "servers": [
+      {
+        "url": "https://twohls.persiana.live/hls/stream.m3u8",
+        "label": "Persiana EU",
+        "qualityHint": "1080p",
+        "sourceName": "Starter-Global",
+        "geoBlockedHint": false
+      }
+    ]
+  },
+  {
+    "country": "IR_SAT",
+    "name": "Persiana Teen",
+    "category": "Kids",
+    "tvgId": "PersianaTeen.fr",
+    "servers": [
+      {
+        "url": "https://kphls.persiana.live/hls/stream.m3u8",
+        "label": "Persiana EU",
+        "qualityHint": "1080p",
+        "sourceName": "Starter-Global",
+        "geoBlockedHint": false
+      }
+    ]
+  },
+  {
+    "country": "IR_SAT",
+    "name": "Persiana Travel",
+    "category": "Documentary",
+    "tvgId": "PersianaTravel.fr",
+    "servers": [
+      {
+        "url": "https://ptravelhls.persiana.live/hls/stream.m3u8",
+        "label": "Persiana EU",
+        "qualityHint": "1080p",
+        "sourceName": "Starter-Global",
+        "geoBlockedHint": false
+      }
+    ]
+  },
+  {
+    "country": "IR_SAT",
+    "name": "Persiana Folk",
+    "category": "Music",
+    "tvgId": "PersianaFolk.fr",
+    "servers": [
+      {
+        "url": "https://sonhls.persiana.live/hls/stream.m3u8",
+        "label": "Persiana EU",
+        "qualityHint": "1080p",
+        "sourceName": "Starter-Global",
+        "geoBlockedHint": false
+      }
+    ]
+  },
+  {
+    "country": "IR_SAT",
+    "name": "Persiana Vibe",
+    "category": "Music",
+    "tvgId": "PersianaVibe.fr",
+    "servers": [
+      {
+        "url": "https://raphls.persiana.live/hls/stream.m3u8",
+        "label": "Persiana EU",
+        "qualityHint": "1080p",
+        "sourceName": "Starter-Global",
+        "geoBlockedHint": false
+      }
+    ]
+  },
+  {
+    "country": "IR_SAT",
+    "name": "Persiana Latino",
+    "category": "Movies",
+    "tvgId": "PersianaLatino.fr",
+    "servers": [
+      {
+        "url": "https://latinohls.persiana.live/hls/stream.m3u8",
+        "label": "Persiana EU",
+        "qualityHint": "1080p",
+        "sourceName": "Starter-Global",
+        "geoBlockedHint": false
+      }
+    ]
+  },
+  {
+    "country": "IR_SAT",
+    "name": "Iran Nama",
+    "category": "Entertainment",
+    "tvgId": "IranNama.ir",
+    "servers": [
+      {
+        "url": "https://iran613hls.wns.live/hls/stream.m3u8",
+        "label": "WNS Global",
+        "qualityHint": "720p",
+        "sourceName": "Starter-Global",
+        "geoBlockedHint": false
+      }
+    ]
+  },
+  {
+    "country": "IR_SAT",
+    "name": "Omid e Iran TV",
+    "category": "Entertainment",
+    "tvgId": "OmidEIran.ir",
+    "servers": [
+      {
+        "url": "https://oitnhls.wns.live/hls/stream.m3u8",
+        "label": "WNS Global",
+        "qualityHint": "720p",
+        "sourceName": "Starter-Global",
+        "geoBlockedHint": false
+      }
+    ]
+  },
+  {
+    "country": "IR_SAT",
+    "name": "IraneFarda TV",
+    "category": "News",
+    "tvgId": "IranEFarda.uk",
+    "servers": [
+      {
+        "url": "https://iranefardalive.com/stream/live.m3u8",
+        "label": "Global HLS",
+        "qualityHint": "720p",
+        "sourceName": "Starter-Global",
+        "geoBlockedHint": false
+      }
+    ]
+  },
+  {
+    "country": "IR_SAT",
+    "name": "Iran National Revolution TV",
+    "category": "News",
+    "tvgId": "INRT.ir",
+    "servers": [
+      {
+        "url": "https://hls.irannrtv.live/hls/stream.m3u8",
+        "label": "Global HLS",
+        "qualityHint": "720p",
+        "sourceName": "Starter-Global",
+        "geoBlockedHint": false
+      }
+    ]
+  },
+  {
+    "country": "IR_SAT",
+    "name": "National Iranian Congress TV",
+    "category": "News",
+    "tvgId": "NICT.ir",
+    "servers": [
+      {
+        "url": "https://tv.iraniancongress.com/stream/tv.m3u8",
+        "label": "Global HLS",
+        "qualityHint": "720p",
+        "sourceName": "Starter-Global",
+        "geoBlockedHint": false
       }
     ]
   }

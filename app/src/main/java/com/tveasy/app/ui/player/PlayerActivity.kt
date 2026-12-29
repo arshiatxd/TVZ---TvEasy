@@ -105,6 +105,9 @@ class PlayerActivity : BaseActivity() {
     private data class MlSeasonRef(val seasonNumber: Int, val episodes: List<MlEpRef>)
     private var seriesSeasons: List<MlSeasonRef> = emptyList()
     private var triedDohExoFallbackForChannel: Boolean = false
+    private var discoverTriedForChannelId: String? = null
+    private val discoverCancelled = java.util.concurrent.atomic.AtomicBoolean(false)
+    private var discoverJob: kotlinx.coroutines.Job? = null
     private var failover: ServerFailoverController? = null
 
     private var isUserPaused: Boolean = false
@@ -978,6 +981,11 @@ class PlayerActivity : BaseActivity() {
                     playServerAt(ctrl.resetAll())
                     return
                 }
+                val ch = currentChannel
+                if (ch != null && !isDirectStream && !isVodMode && !isInPictureInPictureMode && discoverTriedForChannelId != ch.id) {
+                    startAutoDiscoverServers(ch)
+                    return
+                }
                 binding.loadingOverlay.visibility = View.GONE
                 val isIrSat = currentChannel?.countryCode.equals("IR_SAT", ignoreCase = true)
                 binding.errorSubtitle.setText(
@@ -1048,8 +1056,76 @@ class PlayerActivity : BaseActivity() {
         binding.btnHudReload.setOnClickListener { failover?.let { playServerAt(it.currentIndex) } }
 
         binding.btnErrorRetry.setOnClickListener { failover?.let { playServerAt(it.resetAll()) } }
+        binding.btnErrorFindServers.setOnClickListener {
+            currentChannel?.let { ch ->
+                discoverTriedForChannelId = null
+                startAutoDiscoverServers(ch)
+            }
+        }
+        binding.btnCancelDiscover.setOnClickListener {
+            discoverCancelled.set(true)
+            discoverJob?.cancel()
+            binding.discoverOverlay.visibility = View.GONE
+            binding.errorOverlay.visibility = View.VISIBLE
+            binding.btnErrorRetry.requestFocus()
+        }
         binding.btnErrorPickServer.setOnClickListener { showServersDialog() }
         binding.btnErrorBack.setOnClickListener { finish() }
+    }
+
+    private fun startAutoDiscoverServers(ch: Channel) {
+        discoverJob?.cancel()
+        discoverCancelled.set(false)
+        discoverTriedForChannelId = ch.id
+        binding.loadingOverlay.visibility = View.GONE
+        binding.errorOverlay.visibility = View.GONE
+        binding.discoverProgressText.text = getString(R.string.discover_servers_title)
+        binding.discoverOverlay.visibility = View.VISIBLE
+        binding.btnCancelDiscover.requestFocus()
+
+        discoverJob = lifecycleScope.launch {
+            val found = app.repository.discoverAndTestServers(
+                channel = ch,
+                onProgress = { tested, total, workingCount ->
+                    runOnUiThread {
+                        if (!isFinishing && !isDestroyed && !discoverCancelled.get()) {
+                            binding.discoverProgressText.text = if (workingCount > 0) {
+                                getString(R.string.discover_servers_found, workingCount)
+                            } else {
+                                getString(R.string.discover_servers_testing, tested, total)
+                            }
+                        }
+                    }
+                },
+                isCancelled = { discoverCancelled.get() }
+            )
+            if (isFinishing || isDestroyed || discoverCancelled.get()) return@launch
+            binding.discoverOverlay.visibility = View.GONE
+            if (found.isNotEmpty()) {
+                val updated = ch.copy(servers = (ch.servers + found).distinctBy { it.url }.take(15))
+                currentChannel = updated
+                val startIdx = (updated.servers.size - found.size).coerceAtLeast(0)
+                failover = ServerFailoverController(
+                    serverCount = updated.servers.size,
+                    initialIndex = startIdx,
+                    autoFailoverEnabled = app.prefs.autoFailover
+                )
+                Toast.makeText(
+                    this@PlayerActivity,
+                    getString(R.string.discover_servers_found, found.size),
+                    Toast.LENGTH_SHORT
+                ).show()
+                playServerAt(startIdx)
+            } else {
+                Toast.makeText(this@PlayerActivity, R.string.discover_servers_none, Toast.LENGTH_SHORT).show()
+                val isIrSat = ch.countryCode.equals("IR_SAT", ignoreCase = true)
+                binding.errorSubtitle.setText(
+                    if (isIrSat) R.string.all_servers_failed_ir_sat else R.string.all_servers_failed_sub
+                )
+                binding.errorOverlay.visibility = View.VISIBLE
+                binding.btnErrorRetry.requestFocus()
+            }
+        }
     }
 
     private fun updateHudFocusChain() {

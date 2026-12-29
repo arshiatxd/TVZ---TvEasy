@@ -24,7 +24,7 @@ class ChannelRepository(
     private val network: NetworkModule
 ) {
     private val syncTtlMs = 12L * 60L * 60L * 1000L // 12 hours
-    private val starterVersion = 11
+    private val starterVersion = 13
 
     suspend fun ensureStarterSeeded() = withContext(Dispatchers.IO) {
         if (prefs.starterSeededVersion >= starterVersion && db.hasChannelsForCountry("IR_SAT")) {
@@ -293,6 +293,92 @@ class ChannelRepository(
 
     suspend fun saveWorkingServer(channelId: String, index: Int) = withContext(Dispatchers.IO) {
         db.saveWorkingServerIndex(channelId, index)
+    }
+
+    suspend fun discoverAndTestServers(
+        channel: Channel,
+        onProgress: (tested: Int, total: Int, found: Int) -> Unit,
+        isCancelled: () -> Boolean
+    ): List<ServerStream> = withContext(Dispatchers.IO) {
+        val existingUrls = channel.servers.map { it.url.trim() }.toMutableSet()
+        val normTarget = channel.name.lowercase().replace(Regex("[^a-z0-9\\u0600-\\u06ff]+"), "")
+        val tokens = channel.name.lowercase().split(Regex("[^a-z0-9\\u0600-\\u06ff]+")).filter { it.length >= 2 }
+        val countryUrls = CountryCatalog.findByCode(channel.countryCode)?.playlistUrls.orEmpty()
+        val sportsUrls = CountryCatalog.findByCode(CountryCatalog.CODE_SPORTS)?.playlistUrls.orEmpty().take(3)
+        val sources = (countryUrls + sportsUrls).distinct().take(7)
+
+        val candidates = mutableListOf<RawM3uEntry>()
+        val probeClient = network.okHttpClient().newBuilder()
+            .callTimeout(3500, java.util.concurrent.TimeUnit.MILLISECONDS)
+            .connectTimeout(2500, java.util.concurrent.TimeUnit.MILLISECONDS)
+            .readTimeout(2800, java.util.concurrent.TimeUnit.MILLISECONDS)
+            .build()
+
+        for (srcUrl in sources) {
+            if (isCancelled() || candidates.size >= 12) break
+            runCatching {
+                val req = Request.Builder().url(srcUrl).header("User-Agent", prefs.customUserAgent).build()
+                probeClient.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) return@use
+                    val body = resp.body ?: return@use
+                    BufferedReader(InputStreamReader(body.byteStream(), Charsets.UTF_8), 16 * 1024).use { reader ->
+                        val parsed = M3uParser.parse(reader, sourceName = sourceHostLabel(srcUrl))
+                        for (ent in parsed) {
+                            if (candidates.size >= 12) break
+                            if (ent.url.isBlank() || !ent.url.startsWith("http", true) || ent.url in existingUrls) continue
+                            val enNorm = ent.name.lowercase().replace(Regex("[^a-z0-9\\u0600-\\u06ff]+"), "")
+                            val matched = (normTarget.length >= 3 && (enNorm.contains(normTarget) || normTarget.contains(enNorm))) ||
+                                (tokens.size >= 2 && tokens.all { enNorm.contains(it) })
+                            if (matched) {
+                                existingUrls.add(ent.url)
+                                candidates.add(ent)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (candidates.isEmpty() || isCancelled()) return@withContext emptyList()
+        val working = mutableListOf<ServerStream>()
+        candidates.forEachIndexed { idx, ent ->
+            if (isCancelled() || working.size >= 2) return@forEachIndexed
+            val ok = runCatching {
+                val req = Request.Builder()
+                    .url(ent.url)
+                    .header("User-Agent", prefs.customUserAgent)
+                    .header("Range", "bytes=0-1024")
+                    .build()
+                probeClient.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful && resp.code != 206) return@use false
+                    val ct = resp.header("Content-Type").orEmpty().lowercase()
+                    if (ct.contains("mpegurl") || ct.contains("video/")) return@use true
+                    val chunk = resp.body?.string().orEmpty().take(256)
+                    chunk.contains("#EXTM3U")
+                }
+            }.getOrDefault(false)
+            if (ok) {
+                working.add(
+                    ServerStream(
+                        url = ent.url,
+                        label = "Auto ${working.size + 1} (${ent.sourceName})",
+                        qualityHint = ent.qualityHint,
+                        sourceName = ent.sourceName
+                    )
+                )
+            }
+            onProgress(idx + 1, candidates.size, working.size)
+        }
+
+        if (working.isNotEmpty() && !channel.id.startsWith("DIRECT:")) {
+            val updated = channel.copy(servers = (channel.servers + working).distinctBy { it.url }.take(15))
+            val list = db.getChannels(channel.countryCode, ChannelCategory.ALL, "")
+            if (list.isNotEmpty()) {
+                val replaced = list.map { if (it.id == channel.id) updated else it }
+                db.replaceCountryChannels(channel.countryCode, replaced, updateSyncTime = false)
+            }
+        }
+        working
     }
 
     fun getEnabledCountryCodes(): List<String> = db.getEnabledCountryCodes()

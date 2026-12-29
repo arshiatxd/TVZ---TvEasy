@@ -197,11 +197,15 @@ object ChannelAggregator {
                         lowerUrl.contains("daioncdn.net") && lowerUrl.contains("sid=") -> 2
                         else -> 1
                     }
-                    // For Iran & international channels from Turkey IP: strongly prefer non-geoblocked mirrors!
+                    // For Iran & international channels from Turkey/Germany/Diaspora IPs: prefer global non-geoblocked CDNs!
                     stream.geoBlockedHint -> 2
                     // Heuristic: telewebion.ir sometimes restricts non-IR IPs on sports/popular events
                     countryCode.equals("IR", ignoreCase = true) &&
                         lowerUrl.contains("telewebion.ir") -> 1
+                    !preferIranHalfPrice && listOf(
+                        "akamaized.net", "cloudfront.net", "cdn77.org", "persiana.live",
+                        "ard-mcdn.de", "antik.sk", "cdn-redge.media", "wns.live", "4utv.live", "247box.live"
+                    ).any { lowerUrl.contains(it) } -> -1
                     else -> 0
                 }
             }

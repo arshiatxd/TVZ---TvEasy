@@ -100,14 +100,14 @@ class MovieLandApiClient(
             val movieQuery = """
                 query(${'$'}filterInput: MediaFilterInput!, ${'$'}page: Int!, ${'$'}pageSize: Int!) {
                   movies(filterInput: ${'$'}filterInput, paginationInput: { page: ${'$'}page, pageSize: ${'$'}pageSize }, sortingInput: {}) {
-                    movies { id uid title secondary_title slug release_year rating dubbed bilingual thumbnail_url cover_url country { name } }
+                    movies { id uid imdb_id title secondary_title slug release_year rating dubbed bilingual thumbnail_url cover_url country { name } }
                   }
                 }
             """.trimIndent()
             val seriesQuery = """
                 query(${'$'}filterInput: MediaFilterInput!, ${'$'}page: Int!, ${'$'}pageSize: Int!) {
                   series(filterInput: ${'$'}filterInput, paginationInput: { page: ${'$'}page, pageSize: ${'$'}pageSize }, sortingInput: {}) {
-                    series { id title secondary_title slug release_year rating dubbed thumbnail_url cover_url country { name } }
+                    series { id imdb_id title secondary_title slug release_year rating dubbed thumbnail_url cover_url country { name } }
                   }
                 }
             """.trimIndent()
@@ -142,6 +142,50 @@ class MovieLandApiClient(
                     Result.success(applyOrigin(mergeAndDedupeMedia(seriesDef.await(), moviesDef.await())))
                 }
             }
+        } catch (t: Throwable) {
+            Result.failure(t)
+        }
+    }
+
+    suspend fun fetchDubbedCartoons(pageSize: Int = 18): Result<List<SweetFoxItem>> = withContext(Dispatchers.IO) {
+        try {
+            val movieQuery = """
+                query(${'$'}filterInput: MediaFilterInput!, ${'$'}page: Int!, ${'$'}pageSize: Int!) {
+                  movies(filterInput: ${'$'}filterInput, paginationInput: { page: ${'$'}page, pageSize: ${'$'}pageSize }, sortingInput: {}) {
+                    movies { id uid imdb_id title secondary_title slug release_year rating dubbed bilingual thumbnail_url cover_url country { name } }
+                  }
+                }
+            """.trimIndent()
+            val seriesQuery = """
+                query(${'$'}filterInput: MediaFilterInput!, ${'$'}page: Int!, ${'$'}pageSize: Int!) {
+                  series(filterInput: ${'$'}filterInput, paginationInput: { page: ${'$'}page, pageSize: ${'$'}pageSize }, sortingInput: {}) {
+                    series { id imdb_id title secondary_title slug release_year rating dubbed thumbnail_url cover_url country { name } }
+                  }
+                }
+            """.trimIndent()
+            suspend fun fetchSlug(slug: String): List<SweetFoxItem> = coroutineScope {
+                val filter = JSONObject()
+                    .put("genreSlugs", org.json.JSONArray().put(slug))
+                    .put("dubbed", true)
+                val vars = JSONObject().put("filterInput", filter).put("page", 1).put("pageSize", pageSize)
+                val m = async {
+                    runCatching {
+                        parseItemArray(executeGraphQl(movieQuery, vars).optJSONObject("movies")?.optJSONArray("movies"), "movie")
+                    }.getOrDefault(emptyList())
+                }
+                val s = async {
+                    runCatching {
+                        parseItemArray(executeGraphQl(seriesQuery, vars).optJSONObject("series")?.optJSONArray("series"), "tv")
+                    }.getOrDefault(emptyList())
+                }
+                mergeAndDedupeMedia(s.await(), m.await())
+            }
+            val (anim, anime) = coroutineScope {
+                val a1 = async { fetchSlug("animation") }
+                val a2 = async { fetchSlug("anime") }
+                a1.await() to a2.await()
+            }
+            Result.success(mergeAndDedupeMedia(anim, anime))
         } catch (t: Throwable) {
             Result.failure(t)
         }

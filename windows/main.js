@@ -36,7 +36,7 @@ const aggregateChannels = IS_STORE_EDITION ? m3uStoreMod.aggregateChannels : cat
 const isIranHalfPriceUrl = IS_STORE_EDITION ? (() => false) : catalogMod.isIranHalfPriceUrl;
 
 const APP_VERSION = '0.9';
-const STARTER_VERSION = 12;
+const STARTER_VERSION = 13;
 const DEFAULT_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36';
 const DEFAULT_SWEETFOX = IS_STORE_EDITION ? '' : portalMod.DEFAULT_SWEETFOX;
 const DEFAULT_PPV = IS_STORE_EDITION ? '' : portalMod.DEFAULT_PPV;
@@ -64,6 +64,8 @@ let activeStreamHeaderRule = null;
 let portalSessionConfigured = false;
 let defaultSessionConfigured = false;
 const activeExternalDownloads = new Map();
+let silentResolveSession = null;
+let activeDiscoverRun = null;
 
 function isStreamMimeTypeLocal(contentType) {
   const ct = String(contentType || '').toLowerCase();
@@ -90,6 +92,10 @@ function scheduleBlockedCountEmit() {
 }
 
 function emitStreamDetectedOnce(payload) {
+  if (silentResolveSession && typeof silentResolveSession.onStream === 'function') {
+    silentResolveSession.onStream(payload);
+    return;
+  }
   const url = String(payload?.url || '');
   if (!url || url === lastDetectedStreamUrl) return;
   lastDetectedStreamUrl = url;
@@ -617,7 +623,18 @@ async function enrichMissingPostersFromTmdb(items, maxLookups = 30) {
       const { item, primaryTerm, isIr, extras } = entry;
       let hit = null;
       try {
-        hit = await pickBestTmdbHit(primaryTerm, isIr ? 'fa-IR' : 'en-US', item, isIr);
+        if (item.imdbId && /^tt\d+$/i.test(item.imdbId)) {
+          const fj = await fetchJsonSafe(`${base}/tmdb/find/${encodeURIComponent(item.imdbId)}?external_source=imdb_id`, headers);
+          const fh = (fj && ((fj.movie_results || [])[0] || (fj.tv_results || [])[0])) || null;
+          if (fh && (fh.poster_path || fh.backdrop_path)) {
+            const p = fh.poster_path ? `https://image.tmdb.org/t/p/w342${fh.poster_path}` : '';
+            const b = fh.backdrop_path ? `https://image.tmdb.org/t/p/w1280${fh.backdrop_path}` : p;
+            if (p || b) hit = { posterUrl: p || b, backdropUrl: b || p, tmdbId: fh.id || null, overview: fh.overview || '' };
+          }
+        }
+        if (!hit) {
+          hit = await pickBestTmdbHit(primaryTerm, isIr ? 'fa-IR' : 'en-US', item, isIr);
+        }
         if (!hit && isIr && item.titleEn && item.titleEn.trim() !== primaryTerm) {
           hit = await pickBestTmdbHit(item.titleEn.trim(), 'fa-IR', item, true);
         }
@@ -659,7 +676,12 @@ async function fetchCartoonsShowcaseCached({ force = false } = {}) {
   if (!force && cartoonsShowcaseCache.data && Date.now() - cartoonsShowcaseCache.ts < SHORT_CACHE_TTL_MS) {
     return cartoonsShowcaseCache.data;
   }
-  const [trRes, airRes, popRes, topRes, actRes, advRes, comRes, fanRes, animRes, dubRes, irRes] = await Promise.allSettled([
+  const base = (store.settings.sweetfoxUrl || DEFAULT_SWEETFOX).replace(/\/+$/, '');
+  const headers = { Referer: `${base}/` };
+  const [
+    trRes, airRes, popRes, topRes, actRes, advRes, comRes, fanRes,
+    animRes, dubAnimRes, dubAnimeRes, irTmdbMovRes, irTmdbTvRes
+  ] = await Promise.allSettled([
     sportsScheduleMod.fetchKitsuAnime({ mode: 'trending', force }),
     sportsScheduleMod.fetchKitsuAnime({ mode: 'airing', force }),
     sportsScheduleMod.fetchKitsuAnime({ mode: 'popular', force }),
@@ -669,12 +691,27 @@ async function fetchCartoonsShowcaseCached({ force = false } = {}) {
     sportsScheduleMod.fetchKitsuAnime({ category: 'comedy', force }),
     sportsScheduleMod.fetchKitsuAnime({ category: 'fantasy', force }),
     fetchMoviesCatalogCached({ mediaFilter: 'all', genreId: 16, originFilter: 'all', page: 1, force }),
-    fetchMoviesCatalogCached({ mediaFilter: 'dubbed', genreId: 16, originFilter: 'all', page: 1, force }),
-    fetchMoviesCatalogCached({ mediaFilter: 'all', genreId: 16, originFilter: 'iranian', page: 1, force })
+    movielandMod.fetchMovieLandCatalog({ filter: 'dubbed', genreSlugOverride: 'animation', page: 1, pageSize: 20 }),
+    movielandMod.fetchMovieLandCatalog({ filter: 'dubbed', genreSlugOverride: 'anime', page: 1, pageSize: 20 }),
+    fetchJsonSafe(`${base}/tmdb/discover/movie?language=fa-IR&with_genres=16&with_original_language=fa&sort_by=popularity.desc&page=1`, headers)
+      .then((j) => portalMod.parseTmdbResultsJson(j).map((x) => ({ ...x, mediaType: 'movie', type: 'Animation', titleFa: x.title, isIranian: true, source: 'sweetfox' }))),
+    fetchJsonSafe(`${base}/tmdb/discover/tv?language=fa-IR&with_genres=16&with_original_language=fa&sort_by=popularity.desc&page=1`, headers)
+      .then((j) => portalMod.parseTmdbResultsJson(j).map((x) => ({ ...x, mediaType: 'tv', type: 'Animation', titleFa: x.title, isIranian: true, source: 'sweetfox' })))
   ]);
   const pick = (r) => (r.status === 'fulfilled' && Array.isArray(r.value) ? r.value : []);
+  const dubbedAnims = movielandMod.mergeAndDedupeMedia([], [...pick(dubAnimRes), ...pick(dubAnimeRes)]);
+  const iranianAnims = movielandMod.mergeAndDedupeMedia(
+    [...pick(irTmdbMovRes), ...pick(irTmdbTvRes)],
+    []
+  );
+  const tr = pick(trRes);
+  await Promise.all([
+    enrichMissingPostersFromTmdb(dubbedAnims, 30),
+    enrichMissingPostersFromTmdb(iranianAnims, 20),
+    enrichMissingPostersFromTmdb(tr, 10)
+  ]);
   const data = {
-    trending: pick(trRes),
+    trending: tr,
     airing: pick(airRes),
     popular: pick(popRes),
     topRated: pick(topRes),
@@ -683,10 +720,10 @@ async function fetchCartoonsShowcaseCached({ force = false } = {}) {
     comedy: pick(comRes),
     fantasy: pick(fanRes),
     animations: pick(animRes),
-    dubbedAnims: pick(dubRes),
-    iranianAnims: pick(irRes)
+    dubbedAnims,
+    iranianAnims
   };
-  if (data.trending.length || data.animations.length) {
+  if (data.trending.length || data.animations.length || data.iranianAnims.length) {
     cartoonsShowcaseCache = { ts: Date.now(), data };
   }
   return data;
@@ -788,8 +825,9 @@ async function fetchMoviesCatalogCached({ mediaFilter = 'all', genreId = null, o
     if (Date.now() - hit.ts < SHORT_CACHE_TTL_MS) return hit.data;
   }
   const skipSf = origin === 'iranian' || f === 'iranian' || f === 'dubbed';
+  const mlPageSize = f === 'dubbed' ? 26 : 20;
   const [mlItems, sfItems] = await Promise.all([
-    movielandMod.fetchMovieLandCatalog({ filter: f, genreId, originFilter: origin, page, pageSize: 18 }).catch(() => []),
+    movielandMod.fetchMovieLandCatalog({ filter: f, genreId, originFilter: origin, page, pageSize: mlPageSize }).catch(() => []),
     skipSf ? Promise.resolve([]) : fetchSweetFoxFilteredMain({ mediaFilter: f, genreId, page }).catch(() => [])
   ]);
   const merged = movielandMod.mergeAndDedupeMedia(skipSf ? [] : sfItems, mlItems);
@@ -1151,6 +1189,200 @@ function registerIpc() {
       blockedCountTimer = null;
     }
     return 0;
+  });
+
+  ipcMain.handle('portal:cancelResolveSilent', () => {
+    if (silentResolveSession) {
+      silentResolveSession.cancelled = true;
+      if (typeof silentResolveSession.cleanup === 'function') silentResolveSession.cleanup();
+      silentResolveSession = null;
+    }
+    return true;
+  });
+
+  ipcMain.handle('portal:resolveStreamSilent', async (_e, { urls = [], referer = '' } = {}) => {
+    const cleanUrls = (Array.isArray(urls) ? urls : []).filter((u) => /^https?:\/\//i.test(String(u || '')));
+    if (!cleanUrls.length) return { ok: false, reason: 'No servers' };
+    if (silentResolveSession && typeof silentResolveSession.cleanup === 'function') {
+      silentResolveSession.cleanup();
+    }
+    const token = { cancelled: false, win: null, onStream: null, cleanup: null };
+    silentResolveSession = token;
+    const win = new BrowserWindow({
+      show: false,
+      width: 960,
+      height: 540,
+      webPreferences: {
+        partition: 'persist:portal',
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true,
+        autoplayPolicy: 'no-user-gesture-required'
+      }
+    });
+    token.win = win;
+    win.webContents.setAudioMuted(true);
+    let destroyed = false;
+    token.cleanup = () => {
+      if (destroyed) return;
+      destroyed = true;
+      try { if (!win.isDestroyed()) win.destroy(); } catch (_) {}
+    };
+
+    try {
+      const limit = Math.min(cleanUrls.length, 6);
+      for (let i = 0; i < limit; i++) {
+        if (token.cancelled) return { ok: false, cancelled: true };
+        const target = cleanUrls[i];
+        sendToRenderer('portal:resolveProgress', { index: i + 1, total: limit, url: target });
+        const found = await new Promise((resolve) => {
+          let settled = false;
+          const finish = (val) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            token.onStream = null;
+            resolve(val);
+          };
+          const timer = setTimeout(() => finish(null), 8000);
+          token.onStream = (payload) => {
+            if (payload && payload.url && portalMod.StreamSniffer.isStreamUrl(payload.url)) {
+              finish(payload);
+            }
+          };
+          win.loadURL(target, { httpReferrer: referer || DEFAULT_SWEETFOX }).catch(() => finish(null));
+        });
+        if (token.cancelled) return { ok: false, cancelled: true };
+        if (found && found.url) {
+          return { ok: true, stream: found };
+        }
+      }
+      return { ok: false, reason: 'No direct stream detected' };
+    } finally {
+      token.cleanup();
+      if (silentResolveSession === token) silentResolveSession = null;
+    }
+  });
+
+  ipcMain.handle('channels:cancelDiscover', () => {
+    if (activeDiscoverRun) {
+      activeDiscoverRun.cancelled = true;
+      activeDiscoverRun.controllers.forEach((c) => { try { c.abort(); } catch (_) {} });
+    }
+    return true;
+  });
+
+  ipcMain.handle('channels:discoverServers', async (_e, { channelId, channelName, countryCode, existingUrls = [] } = {}) => {
+    if (activeDiscoverRun) activeDiscoverRun.cancelled = true;
+    const run = { cancelled: false, controllers: [] };
+    activeDiscoverRun = run;
+
+    const existingSet = new Set((existingUrls || []).map((u) => String(u || '').trim()));
+    const targetNameNorm = String(channelName || '').toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, '');
+    const tokens = String(channelName || '').toLowerCase().split(/[^a-z0-9\u0600-\u06ff]+/i).filter((t) => t.length >= 2);
+    const countryObj = catalogMod.ALL_COUNTRIES.find((c) => c.code === String(countryCode || '').toUpperCase());
+    const sportsObj = catalogMod.ALL_COUNTRIES.find((c) => c.code === 'SPORTS');
+    const playlistUrls = Array.from(new Set([
+      ...((countryObj && countryObj.playlistUrls) || []),
+      ...((sportsObj && sportsObj.playlistUrls) || []).slice(0, 3)
+    ])).slice(0, 8);
+
+    const candidates = [];
+    const seen = new Set(existingSet);
+    const emit = (msg, found = 0, tested = 0, total = 0) => sendToRenderer('channels:discoverProgress', { msg, found, tested, total });
+
+    try {
+      emit(`Searching playlists for ${channelName}...`);
+      for (const plUrl of playlistUrls) {
+        if (run.cancelled) return { ok: false, cancelled: true, addedServers: [] };
+        try {
+          const text = await fetchText(plUrl, {}, 7000);
+          const entries = parseM3u(text, 'Auto');
+          for (const ent of entries) {
+            if (!ent.url || seen.has(ent.url) || !/^https?:\/\//i.test(ent.url)) continue;
+            const enNorm = String(ent.name || '').toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, '');
+            const matched = (targetNameNorm.length >= 3 && (enNorm.includes(targetNameNorm) || targetNameNorm.includes(enNorm))) ||
+              (tokens.length >= 2 && tokens.every((tk) => enNorm.includes(tk)));
+            if (matched) {
+              seen.add(ent.url);
+              candidates.push(ent);
+              if (candidates.length >= 12) break;
+            }
+          }
+        } catch (_) {}
+        if (candidates.length >= 12) break;
+      }
+
+      if (!candidates.length) {
+        return { ok: false, cancelled: run.cancelled, addedServers: [], reason: 'No new mirrors found' };
+      }
+
+      const working = [];
+      let tested = 0;
+      const probe = async (cand) => {
+        if (run.cancelled) return false;
+        const ctrl = new AbortController();
+        run.controllers.push(ctrl);
+        const timer = setTimeout(() => ctrl.abort(), 3500);
+        try {
+          const r = await fetch(cand.url, { headers: { 'User-Agent': store.settings.userAgent || DEFAULT_UA }, signal: ctrl.signal });
+          if (!r.ok && r.status !== 206) return false;
+          const ct = String(r.headers.get('content-type') || '').toLowerCase();
+          if (ct.includes('mpegurl') || ct.includes('video/')) return true;
+          if (r.body && typeof r.body.getReader === 'function') {
+            const reader = r.body.getReader();
+            const chunk = await reader.read();
+            reader.cancel().catch(() => {});
+            const txt = chunk && chunk.value ? Buffer.from(chunk.value).toString('utf8').slice(0, 200) : '';
+            return /#EXTM3U/i.test(txt);
+          }
+          return false;
+        } catch (_) {
+          return false;
+        } finally {
+          clearTimeout(timer);
+          tested++;
+          emit(`Testing mirrors (${tested}/${candidates.length})...`, working.length, tested, candidates.length);
+        }
+      };
+
+      for (let i = 0; i < candidates.length; i += 4) {
+        if (run.cancelled) break;
+        const batch = candidates.slice(i, i + 4);
+        const results = await Promise.all(batch.map(async (c) => (await probe(c)) ? c : null));
+        for (const okEntry of results) {
+          if (okEntry) {
+            working.push({
+              url: okEntry.url,
+              label: `Auto ${working.length + 1} (${okEntry.sourceName || 'Mirror'})`,
+              qualityHint: okEntry.qualityHint || '',
+              sourceName: okEntry.sourceName || 'Auto',
+              geoBlockedHint: false,
+              isIranHalfPrice: isIranHalfPriceUrl(okEntry.url, okEntry.sourceName || '')
+            });
+          }
+        }
+        if (working.length >= 2) break;
+      }
+
+      if (working.length && channelId) {
+        for (const [, list] of Object.entries(store.channelsByCountry || {})) {
+          const ch = (list || []).find((c) => c.id === channelId);
+          if (ch) {
+            const cur = new Set((ch.servers || []).map((s) => s.url));
+            const toAdd = working.filter((s) => !cur.has(s.url));
+            if (toAdd.length) {
+              ch.servers = [...(ch.servers || []), ...toAdd].slice(0, 15);
+              saveStore();
+              return { ok: true, cancelled: run.cancelled, addedServers: toAdd, channel: hydrateChannels([ch])[0] };
+            }
+          }
+        }
+      }
+      return { ok: working.length > 0, cancelled: run.cancelled, addedServers: working };
+    } finally {
+      if (activeDiscoverRun === run) activeDiscoverRun = null;
+    }
   });
 
   ipcMain.handle('ppv:fetch', async (_e, opts) => {

@@ -13,11 +13,11 @@
 
     <ImageView
         android:id="@+id/countryFlag"
-        android:layout_width="32dp"
-        android:layout_height="22dp"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
         android:layout_marginEnd="12dp"
         android:contentDescription="@null"
-        android:scaleType="fitXY" />
+        android:scaleType="centerCrop" />
 
     <TextView
         android:id="@+id/countryName"

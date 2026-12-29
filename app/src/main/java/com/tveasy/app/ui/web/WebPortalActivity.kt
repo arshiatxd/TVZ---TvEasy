@@ -117,6 +117,14 @@ class WebPortalActivity : BaseActivity() {
     private val hideHudRunnable = Runnable {
         if (!isWebPaused) binding.webMediaHud.visibility = View.GONE
     }
+    private val topBarAutoHideRunnable = Runnable {
+        if (isImmersiveFullscreen && customFullscreenView == null && !isInPictureInPictureMode) {
+            binding.webTopBar.animate().alpha(0f).translationY(-binding.webTopBar.height.toFloat())
+                .setDuration(200L)
+                .withEndAction { binding.webTopBar.visibility = View.GONE }
+                .start()
+        }
+    }
     private val autoFullscreenRunnable = Runnable {
         if (!isFinishing && !isDestroyed && !isInPictureInPictureMode && customFullscreenView == null && !isImmersiveFullscreen) {
             setPortalFullscreen(true)
@@ -329,7 +337,7 @@ class WebPortalActivity : BaseActivity() {
 
     private fun bindToolbar() {
         binding.btnWebBack.setOnClickListener {
-            if (binding.webView.canGoBack()) binding.webView.goBack() else finish()
+            finish()
         }
         binding.btnWebReload.setOnClickListener {
             binding.webErrorBox.visibility = View.GONE
@@ -467,7 +475,11 @@ class WebPortalActivity : BaseActivity() {
         binding.btnWebHudFullscreen.contentDescription = getString(descRes)
 
         val ctrl = WindowInsetsControllerCompat(window, window.decorView)
+        hudHandler.removeCallbacks(topBarAutoHideRunnable)
         if (enabled) {
+            binding.webTopBar.animate().cancel()
+            binding.webTopBar.alpha = 1f
+            binding.webTopBar.translationY = 0f
             binding.webTopBar.visibility = View.GONE
             ctrl.hide(WindowInsetsCompat.Type.systemBars())
             ctrl.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -477,6 +489,9 @@ class WebPortalActivity : BaseActivity() {
             binding.virtualMouse.visibility = View.GONE
             binding.webView.evaluateJavascript(FORCE_FULLSCREEN_VIDEO_JS, null)
         } else {
+            binding.webTopBar.animate().cancel()
+            binding.webTopBar.alpha = 1f
+            binding.webTopBar.translationY = 0f
             if (customFullscreenView == null && !isInPictureInPictureMode) {
                 binding.webTopBar.visibility = View.VISIBLE
             }
@@ -485,6 +500,22 @@ class WebPortalActivity : BaseActivity() {
             updateCursorVisibility()
         }
         applySafeInsets()
+    }
+
+    private fun revealFullscreenTopBarTemporarily() {
+        if (!isImmersiveFullscreen || customFullscreenView != null || isInPictureInPictureMode) return
+        hudHandler.removeCallbacks(topBarAutoHideRunnable)
+        binding.webTopBar.animate().cancel()
+        binding.webTopBar.visibility = View.VISIBLE
+        binding.webTopBar.animate().alpha(1f).translationY(0f).setDuration(180L).start()
+        hudHandler.postDelayed(topBarAutoHideRunnable, 2500L)
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent?): Boolean {
+        if (ev?.action == MotionEvent.ACTION_DOWN && isImmersiveFullscreen && customFullscreenView == null) {
+            revealFullscreenTopBarTemporarily()
+        }
+        return super.dispatchTouchEvent(ev)
     }
 
     private fun showMediaHud(focusControls: Boolean) {
@@ -1270,6 +1301,7 @@ class WebPortalActivity : BaseActivity() {
                     return true
                 }
                 KeyEvent.KEYCODE_MENU -> {
+                    if (isImmersiveFullscreen) revealFullscreenTopBarTemporarily()
                     if (hudVisible) hideMediaHud() else showMediaHud(focusControls = true)
                     return true
                 }

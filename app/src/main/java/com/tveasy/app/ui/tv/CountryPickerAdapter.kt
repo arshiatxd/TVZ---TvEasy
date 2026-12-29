@@ -6,6 +6,7 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import com.tveasy.app.databinding.ItemCountryGridCardBinding
 import com.tveasy.app.model.CountrySource
+import com.tveasy.app.util.ViewUtils
 
 class CountryPickerAdapter(
     private val countries: List<CountrySource>,
@@ -29,6 +30,7 @@ class CountryPickerAdapter(
 
         fun bind(country: CountrySource) {
             binding.countryFlag.setImageResource(country.flagRes)
+            ViewUtils.applyCircleClip(binding.countryFlag)
             binding.countryName.setText(country.nameRes)
             val checked = enabledSet.contains(country.code)
             binding.root.isSelected = checked

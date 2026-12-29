@@ -17,7 +17,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.widget.PopupMenu
+import com.tveasy.app.ui.common.TvEasyDropdown
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
@@ -126,6 +126,11 @@ class MoviesFragment : Fragment() {
         val isTv = DeviceUtils.isTv(requireContext())
         val isLandscape = resources.configuration.screenWidthDp > resources.configuration.screenHeightDp
         val cols = if (isTv || isLandscape) 5 else 2
+        if (isTv || isLandscape) {
+            val padBot = (16 * resources.displayMetrics.density).toInt()
+            binding.moviesShowcaseScroll.setPadding(0, 0, 0, padBot)
+            binding.sweetfoxGrid.setPadding(0, 0, 0, padBot)
+        }
 
         sweetFoxAdapter = SweetFoxAdapter(
             languageProvider = { app.prefs.language },
@@ -745,15 +750,12 @@ class MoviesFragment : Fragment() {
                 "tv" to R.string.media_series,
                 "dubbed" to R.string.media_dubbed
             )
-            val popup = PopupMenu(requireContext(), anchor)
-            opts.forEachIndexed { idx, (_, res) -> popup.menu.add(0, idx, idx, getString(res)) }
-            popup.setOnMenuItemClickListener { item ->
-                activeMediaFilter = opts[item.itemId].first
+            val selIdx = opts.indexOfFirst { it.first == activeMediaFilter }
+            TvEasyDropdown.show(anchor, opts.map { getString(it.second) }, selIdx) { idx ->
+                activeMediaFilter = opts[idx].first
                 updateFilterDropdownLabels()
                 loadCatalogPage(reset = true)
-                true
             }
-            popup.show()
         }
 
         binding.btnFilterSort.setOnClickListener { anchor ->
@@ -762,29 +764,23 @@ class MoviesFragment : Fragment() {
                 "newest" to R.string.sort_newest,
                 "rating" to R.string.sort_rating
             )
-            val popup = PopupMenu(requireContext(), anchor)
-            opts.forEachIndexed { idx, (_, res) -> popup.menu.add(0, idx, idx, getString(res)) }
-            popup.setOnMenuItemClickListener { item ->
-                activeSort = opts[item.itemId].first
+            val selIdx = opts.indexOfFirst { it.first == activeSort }
+            TvEasyDropdown.show(anchor, opts.map { getString(it.second) }, selIdx) { idx ->
+                activeSort = opts[idx].first
                 updateFilterDropdownLabels()
                 if (binding.moviesShowcaseScroll.visibility == View.VISIBLE) renderPhoneShowcase(displayedItems.toList())
                 else sweetFoxAdapter.submit(sortItems(displayedItems))
-                true
             }
-            popup.show()
         }
 
         binding.btnFilterGenre.setOnClickListener { anchor ->
             val opts = movieGenreOptions()
-            val popup = PopupMenu(requireContext(), anchor)
-            opts.forEachIndexed { idx, (_, res) -> popup.menu.add(0, idx, idx, getString(res)) }
-            popup.setOnMenuItemClickListener { item ->
-                activeGenreId = opts[item.itemId].first
+            val selIdx = opts.indexOfFirst { it.first == activeGenreId }
+            TvEasyDropdown.show(anchor, opts.map { getString(it.second) }, selIdx) { idx ->
+                activeGenreId = opts[idx].first
                 updateFilterDropdownLabels()
                 loadCatalogPage(reset = true)
-                true
             }
-            popup.show()
         }
 
         binding.btnFilterOrigin.setOnClickListener { anchor ->
@@ -793,15 +789,12 @@ class MoviesFragment : Fragment() {
                 "iranian" to R.string.media_iranian,
                 "foreign" to R.string.media_foreign
             )
-            val popup = PopupMenu(requireContext(), anchor)
-            opts.forEachIndexed { idx, (_, res) -> popup.menu.add(0, idx, idx, getString(res)) }
-            popup.setOnMenuItemClickListener { item ->
-                activeOriginFilter = opts[item.itemId].first
+            val selIdx = opts.indexOfFirst { it.first == activeOriginFilter }
+            TvEasyDropdown.show(anchor, opts.map { getString(it.second) }, selIdx) { idx ->
+                activeOriginFilter = opts[idx].first
                 updateFilterDropdownLabels()
                 reload()
-                true
             }
-            popup.show()
         }
     }
 

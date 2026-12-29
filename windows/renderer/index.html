@@ -126,8 +126,20 @@
                   <p data-i18n="select_channel_hint">یک کانال را برای پخش انتخاب کنید</p>
                 </div>
 
-                <!-- Compact Top-Center Server Switch Status Pill -->
+                <!-- Compact Top-Center Server Switch Status Pill (+12% scaled) -->
                 <div class="player-status-pill hidden" id="playerStatusToast"></div>
+
+                <!-- Auto-Discover New Servers Overlay (+12% scaled, cancelable) -->
+                <div class="discover-overlay hidden" id="discoverOverlay">
+                  <div class="discover-card">
+                    <div class="discover-spinner"></div>
+                    <div class="discover-copy">
+                      <strong id="discoverTitle" data-i18n="discover_title">در حال جستجوی سرور جدید…</strong>
+                      <span id="discoverProgressText" class="muted"></span>
+                    </div>
+                    <button type="button" class="btn danger-outline" id="btnCancelDiscover" data-i18n="cancel">انصراف</button>
+                  </div>
+                </div>
 
                 <!-- Floating Corner Mini-Player Controls (visible only in floating-pip mode) -->
                 <div class="floating-bar">
@@ -237,6 +249,94 @@
             <button class="btn primary" id="btnOpenPpvSite" type="button" data-i18n="open_in_browser">باز کردن در مرورگر</button>
           </div>
           <div class="chip-row panel-strip" id="sportFilterChips"></div>
+          <!-- In-place Sports Player Panel (YouTube-style Live HUD matching Live TV!) -->
+          <div class="sports-inline-player panel hidden" id="sportsInlinePlayer">
+            <div class="sip-video-shell" id="sipVideoShell">
+              <video id="sipVideo" playsinline></video>
+              <div class="player-status-pill hidden" id="sipStatusToast"></div>
+              <div class="discover-overlay hidden" id="sipDiscoverOverlay">
+                <div class="discover-card">
+                  <div class="discover-spinner"></div>
+                  <div class="discover-copy">
+                    <strong id="sipDiscoverTitle" data-i18n="discover_title">در حال جستجوی سرور جدید…</strong>
+                    <span id="sipDiscoverProgressText" class="muted"></span>
+                  </div>
+                  <button type="button" class="btn danger-outline" id="sipCancelDiscover" data-i18n="cancel">انصراف</button>
+                </div>
+              </div>
+
+              <!-- YouTube-Style Live Sports HUD (NO timestamp!) -->
+              <div class="player-hud visible" id="sipPlayerHud">
+                <div class="hud-top">
+                  <div class="hud-meta">
+                    <span class="live-chip"><i></i><span>LIVE</span></span>
+                    <span id="sipLogoHost" class="sip-logo-host"></span>
+                    <span class="hud-title" id="sipTitle">TvEasy</span>
+                  </div>
+                  <div class="hud-group" dir="ltr">
+                    <span class="hud-srv-count" id="sipServerBadge">1 / 1</span>
+                    <button type="button" class="hud-pill" id="sipFindServers" data-i18n="find_new_servers">سرور جدید</button>
+                    <button type="button" class="hud-icon" id="sipClose" title="Close / بستن">
+                      <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="hud-bottom" dir="ltr">
+                  <div class="hud-bar"></div>
+                  <div class="hud-row">
+                    <div class="hud-group">
+                      <button class="hud-icon" id="sipPrevCh" type="button" title="Previous Sports Channel">
+                        <svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z" fill="currentColor"/></svg>
+                      </button>
+                      <button class="hud-icon play" id="sipPlayPause" type="button" title="Play / Pause">
+                        <svg viewBox="0 0 24 24" id="sipPlayPauseSvg"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" fill="currentColor"/></svg>
+                      </button>
+                      <button class="hud-icon" id="sipNextCh" type="button" title="Next Sports Channel">
+                        <svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" fill="currentColor"/></svg>
+                      </button>
+                      <div class="vol-wrap">
+                        <button class="hud-icon" id="sipMute" type="button" title="Mute">
+                          <svg viewBox="0 0 24 24" id="sipMuteSvg"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z" fill="currentColor"/></svg>
+                        </button>
+                        <input type="range" id="sipVolSlider" min="0" max="1" step="0.05" value="1" class="vol-slider" />
+                      </div>
+                    </div>
+
+                    <div class="hud-group">
+                      <div class="popover-anchor">
+                        <button class="hud-pill" id="sipServerMenu" type="button">S1</button>
+                        <div class="hud-popover hidden" id="sipServerPopover"></div>
+                      </div>
+                      <div class="popover-anchor hidden" id="sipQualityAnchor">
+                        <button class="hud-pill" id="sipQualityMenu" type="button">Auto</button>
+                        <div class="hud-popover hidden" id="sipQualityPopover"></div>
+                      </div>
+                      <button class="hud-icon" id="sipFav" type="button" title="Favorite">
+                        <svg viewBox="0 0 24 24" id="sipFavSvg"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" fill="none" stroke="currentColor" stroke-width="1.9"/></svg>
+                      </button>
+                      <button class="hud-icon" id="sipReload" type="button" title="Reload">
+                        <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8m0-5v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                      </button>
+                      <button class="hud-icon" id="sipPip" type="button" title="Picture-in-Picture">
+                        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/><rect x="11" y="11" width="7" height="6" rx="1" fill="currentColor"/></svg>
+                      </button>
+                      <button class="hud-icon" id="sipFs" type="button" title="Fullscreen">
+                        <svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z" fill="currentColor"/></svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="now-playing-bar sip-now-bar">
+              <div class="np-left">
+                <strong id="sipNowName">—</strong>
+                <span class="muted" id="sipServerMeta"></span>
+              </div>
+              <div class="server-pills" id="sipServerPills"></div>
+            </div>
+          </div>
           <div class="media-home-scroll hidden" id="sportsHomeWrap">
             <div class="hero-banner sports-hero hidden" id="sportsHero"></div>
             <div class="shelves-stack" id="sportsShelves"></div>
@@ -248,7 +348,8 @@
         <section class="tab-view" id="tab-cartoons" data-non-store="true">
           <div class="toolbar panel">
             <div class="segmented">
-              <button class="seg-btn active" data-cartoon-sub="anime" type="button" data-i18n="cartoons_anime">انیمه</button>
+              <button class="seg-btn active" data-cartoon-sub="all" type="button" data-i18n="media_all">همه</button>
+              <button class="seg-btn" data-cartoon-sub="anime" type="button" data-i18n="cartoons_anime">انیمه</button>
               <button class="seg-btn" data-cartoon-sub="animations" type="button" data-i18n="cartoons_animations">انیمیشن‌ها</button>
               <button class="seg-btn" data-cartoon-sub="channels" type="button" data-i18n="cartoons_channels">کانال‌های کارتون</button>
               <button class="seg-btn" data-cartoon-sub="live" type="button" data-i18n="cartoons_live">زنده ۲۴/۷</button>
@@ -498,6 +599,7 @@
           <span data-i18n="iran_hp_badge">نیم‌بها *</span>
         </span>
         <button class="btn hidden" id="vodDownloadBtn" type="button" data-i18n="download">دانلود</button>
+        <button class="icon-btn danger" id="vodHardClose" type="button" title="Close / بستن">✕</button>
       </div>
 
       <div class="vod-video-shell" id="vodVideoShell">
@@ -569,7 +671,7 @@
   <div class="portal-overlay hidden" id="portalOverlay" data-non-store="true">
     <div class="portal-sheet panel">
       <div class="portal-bar">
-        <button class="icon-btn" id="portalBack" type="button" title="Back">←</button>
+        <button class="icon-btn" id="portalBack" type="button" title="Back to menu / بازگشت به منو">←</button>
         <button class="icon-btn" id="portalReload" type="button" title="Reload">↻</button>
         <div class="portal-meta">
           <strong id="portalTitle">Portal</strong>

@@ -181,53 +181,54 @@ object SportsScheduleClient {
     private fun org.json.JSONArray.optJSONArraySafe(idx: Int): JSONObject? =
         if (idx in 0 until length()) optJSONObject(idx) else null
 
-    private fun suggestBroadcasters(leagueKey: String, rawNames: List<String>): List<BroadcasterSuggestion> {
+    private fun suggestBroadcasters(@Suppress("UNUSED_PARAMETER") leagueKey: String, rawNames: List<String>): List<BroadcasterSuggestion> {
         val out = mutableListOf<BroadcasterSuggestion>()
         val seen = mutableSetOf<String>()
         fun add(label: String, query: String) {
-            if (seen.add(label.lowercase(Locale.ROOT))) out.add(BroadcasterSuggestion(label, query))
+            val clean = label.trim()
+            if (clean.isBlank()) return
+            if (seen.add(clean.lowercase(Locale.ROOT))) out.add(BroadcasterSuggestion(clean, query))
         }
 
         for (n in rawNames) {
-            val low = n.lowercase(Locale.ROOT)
+            val raw = n.trim()
+            if (raw.isBlank()) continue
+            val low = raw.lowercase(Locale.ROOT)
             when {
+                "espn+" in low -> add("ESPN+", "espn")
+                "espn2" in low -> add("ESPN2", "espn")
                 "espn" in low -> add("ESPN", "espn")
-                "cbs" in low || "paramount" in low -> add("CBS Sports", "cbs sports")
+                "cbs sports" in low -> add("CBS Sports", "cbs sports")
+                "paramount" in low -> add("Paramount+", "paramount")
+                "cbs" in low -> add("CBS", "cbs")
                 "bein" in low -> add("beIN SPORTS", "bein")
                 "dazn" in low -> add("DAZN", "dazn")
-                "trt" in low -> add("TRT Spor", "trt spor")
+                "trt spor" in low -> add("TRT Spor", "trt spor")
+                "trt" in low -> add("TRT", "trt")
                 "a spor" in low -> add("A Spor", "a spor")
+                "s sport" in low -> add("S Sport", "s sport")
+                "fs1" in low -> add("FS1", "fs1")
                 "fox" in low -> add("FOX Sports", "fox")
-                else -> add(n.take(18), low)
+                "nbc sports" in low -> add("NBC Sports", "nbc sports")
+                "peacock" in low -> add("Peacock", "peacock")
+                "nbc" in low -> add("NBC", "nbc")
+                "usa net" in low -> add("USA Network", "usa network")
+                "universo" in low -> add("Universo", "universo")
+                "telemundo" in low -> add("Telemundo", "telemundo")
+                "tnt sports" in low -> add("TNT Sports", "tnt sports")
+                "tnt" in low -> add("TNT", "tnt")
+                "sky sport" in low -> add("Sky Sports", "sky sport")
+                "sport1" in low -> add("Sport1", "sport1")
+                "das erste" in low || "daserste" in low || low == "ard" -> add("Das Erste", "das erste")
+                "zdf" in low -> add("ZDF", "zdf")
+                "rtl" in low -> add("RTL", "rtl")
+                "irib varzesh" in low || "varzesh" in low -> add("IRIB Varzesh", "varzesh")
+                "irib tv3" in low || "tv3" in low -> add("IRIB TV3", "irib tv3")
+                "persiana sport" in low -> add("Persiana Sport", "persiana sport")
+                else -> add(raw.take(22), low)
             }
         }
-        when (leagueKey) {
-            "eng.1", "esp.1", "ita.1", "ger.1", "fra.1", "uefa.champions" -> {
-                add("IRIB TV3", "irib tv3")
-                add("IRIB Varzesh", "varzesh")
-                add("Persiana Sport", "persiana sport")
-                add("beIN SPORTS", "bein")
-            }
-            "tur.1" -> {
-                add("beIN SPORTS", "bein")
-                add("A Spor", "a spor")
-                add("TRT Spor", "trt spor")
-            }
-            "ksa.1" -> {
-                add("Al Iraqia Sport", "iraqia")
-                add("IRIB Varzesh", "varzesh")
-                add("beIN SPORTS", "bein")
-            }
-            "nba" -> {
-                add("ESPN", "espn")
-                add("IRIB Varzesh", "varzesh")
-            }
-            "ufc" -> {
-                add("DAZN Combat", "dazn")
-                add("Persiana Sport", "persiana sport")
-            }
-        }
-        return out.take(5)
+        return out.take(6)
     }
 
     suspend fun fetchAparatSportLives(network: NetworkModule, force: Boolean = false): List<AparatLiveItem> = withContext(Dispatchers.IO) {

@@ -155,6 +155,37 @@ class SweetFoxApiClient(
         }
     }
 
+    suspend fun fetchIranianAnimations(): Result<List<SweetFoxItem>> = withContext(Dispatchers.IO) {
+        val base = prefs.sweetfoxUrl.trimEnd('/')
+        fun getList(endpoint: String, isTv: Boolean): List<SweetFoxItem> = try {
+            val req = Request.Builder()
+                .url("$base$endpoint")
+                .header("User-Agent", prefs.customUserAgent)
+                .header("Referer", "$base/")
+                .header("Accept", "application/json")
+                .build()
+            network.okHttpClient().newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return@use emptyList()
+                parseTmdbResultsJson(resp.body?.string().orEmpty()).map {
+                    it.copy(
+                        mediaType = if (isTv) "tv" else "movie",
+                        type = if (isTv) "Series" else "Movie",
+                        isIranian = true,
+                        flag = "IR"
+                    )
+                }
+            }
+        } catch (_: Throwable) {
+            emptyList()
+        }
+        val (movies, tv) = coroutineScope {
+            val m = async { getList("/tmdb/discover/movie?language=fa-IR&with_genres=16&with_original_language=fa&sort_by=popularity.desc&page=1", false) }
+            val s = async { getList("/tmdb/discover/tv?language=fa-IR&with_genres=16&with_original_language=fa&sort_by=popularity.desc&page=1", true) }
+            m.await() to s.await()
+        }
+        Result.success(interleaveAndDedupe(movies, tv))
+    }
+
     suspend fun searchTitles(query: String, page: Int = 1): Result<List<SweetFoxItem>> =
         searchTitlesLocalized(query = query, language = "en-US", page = page)
 

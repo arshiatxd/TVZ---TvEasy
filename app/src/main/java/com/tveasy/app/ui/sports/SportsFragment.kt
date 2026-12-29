@@ -8,10 +8,8 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
-import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.widget.AppCompatButton
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
@@ -28,9 +26,11 @@ import com.tveasy.app.data.ScheduledMatch
 import com.tveasy.app.data.SportsScheduleClient
 import com.tveasy.app.databinding.FragmentSportsBinding
 import com.tveasy.app.databinding.ItemPpvEventBinding
+import com.tveasy.app.databinding.ItemSportsHeroCardBinding
 import com.tveasy.app.databinding.ItemSportsMatchCardBinding
 import com.tveasy.app.model.Channel
 import com.tveasy.app.model.CountryCatalog
+import com.tveasy.app.ui.common.TvEasyDropdown
 import com.tveasy.app.ui.player.AudioRouteFixer
 import com.tveasy.app.ui.player.PlayerActivity
 import com.tveasy.app.ui.tv.ChannelRowAdapter
@@ -50,6 +50,7 @@ class SportsFragment : Fragment() {
     private lateinit var matchAdapter: ScheduledMatchAdapter
     private lateinit var channelAdapter: ChannelRowAdapter
 
+    private var isWideLayout = false
     private var activeTab = TAB_SCHEDULE
     private var showingPpvEvents = false
     private var allPpvEvents: List<PpvEvent> = emptyList()
@@ -59,7 +60,8 @@ class SportsFragment : Fragment() {
     private var currentChannels: List<Channel> = emptyList()
     private var currentQuery: String = ""
     private var activeSportFilter: String = "ALL"
-    private var liveOnly: Boolean = false
+    private var activeStatusFilter: String = "all"
+    private var activeSportSort: String = "live_first"
     private var searchJob: Job? = null
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
@@ -73,16 +75,38 @@ class SportsFragment : Fragment() {
 
         val isTv = DeviceUtils.isTv(requireContext())
         val isLandscape = resources.configuration.screenWidthDp > resources.configuration.screenHeightDp
+        isWideLayout = isTv || isLandscape
+        val d = resources.displayMetrics.density
+
+        if (isWideLayout) {
+            val p = (8 * d).toInt()
+            binding.sportsRoot.setPadding(p, p, p, p)
+            binding.sportsSearchBox.visibility = View.GONE
+            val padBot = (16 * d).toInt()
+            binding.ppvList.setPadding(0, 0, 0, padBot)
+            binding.sportsList.setPadding(0, 0, 0, padBot)
+        }
 
         ppvAdapter = PpvEventAdapter { event -> openPpvEvent(event) }
         matchAdapter = ScheduledMatchAdapter { match -> openScheduledMatch(match) }
-        val ppvLm = if (isTv || isLandscape) GridLayoutManager(requireContext(), 2) else LinearLayoutManager(requireContext())
+
+        val ppvLm = if (isWideLayout) {
+            GridLayoutManager(requireContext(), 2).apply {
+                spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+                    override fun getSpanSize(position: Int): Int {
+                        return if (binding.ppvList.adapter === matchAdapter && matchAdapter.isHeroAt(position)) 2 else 1
+                    }
+                }
+            }
+        } else {
+            LinearLayoutManager(requireContext())
+        }
         if (isTv || DeviceUtils.isLowRamModeActive(requireContext(), app.prefs)) {
             ppvLm.isItemPrefetchEnabled = false
             binding.ppvList.setItemViewCacheSize(2)
         }
         binding.ppvList.layoutManager = ppvLm
-        binding.ppvList.adapter = ppvAdapter
+        binding.ppvList.adapter = matchAdapter
         binding.ppvList.itemAnimator = null
 
         channelAdapter = ChannelRowAdapter(
@@ -107,7 +131,11 @@ class SportsFragment : Fragment() {
                 }
             }
         )
-        val sportsLm = LinearLayoutManager(requireContext())
+        val sportsLm = if (isWideLayout) {
+            GridLayoutManager(requireContext(), 2)
+        } else {
+            LinearLayoutManager(requireContext())
+        }
         if (isTv || DeviceUtils.isLowRamModeActive(requireContext(), app.prefs)) {
             sportsLm.isItemPrefetchEnabled = false
             binding.sportsList.setItemViewCacheSize(2)
@@ -122,7 +150,14 @@ class SportsFragment : Fragment() {
         binding.tabSportsChannels.setOnClickListener { switchSportTab(TAB_CHANNELS) }
 
         binding.btnToggleSportsSearch.setOnClickListener {
-            binding.sportsSearchInput.requestFocus()
+            if (isWideLayout) {
+                val show = binding.sportsSearchBox.visibility != View.VISIBLE
+                binding.sportsSearchBox.visibility = if (show) View.VISIBLE else View.GONE
+                if (show) binding.sportsSearchInput.requestFocus()
+                else if (currentQuery.isNotEmpty()) binding.sportsSearchInput.setText("")
+            } else {
+                binding.sportsSearchInput.requestFocus()
+            }
         }
         binding.btnClearSportsSearch.setOnClickListener {
             binding.sportsSearchInput.setText("")
@@ -137,7 +172,7 @@ class SportsFragment : Fragment() {
                 searchJob = viewLifecycleOwner.lifecycleScope.launch {
                     delay(180)
                     currentQuery = q.trim()
-                    applyPpvFilter()
+                    applyActiveFilter()
                     loadChannels()
                 }
             }
@@ -162,14 +197,14 @@ class SportsFragment : Fragment() {
             }
         }
         binding.btnSportsShowAll.setOnClickListener {
-            liveOnly = false
+            activeStatusFilter = "all"
             activeSportFilter = "ALL"
-            renderSportFilterChips()
+            updateSportsDropdownLabels()
             switchSportTab(TAB_SCHEDULE)
         }
 
+        setupSportsDropdowns()
         val legacyWv = AudioRouteFixer.detectWebViewMajorVersion(requireContext()) in 1..79
-        renderSportFilterChips()
         switchSportTab(if (legacyWv) TAB_CHANNELS else TAB_SCHEDULE)
         viewLifecycleOwner.lifecycleScope.launch {
             app.repository.ensureStarterSeeded()
@@ -185,6 +220,106 @@ class SportsFragment : Fragment() {
         _binding = null
     }
 
+    private fun sportCategoryOptions(): List<Pair<String, Int>> = listOf(
+        "ALL" to R.string.sport_all,
+        "FOOTBALL" to R.string.sport_football,
+        "BASKETBALL" to R.string.sport_basketball,
+        "UFC" to R.string.sport_ufc,
+        "WRESTLING" to R.string.sport_wrestling,
+        "TENNIS" to R.string.sport_tennis,
+        "MOTORSPORT" to R.string.sport_motorsport,
+        "OTHER" to R.string.sport_hockey
+    )
+
+    private fun statusOptions(): List<Pair<String, Int>> = listOf(
+        "all" to R.string.sport_status_all,
+        "live" to R.string.sport_live_only,
+        "upcoming" to R.string.sport_status_upcoming
+    )
+
+    private fun sortOptions(): List<Pair<String, Int>> = listOf(
+        "live_first" to R.string.sport_sort_live_first,
+        "kickoff" to R.string.sport_sort_kickoff,
+        "league" to R.string.sport_sort_league,
+        "name" to R.string.sport_sort_name
+    )
+
+    private fun currentLiveCount(): Int = when (activeTab) {
+        TAB_SCHEDULE -> scheduledMatches.count { it.status == "LIVE" }
+        TAB_EVENTS -> allPpvEvents.count { it.isLiveNow() }
+        TAB_CHANNELS -> currentChannels.size
+        else -> aparatItems.size
+    }
+
+    private fun updateSportsDropdownLabels() {
+        val b = _binding ?: return
+        val catRes = sportCategoryOptions().firstOrNull { it.first == activeSportFilter }?.second ?: R.string.sport_all
+        b.btnSportCategory.text = getString(catRes)
+        b.btnSportCategory.isSelected = activeSportFilter != "ALL"
+
+        val liveCount = currentLiveCount()
+        b.btnSportStatus.text = when (activeStatusFilter) {
+            "live" -> if (liveCount > 0) "${getString(R.string.sport_live_only)} ($liveCount)" else getString(R.string.sport_live_only)
+            "upcoming" -> getString(R.string.sport_status_upcoming)
+            else -> if (liveCount > 0) "${getString(R.string.sport_status_all)} ($liveCount)" else getString(R.string.sport_status_all)
+        }
+        b.btnSportStatus.isSelected = activeStatusFilter != "all"
+
+        val sortRes = sortOptions().firstOrNull { it.first == activeSportSort }?.second ?: R.string.sport_sort_live_first
+        b.btnSportSort.text = getString(sortRes)
+        b.btnSportSort.isSelected = activeSportSort != "live_first"
+    }
+
+    private fun setupSportsDropdowns() {
+        updateSportsDropdownLabels()
+
+        binding.btnSportCategory.setOnClickListener { anchor ->
+            val opts = sportCategoryOptions()
+            val selIdx = opts.indexOfFirst { it.first == activeSportFilter }
+            TvEasyDropdown.show(anchor, opts.map { getString(it.second) }, selIdx) { idx ->
+                activeSportFilter = opts[idx].first
+                updateSportsDropdownLabels()
+                applyActiveFilter()
+                loadChannels()
+            }
+        }
+
+        binding.btnSportStatus.setOnClickListener { anchor ->
+            val opts = statusOptions()
+            val liveCount = currentLiveCount()
+            val labels = opts.map { (key, res) ->
+                if (key == "live" && liveCount > 0) "${getString(res)} ($liveCount)" else getString(res)
+            }
+            val selIdx = opts.indexOfFirst { it.first == activeStatusFilter }
+            TvEasyDropdown.show(anchor, labels, selIdx) { idx ->
+                activeStatusFilter = opts[idx].first
+                updateSportsDropdownLabels()
+                applyActiveFilter()
+                loadChannels()
+            }
+        }
+
+        binding.btnSportSort.setOnClickListener { anchor ->
+            val opts = sortOptions()
+            val selIdx = opts.indexOfFirst { it.first == activeSportSort }
+            TvEasyDropdown.show(anchor, opts.map { getString(it.second) }, selIdx) { idx ->
+                activeSportSort = opts[idx].first
+                updateSportsDropdownLabels()
+                applyActiveFilter()
+                loadChannels()
+            }
+        }
+    }
+
+    private fun applyActiveFilter() {
+        when (activeTab) {
+            TAB_SCHEDULE -> applyScheduleFilter()
+            TAB_EVENTS -> applyPpvFilter()
+            TAB_APARAT -> renderAparatList()
+            TAB_CHANNELS -> loadChannels()
+        }
+    }
+
     private fun switchSportTab(tab: Int) {
         activeTab = tab
         showingPpvEvents = tab == TAB_EVENTS
@@ -194,7 +329,7 @@ class SportsFragment : Fragment() {
         binding.tabSportsChannels.isSelected = tab == TAB_CHANNELS
         binding.ppvList.visibility = if (tab != TAB_CHANNELS) View.VISIBLE else View.GONE
         binding.sportsList.visibility = if (tab == TAB_CHANNELS) View.VISIBLE else View.GONE
-        binding.sportsHeroCard.visibility = if (tab == TAB_SCHEDULE && scheduledMatches.isNotEmpty()) View.VISIBLE else View.GONE
+        binding.sportsFilterBar.visibility = if (tab == TAB_APARAT) View.GONE else View.VISIBLE
         when (tab) {
             TAB_SCHEDULE -> {
                 binding.ppvList.adapter = matchAdapter
@@ -209,9 +344,11 @@ class SportsFragment : Fragment() {
                 if (aparatItems.isEmpty()) loadAparatLives() else renderAparatList()
             }
             TAB_CHANNELS -> {
+                loadChannels()
                 if (app.repository.isSyncStale(CountryCatalog.CODE_SPORTS)) syncSportsChannels()
             }
         }
+        updateSportsDropdownLabels()
         updateEmptyState()
     }
 
@@ -222,62 +359,96 @@ class SportsFragment : Fragment() {
             if (_binding == null) return@launch
             binding.sportsProgress.visibility = View.INVISIBLE
             scheduledMatches = list
+            updateSportsDropdownLabels()
             if (activeTab == TAB_SCHEDULE) applyScheduleFilter()
         }
     }
 
     private fun applyScheduleFilter() {
         val q = currentQuery.lowercase()
-        val list = scheduledMatches.filter { m ->
-            (!liveOnly || m.status == "LIVE") &&
+        val filtered = scheduledMatches.filter { m ->
+            val statusOk = when (activeStatusFilter) {
+                "live" -> m.status == "LIVE"
+                "upcoming" -> m.status != "LIVE"
+                else -> true
+            }
+            statusOk &&
                 matchesSportFilter("${m.league} ${m.sport} ${m.title}") &&
                 (q.isBlank() || m.title.lowercase().contains(q) || m.league.lowercase().contains(q))
         }
-        matchAdapter.submit(list)
-        val heroMatch = list.firstOrNull()
-        updateSportsHero(heroMatch)
-        if (_binding != null) {
-            val isEmpty = list.isEmpty() && binding.sportsProgress.visibility != View.VISIBLE
-            binding.sportsEmptyWrap.visibility = if (isEmpty) View.VISIBLE else View.GONE
-            binding.sportsEmptyText.setText(if (liveOnly) R.string.sports_no_live_title else R.string.ppv_empty)
-            binding.btnSportsShowAll.visibility = if (isEmpty && liveOnly) View.VISIBLE else View.GONE
+        val sorted = when (activeSportSort) {
+            "kickoff" -> filtered.sortedBy { it.dateIso }
+            "league" -> filtered.sortedWith(compareBy({ it.league.lowercase() }, { it.dateIso }))
+            "name" -> filtered.sortedBy { it.title.lowercase() }
+            else -> filtered.sortedWith(compareByDescending<ScheduledMatch> { it.status == "LIVE" }.thenBy { it.dateIso })
         }
+        matchAdapter.submit(sorted, showHero = currentQuery.isBlank() && sorted.isNotEmpty())
+        updateSportsDropdownLabels()
+        updateEmptyState()
     }
 
-    private fun updateSportsHero(match: ScheduledMatch?) {
-        val b = _binding ?: return
-        if (match == null || activeTab != TAB_SCHEDULE || currentQuery.isNotBlank()) {
-            b.sportsHeroCard.visibility = View.GONE
-            return
+    private fun mapBroadcasterCountry(query: String): String {
+        val s = query.lowercase()
+        return when {
+            "varzesh" in s || "irib" in s || "tv3" in s || "shabake" in s -> CountryCatalog.CODE_IR
+            "persiana" in s || "gem" in s || "manoto" in s -> CountryCatalog.CODE_IR_SAT
+            "bein" in s || "trt" in s || "spor" in s || "tv8" in s -> "TR"
+            "espn" in s || "nbc" in s || "peacock" in s || "usa" in s || "cbs" in s || "fox" in s || "universo" in s -> "US"
+            "sky" in s || "tnt" in s || "bbc" in s || "itv" in s -> "UK"
+            "iraqia" in s -> "IQ"
+            "dubai" in s || "abu dhabi" in s || "ssc" in s -> "AE"
+            else -> CountryCatalog.CODE_SPORTS
         }
-        b.sportsHeroCard.visibility = View.VISIBLE
-        b.sportsHeroLeague.text = match.league
-        b.sportsHeroStatus.text = if (match.status == "LIVE") getString(R.string.sport_live_only) else match.dateIso.take(16).replace("T", " ")
-        val home = match.homeTeam.ifBlank { match.title.substringBefore(" vs ").trim() }
-        val away = match.awayTeam.ifBlank { match.title.substringAfter(" vs ", "").trim() }
-        b.sportsHeroHomeName.text = home
-        b.sportsHeroAwayName.text = away
-        b.sportsHeroScoreVs.text = match.score.ifBlank { "VS" }
-        if (match.homeLogo.isNotBlank()) b.sportsHeroHomeLogo.load(match.homeLogo) { size(96, 96) }
-        else b.sportsHeroHomeLogo.setImageResource(R.drawable.ic_nav_sports)
-        if (match.awayLogo.isNotBlank()) b.sportsHeroAwayLogo.load(match.awayLogo) { size(96, 96) }
-        else b.sportsHeroAwayLogo.setImageResource(R.drawable.ic_nav_sports)
-        b.sportsHeroBroadcasters.text = match.broadcasters.joinToString(" • ") { it.label }
-        b.btnSportsHeroWatch.setOnClickListener { openScheduledMatch(match) }
     }
 
     private fun openScheduledMatch(match: ScheduledMatch) {
-        val firstBc = match.broadcasters.firstOrNull()?.query.orEmpty()
-        val chMatch = currentChannels.firstOrNull { ch ->
-            firstBc.isNotBlank() && ch.name.contains(firstBc.substringBefore(" "), ignoreCase = true)
-        } ?: currentChannels.firstOrNull()
-        if (chMatch != null) {
+        val firstBc = match.broadcasters.firstOrNull()
+        if (firstBc == null) {
+            val h = match.homeTeam.lowercase().trim()
+            val a = match.awayTeam.lowercase().trim()
+            val evHit = allPpvEvents.firstOrNull { ev ->
+                val n = ev.name.lowercase()
+                (h.length >= 3 && n.contains(h)) || (a.length >= 3 && n.contains(a))
+            }
+            if (evHit != null) openPpvEvent(evHit)
+            else switchSportTab(TAB_EVENTS)
+            return
+        }
+        val query = firstBc.query
+        val label = firstBc.label.ifBlank { query }
+        val keyWord = query.substringBefore(" ").trim()
+        val localHit = currentChannels.firstOrNull { ch ->
+            keyWord.isNotBlank() && ch.name.contains(keyWord, ignoreCase = true)
+        }
+        if (localHit != null) {
             startActivity(Intent(requireContext(), PlayerActivity::class.java).apply {
-                putExtra(PlayerActivity.EXTRA_CHANNEL_ID, chMatch.id)
+                putExtra(PlayerActivity.EXTRA_CHANNEL_ID, localHit.id)
                 putStringArrayListExtra(PlayerActivity.EXTRA_CHANNEL_IDS, ArrayList(currentChannels.take(250).map { it.id }))
             })
-        } else {
-            switchSportTab(TAB_CHANNELS)
+            return
+        }
+        val syncCode = mapBroadcasterCountry(query.ifBlank { label })
+        viewLifecycleOwner.lifecycleScope.launch {
+            _binding?.sportsProgress?.visibility = View.VISIBLE
+            if (isAdded) Toast.makeText(requireContext(), getString(R.string.syncing_broadcaster, syncCode), Toast.LENGTH_SHORT).show()
+            val cached = app.repository.getChannels(syncCode, com.tveasy.app.model.ChannelCategory.ALL, keyWord)
+                .ifEmpty {
+                    app.repository.syncCountry(syncCode)
+                    app.repository.getChannels(syncCode, com.tveasy.app.model.ChannelCategory.ALL, keyWord)
+                }
+                .ifEmpty { app.repository.getSportsChannels(keyWord) }
+            if (_binding == null || !isAdded) return@launch
+            binding.sportsProgress.visibility = View.INVISIBLE
+            val hit = cached.firstOrNull() ?: currentChannels.firstOrNull()
+            if (hit != null) {
+                val pool = (cached + currentChannels).distinctBy { it.id }.take(250)
+                startActivity(Intent(requireContext(), PlayerActivity::class.java).apply {
+                    putExtra(PlayerActivity.EXTRA_CHANNEL_ID, hit.id)
+                    putStringArrayListExtra(PlayerActivity.EXTRA_CHANNEL_IDS, ArrayList(pool.map { it.id }))
+                })
+            } else {
+                Toast.makeText(requireContext(), R.string.discover_servers_none, Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
@@ -336,77 +507,7 @@ class SportsFragment : Fragment() {
             )
         }
         ppvAdapter.submit(portals)
-        if (_binding != null) {
-            binding.sportsEmptyWrap.visibility = View.GONE
-        }
-    }
-
-    private fun renderSportFilterChips() {
-        val container = _binding?.sportFilterChips ?: return
-        container.removeAllViews()
-        val ctx = requireContext()
-        val density = resources.displayMetrics.density
-        val marginEnd = (6 * density).toInt()
-        val padH = (12 * density).toInt()
-
-        val filters = listOf(
-            "ALL" to R.string.sport_all,
-            "FOOTBALL" to R.string.sport_football,
-            "BASKETBALL" to R.string.sport_basketball,
-            "UFC" to R.string.sport_ufc,
-            "WRESTLING" to R.string.sport_wrestling,
-            "TENNIS" to R.string.sport_tennis,
-            "MOTORSPORT" to R.string.sport_motorsport,
-            "OTHER" to R.string.sport_hockey
-        )
-
-        val liveCount = if (showingPpvEvents) allPpvEvents.count { it.isLiveNow() } else currentChannels.size
-        val liveBtn = AppCompatButton(ctx).apply {
-            text = if (liveCount > 0) "${getString(R.string.sport_live_only)} ($liveCount)" else getString(R.string.sport_live_only)
-            isAllCaps = false
-            textSize = 11.5f
-            isSelected = liveOnly
-            setTextColor(if (liveOnly) 0xFFFFFFFF.toInt() else ContextCompat.getColor(ctx, R.color.text_primary))
-            setBackgroundResource(if (liveOnly) R.drawable.bg_live_pill else R.drawable.bg_focusable_chip)
-            setPadding(padH, 0, padH, 0)
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                (32 * density).toInt()
-            ).apply { setMargins(0, 0, marginEnd, 0) }
-            setOnClickListener {
-                liveOnly = !liveOnly
-                renderSportFilterChips()
-                when (activeTab) {
-                    TAB_SCHEDULE -> applyScheduleFilter()
-                    TAB_EVENTS -> applyPpvFilter()
-                    else -> loadChannels()
-                }
-            }
-        }
-        container.addView(liveBtn)
-
-        filters.forEach { (key, labelRes) ->
-            val btn = AppCompatButton(ctx).apply {
-                text = getString(labelRes)
-                isAllCaps = false
-                textSize = 11.5f
-                isSelected = activeSportFilter == key
-                setTextColor(ContextCompat.getColorStateList(ctx, R.color.focus_button_text))
-                setBackgroundResource(R.drawable.bg_focusable_chip)
-                setPadding(padH, 0, padH, 0)
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    (32 * density).toInt()
-                ).apply { setMargins(0, 0, marginEnd, 0) }
-                setOnClickListener {
-                    activeSportFilter = key
-                    renderSportFilterChips()
-                    applyPpvFilter()
-                    loadChannels()
-                }
-            }
-            container.addView(btn)
-        }
+        _binding?.sportsEmptyWrap?.visibility = View.GONE
     }
 
     private fun matchesSportFilter(text: String): Boolean {
@@ -433,24 +534,36 @@ class SportsFragment : Fragment() {
     private fun applyPpvFilter() {
         val q = currentQuery.lowercase()
         val nowSec = System.currentTimeMillis() / 1000L
-        filteredPpvEvents = allPpvEvents.filter { ev ->
-            val liveOk = !liveOnly || ev.isLiveNow(nowSec)
+        val filtered = allPpvEvents.filter { ev ->
+            val isLive = ev.isLiveNow(nowSec)
+            val statusOk = when (activeStatusFilter) {
+                "live" -> isLive
+                "upcoming" -> !isLive
+                else -> true
+            }
             val sportOk = matchesSportFilter("${ev.category} ${ev.name} ${ev.tag}")
             val queryOk = q.isBlank() ||
                 ev.name.lowercase().contains(q) ||
                 ev.category.lowercase().contains(q) ||
                 ev.tag.lowercase().contains(q) ||
                 ev.sourceTag.lowercase().contains(q)
-            liveOk && sportOk && queryOk
+            statusOk && sportOk && queryOk
+        }
+        filteredPpvEvents = when (activeSportSort) {
+            "kickoff" -> filtered.sortedBy { if (it.startsAt > 0L) it.startsAt else Long.MAX_VALUE }
+            "league" -> filtered.sortedWith(compareBy({ it.category.lowercase() }, { it.name.lowercase() }))
+            "name" -> filtered.sortedBy { it.name.lowercase() }
+            else -> filtered.sortedWith(compareByDescending<PpvEvent> { it.isLiveNow(nowSec) }.thenBy { if (it.startsAt > 0L) it.startsAt else Long.MAX_VALUE })
         }
         ppvAdapter.submit(filteredPpvEvents)
+        updateSportsDropdownLabels()
         updateEmptyState()
     }
 
     private fun updateEmptyState() {
         if (_binding == null) return
         val isEmpty = when (activeTab) {
-            TAB_SCHEDULE -> matchAdapter.itemCount == 0
+            TAB_SCHEDULE -> matchAdapter.matchCount == 0
             TAB_EVENTS -> filteredPpvEvents.isEmpty()
             TAB_APARAT -> false
             else -> currentChannels.isEmpty()
@@ -460,9 +573,10 @@ class SportsFragment : Fragment() {
         } else {
             View.GONE
         }
-        binding.btnSportsShowAll.visibility = if (isEmpty && liveOnly && activeTab == TAB_SCHEDULE) View.VISIBLE else View.GONE
+        val isFilteredLive = activeStatusFilter == "live"
+        binding.btnSportsShowAll.visibility = if (isEmpty && isFilteredLive && activeTab == TAB_SCHEDULE) View.VISIBLE else View.GONE
         val msg = when {
-            activeTab == TAB_SCHEDULE && liveOnly -> R.string.sports_no_live_title
+            activeTab == TAB_SCHEDULE && isFilteredLive -> R.string.sports_no_live_title
             showingPpvEvents && currentQuery.isNotBlank() -> R.string.ppv_no_search_results
             showingPpvEvents -> R.string.ppv_empty
             else -> R.string.empty_channels
@@ -479,8 +593,8 @@ class SportsFragment : Fragment() {
             binding.sportsProgress.visibility = View.INVISIBLE
             res.onSuccess { list ->
                 allPpvEvents = list.filter { it.bucket == PpvStreamBucket.SPORTS }
-                renderSportFilterChips()
-                applyPpvFilter()
+                updateSportsDropdownLabels()
+                if (activeTab == TAB_EVENTS) applyPpvFilter()
             }
             updateEmptyState()
         }
@@ -489,10 +603,17 @@ class SportsFragment : Fragment() {
     private fun loadChannels() {
         viewLifecycleOwner.lifecycleScope.launch {
             val rawList = app.repository.getSportsChannels(currentQuery)
-            val list = if (activeSportFilter == "ALL") rawList else rawList.filter { matchesSportFilter(it.name) }
+            val filtered = if (activeSportFilter == "ALL") rawList else rawList.filter { matchesSportFilter(it.name) }
+            val list = when (activeSportSort) {
+                "name" -> filtered.sortedBy { it.name.lowercase() }
+                "league" -> filtered.sortedWith(compareBy({ it.countryCode }, { it.name.lowercase() }))
+                "kickoff" -> filtered.sortedByDescending { it.servers.size }
+                else -> filtered
+            }
             currentChannels = list
             if (_binding != null) {
                 channelAdapter.submitList(list)
+                updateSportsDropdownLabels()
                 updateEmptyState()
             }
         }
@@ -509,7 +630,6 @@ class SportsFragment : Fragment() {
 
     private fun openPpvEvent(event: PpvEvent) {
         if (event.iframeUrl.isBlank()) {
-            // Schedule item — open matching sports TV channel or switch to Sports TV tab
             val firstBc = event.tag.split("•").map { it.trim() }.firstOrNull().orEmpty()
             val match = currentChannels.firstOrNull { ch ->
                 firstBc.isNotBlank() && ch.name.contains(firstBc.substringBefore(" "), ignoreCase = true)
@@ -535,10 +655,7 @@ class SportsFragment : Fragment() {
             }
         }
 
-        // First add Clappr fallback for primary streamer.st URL
         addClapprVariant(event.iframeUrl, primaryLabel)
-
-        // Then add substreams + their Clappr variants
         event.substreams.forEachIndexed { idx, sub ->
             val subLabel = sub.label.ifBlank { "Server ${idx + 2}" }
             altUrls.add(sub.iframeUrl)
@@ -575,33 +692,114 @@ class SportsFragment : Fragment() {
 
     private class ScheduledMatchAdapter(
         private val onClick: (ScheduledMatch) -> Unit
-    ) : RecyclerView.Adapter<ScheduledMatchAdapter.VH>() {
+    ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
         private var items: List<ScheduledMatch> = emptyList()
-        fun submit(newItems: List<ScheduledMatch>) { items = newItems; notifyDataSetChanged() }
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-            VH(ItemSportsMatchCardBinding.inflate(LayoutInflater.from(parent.context), parent, false))
-        override fun getItemCount() = items.size
-        override fun onBindViewHolder(holder: VH, position: Int) {
-            val m = items[position]
-            val ctx = holder.binding.root.context
-            holder.binding.matchLeague.text = m.league
+        private var showHero: Boolean = false
+
+        val matchCount: Int get() = items.size
+        fun isHeroAt(position: Int): Boolean = showHero && position == 0
+
+        fun submit(newItems: List<ScheduledMatch>, showHero: Boolean) {
+            items = newItems
+            this.showHero = showHero && newItems.isNotEmpty()
+            notifyDataSetChanged()
+        }
+
+        override fun getItemViewType(position: Int): Int =
+            if (isHeroAt(position)) VIEW_TYPE_HERO else VIEW_TYPE_CARD
+
+        override fun getItemCount(): Int = items.size + (if (showHero) 1 else 0)
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+            val inf = LayoutInflater.from(parent.context)
+            return if (viewType == VIEW_TYPE_HERO) {
+                HeroVH(ItemSportsHeroCardBinding.inflate(inf, parent, false))
+            } else {
+                CardVH(ItemSportsMatchCardBinding.inflate(inf, parent, false))
+            }
+        }
+
+        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+            if (holder is HeroVH) {
+                val m = items.firstOrNull() ?: return
+                val b = holder.binding
+                val ctx = b.root.context
+                b.sportsHeroLeague.text = m.league
+                val isLive = m.status == "LIVE"
+                b.sportsHeroStatus.text = if (isLive) ctx.getString(R.string.sport_live_only) else m.dateIso.take(16).replace("T", " ")
+                b.sportsHeroStatus.setBackgroundResource(if (isLive) R.drawable.bg_live_pill else R.drawable.bg_pill_subtle)
+                val home = m.homeTeam.ifBlank { m.title.substringBefore(" vs ").trim() }
+                val away = m.awayTeam.ifBlank { m.title.substringAfter(" vs ", "").trim() }
+                b.sportsHeroHomeName.text = home
+                b.sportsHeroAwayName.text = away
+                b.sportsHeroScoreVs.text = m.score.ifBlank { "VS" }
+                if (m.homeLogo.isNotBlank()) b.sportsHeroHomeLogo.load(m.homeLogo) { size(96, 96) }
+                else b.sportsHeroHomeLogo.setImageResource(R.drawable.ic_nav_sports)
+                if (m.awayLogo.isNotBlank()) b.sportsHeroAwayLogo.load(m.awayLogo) { size(96, 96) }
+                else b.sportsHeroAwayLogo.setImageResource(R.drawable.ic_nav_sports)
+                b.sportsHeroBroadcasters.text = m.broadcasters.joinToString(" • ") { it.label }
+                b.btnSportsHeroWatch.setOnClickListener { onClick(m) }
+                b.root.setOnClickListener { onClick(m) }
+                return
+            }
+
+            val cardVH = holder as CardVH
+            val idx = if (showHero) position - 1 else position
+            val m = items.getOrNull(idx) ?: return
+            val ctx = cardVH.binding.root.context
+            cardVH.binding.matchLeague.text = m.league
             val isLive = m.status == "LIVE"
-            holder.binding.matchStatusBadge.text = if (isLive) ctx.getString(R.string.sport_live_only) else m.dateIso.take(16).replace("T", " ")
-            holder.binding.matchStatusBadge.setBackgroundResource(if (isLive) R.drawable.bg_live_pill else R.drawable.bg_pill_subtle)
-            holder.binding.matchStatusBadge.setTextColor(if (isLive) 0xFFFFFFFF.toInt() else ContextCompat.getColor(ctx, R.color.text_primary))
+            cardVH.binding.matchStatusBadge.text = if (isLive) ctx.getString(R.string.sport_live_only) else m.dateIso.take(16).replace("T", " ")
+            cardVH.binding.matchStatusBadge.setBackgroundResource(if (isLive) R.drawable.bg_live_pill else R.drawable.bg_pill_subtle)
+            cardVH.binding.matchStatusBadge.setTextColor(if (isLive) 0xFFFFFFFF.toInt() else ContextCompat.getColor(ctx, R.color.text_primary))
             val home = m.homeTeam.ifBlank { m.title.substringBefore(" vs ").trim() }
             val away = m.awayTeam.ifBlank { m.title.substringAfter(" vs ", "").trim() }
-            holder.binding.matchHomeName.text = home
-            holder.binding.matchAwayName.text = away
-            holder.binding.matchScoreOrVs.text = m.score.ifBlank { "VS" }
-            if (m.homeLogo.isNotBlank()) holder.binding.matchHomeLogo.load(m.homeLogo) { size(64, 64) }
-            else holder.binding.matchHomeLogo.setImageResource(R.drawable.ic_nav_sports)
-            if (m.awayLogo.isNotBlank()) holder.binding.matchAwayLogo.load(m.awayLogo) { size(64, 64) }
-            else holder.binding.matchAwayLogo.setImageResource(R.drawable.ic_nav_sports)
-            holder.binding.matchBroadcasters.text = m.broadcasters.joinToString(" • ") { "📺 ${it.label}" }
-            holder.binding.root.setOnClickListener { onClick(m) }
+            cardVH.binding.matchHomeName.text = home
+            cardVH.binding.matchAwayName.text = away
+            cardVH.binding.matchScoreOrVs.text = m.score.ifBlank { "VS" }
+            if (m.homeLogo.isNotBlank()) cardVH.binding.matchHomeLogo.load(m.homeLogo) { size(64, 64) }
+            else cardVH.binding.matchHomeLogo.setImageResource(R.drawable.ic_nav_sports)
+            if (m.awayLogo.isNotBlank()) cardVH.binding.matchAwayLogo.load(m.awayLogo) { size(64, 64) }
+            else cardVH.binding.matchAwayLogo.setImageResource(R.drawable.ic_nav_sports)
+            if (m.broadcasters.isEmpty()) {
+                cardVH.binding.matchBroadcasters.visibility = View.GONE
+            } else {
+                cardVH.binding.matchBroadcasters.visibility = View.VISIBLE
+                val sb = android.text.SpannableStringBuilder()
+                m.broadcasters.take(5).forEachIndexed { bi, bc ->
+                    if (bi > 0) sb.append("  ")
+                    val start = sb.length
+                    sb.append("● ")
+                    val dotColor = when {
+                        "bein" in bc.label.lowercase() -> 0xFF7C3AED.toInt()
+                        "espn" in bc.label.lowercase() -> 0xFFDC2626.toInt()
+                        "varzesh" in bc.label.lowercase() -> 0xFF16A34A.toInt()
+                        "irib" in bc.label.lowercase() || "tv3" in bc.label.lowercase() -> 0xFF0891B2.toInt()
+                        "persiana" in bc.label.lowercase() -> 0xFF2563EB.toInt()
+                        "nbc" in bc.label.lowercase() || "peacock" in bc.label.lowercase() -> 0xFF1D4ED8.toInt()
+                        "trt" in bc.label.lowercase() -> 0xFFB91C1C.toInt()
+                        else -> 0xFF3B82F6.toInt()
+                    }
+                    sb.setSpan(android.text.style.ForegroundColorSpan(dotColor), start, start + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    sb.append(bc.label)
+                }
+                cardVH.binding.matchBroadcasters.text = sb
+            }
+            cardVH.binding.root.setOnClickListener { onClick(m) }
+            cardVH.binding.root.setOnFocusChangeListener { v, hasFocus ->
+                val sc = if (hasFocus) 1.04f else 1.0f
+                v.animate().scaleX(sc).scaleY(sc).setDuration(120L).start()
+                v.elevation = if (hasFocus) 8f else 0f
+            }
         }
-        class VH(val binding: ItemSportsMatchCardBinding) : RecyclerView.ViewHolder(binding.root)
+
+        class HeroVH(val binding: ItemSportsHeroCardBinding) : RecyclerView.ViewHolder(binding.root)
+        class CardVH(val binding: ItemSportsMatchCardBinding) : RecyclerView.ViewHolder(binding.root)
+
+        companion object {
+            const val VIEW_TYPE_HERO = 0
+            const val VIEW_TYPE_CARD = 1
+        }
     }
 
     private class PpvEventAdapter(

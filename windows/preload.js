@@ -27,6 +27,10 @@ contextBridge.exposeInMainWorld('tveasy', {
 
   setStreamHeaders: (payload) => ipcRenderer.invoke('player:setStreamHeaders', payload),
   resetPortalBlocked: () => ipcRenderer.invoke('portal:resetBlocked'),
+  resolveStreamSilent: (payload) => ipcRenderer.invoke('portal:resolveStreamSilent', payload),
+  cancelResolveSilent: () => ipcRenderer.invoke('portal:cancelResolveSilent'),
+  discoverServers: (payload) => ipcRenderer.invoke('channels:discoverServers', payload),
+  cancelDiscoverServers: () => ipcRenderer.invoke('channels:cancelDiscover'),
 
   fetchPpvEvents: (opts) => ipcRenderer.invoke('ppv:fetch', opts),
   fetchSportsSchedule: (opts) => ipcRenderer.invoke('sports:schedule', opts),
@@ -62,5 +66,7 @@ contextBridge.exposeInMainWorld('tveasy', {
 
   onDownloadsUpdated: (cb) => ipcRenderer.on('downloads:updated', (_e, data) => cb(data)),
   onPortalStreamDetected: (cb) => ipcRenderer.on('portal:stream-detected', (_e, data) => cb(data)),
-  onPortalBlockedCount: (cb) => ipcRenderer.on('portal:blocked-count', (_e, count) => cb(count))
+  onPortalBlockedCount: (cb) => ipcRenderer.on('portal:blocked-count', (_e, count) => cb(count)),
+  onDiscoverProgress: (cb) => ipcRenderer.on('channels:discoverProgress', (_e, data) => cb(data)),
+  onSilentResolveProgress: (cb) => ipcRenderer.on('portal:resolveProgress', (_e, data) => cb(data))
 });

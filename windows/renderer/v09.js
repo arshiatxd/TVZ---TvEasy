@@ -9,7 +9,13 @@
   function loadContinueWatching() {
     try {
       const arr = JSON.parse(localStorage.getItem(CW_KEY) || '[]');
-      return Array.isArray(arr) ? arr : [];
+      if (!Array.isArray(arr)) return [];
+      return arr.map((x) => {
+        if (x && /^https?:\/\/cdn\d*\.movieland\.af\//i.test(String(x.posterUrl || ''))) {
+          return { ...x, posterUrl: '' };
+        }
+        return x;
+      });
     } catch (_) {
       return [];
     }
@@ -42,21 +48,397 @@
     }
   }
 
+  const BROADCASTER_COUNTRY_MAP = [
+    [/varzesh|irib|tv3|shabake/i, 'IR'],
+    [/persiana|gem|manoto|bbc persian|iran intl/i, 'IR_SAT'],
+    [/bein|trt|a spor|s sport|tv8/i, 'TR'],
+    [/espn|nbc|peacock|usa net|universo|cbs|fox|tnt|abc/i, 'US'],
+    [/sky|tnt sports|bt sport|bbc|itv|channel 4/i, 'UK'],
+    [/iraqia/i, 'IQ'],
+    [/abu dhabi|dubai sport|ssc/i, 'AE'],
+    [/dazn|eurosport/i, 'SPORTS']
+  ];
+
+  function inferBroadcasterStyle(label) {
+    const s = String(label || '').toLowerCase();
+    if (/bein/.test(s)) return { code: 'bIN', bg: '#5c2d91' };
+    if (/espn/.test(s)) return { code: 'ES', bg: '#cc0000' };
+    if (/varzesh/.test(s)) return { code: 'VRZ', bg: '#15803d' };
+    if (/irib.*3|tv3/.test(s)) return { code: 'TV3', bg: '#0e7490' };
+    if (/irib/.test(s)) return { code: 'IR', bg: '#0f766e' };
+    if (/persiana/.test(s)) return { code: 'PER', bg: '#1d4ed8' };
+    if (/nbc|peacock/.test(s)) return { code: 'NBC', bg: '#1e3a8a' };
+    if (/usa net/.test(s)) return { code: 'USA', bg: '#1f2937' };
+    if (/universo/.test(s)) return { code: 'UNI', bg: '#7c2d12' };
+    if (/trt/.test(s)) return { code: 'TRT', bg: '#b91c1c' };
+    if (/dazn/.test(s)) return { code: 'DZN', bg: '#111827' };
+    if (/cbs/.test(s)) return { code: 'CBS', bg: '#1e40af' };
+    if (/iraqia/.test(s)) return { code: 'IRQ', bg: '#166534' };
+    if (/fox/.test(s)) return { code: 'FOX', bg: '#0f172a' };
+    if (/sky/.test(s)) return { code: 'SKY', bg: '#0369a1' };
+    const clean = String(label || 'TV').replace(/[^A-Za-z0-9\u0600-\u06FF]/g, '').slice(0, 3).toUpperCase() || 'TV';
+    return { code: clean, bg: '#334155' };
+  }
+
+  function getBroadcasterLogoHtml(label, matchedChannel = null, lg = false) {
+    const st = inferBroadcasterStyle(label);
+    const cls = `bc-logo-badge${lg ? ' lg' : ''}`;
+    const url = matchedChannel && matchedChannel.logoUrl ? String(matchedChannel.logoUrl).trim() : '';
+    if (url && /^https?:\/\//i.test(url)) {
+      return `<span class="${cls}" style="background:${st.bg}"><img class="bc-logo-img" src="${escapeHtml(url)}" alt="" onerror="const p=this.parentNode;this.remove();if(p)p.textContent='${escapeHtml(st.code)}';" /></span>`;
+    }
+    return `<span class="${cls}" style="background:${st.bg}">${escapeHtml(st.code)}</span>`;
+  }
+
+  function findKnownSportsChannel(label) {
+    const q = String(label || '').toLowerCase().trim();
+    if (!q) return null;
+    const pool = (state.sportsChannels || []).filter((c) => !/\b(news|msnbc|cnbc|weather)\b/i.test(String(c.name || '')));
+    return pool.find((c) => {
+      const n = String(c.name || '').toLowerCase();
+      return n.includes(q) || q.split(/[\s/]+/).filter((w) => w.length >= 3).every((w) => n.includes(w));
+    }) || null;
+  }
+
+  let sipHls = null;
+  let sipChannel = null;
+  let sipServerIdx = 0;
+  let sipFailTimer = null;
+  let sipFailedCount = 0;
+  let sipDiscoverTried = null;
+
+  function showSipStatus(msg, ms = 2200) {
+    const el = $('sipStatusToast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(el._t);
+    if (ms > 0) el._t = setTimeout(() => el.classList.add('hidden'), ms);
+  }
+
+  function destroySipHls() {
+    clearTimeout(sipFailTimer);
+    if (sipHls) {
+      try { sipHls.destroy(); } catch (_) {}
+      sipHls = null;
+    }
+  }
+
+  function closeSportsInlinePlayer() {
+    destroySipHls();
+    const v = $('sipVideo');
+    if (v) {
+      try { v.pause(); } catch (_) {}
+      v.removeAttribute('src');
+      try { v.load(); } catch (_) {}
+    }
+    sipChannel = null;
+    $('sipDiscoverOverlay')?.classList.add('hidden');
+    $('sportsInlinePlayer')?.classList.add('hidden');
+  }
+
+  async function discoverSipServers() {
+    if (!sipChannel || state.storeEdition || !window.tveasy.discoverServers) return;
+    sipDiscoverTried = sipChannel.id;
+    $('sipDiscoverOverlay')?.classList.remove('hidden');
+    if ($('sipDiscoverProgressText')) $('sipDiscoverProgressText').textContent = `${t('discover_searching')} ${sipChannel.name}…`;
+    try {
+      const res = await window.tveasy.discoverServers({
+        channelId: sipChannel.id,
+        channelName: sipChannel.name,
+        countryCode: sipChannel.countryCode || 'SPORTS',
+        existingUrls: (sipChannel.servers || []).map((s) => s.url)
+      });
+      $('sipDiscoverOverlay')?.classList.add('hidden');
+      if (res && res.cancelled) return;
+      if (res && res.ok && res.addedServers && res.addedServers.length) {
+        sipChannel = res.channel || { ...sipChannel, servers: [...(sipChannel.servers || []), ...res.addedServers] };
+        sipFailedCount = 0;
+        const newIdx = Math.max(0, sipChannel.servers.length - res.addedServers.length);
+        toast(`${res.addedServers.length} ${t('servers_added_count')}`);
+        await startSipStreamAt(newIdx);
+      } else {
+        showSipStatus(t('no_new_servers'), 3200);
+      }
+    } catch (_) {
+      $('sipDiscoverOverlay')?.classList.add('hidden');
+      showSipStatus(t('no_new_servers'), 2800);
+    }
+  }
+
+  function updateSipPlayPauseIcon(paused) {
+    const svg = $('sipPlayPauseSvg');
+    if (!svg) return;
+    svg.innerHTML = paused
+      ? '<path d="M8 5v14l11-7z" fill="currentColor"/>'
+      : '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" fill="currentColor"/>';
+  }
+
+  function updateSipMuteIcon(muted) {
+    const svg = $('sipMuteSvg');
+    if (!svg) return;
+    svg.innerHTML = muted
+      ? '<path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z" fill="currentColor"/>'
+      : '<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z" fill="currentColor"/>';
+  }
+
+  function updateSipFavIcon(isFav) {
+    const svg = $('sipFavSvg');
+    if (!svg) return;
+    svg.innerHTML = isFav
+      ? '<path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" fill="#f5b82e"/>'
+      : '<path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" fill="none" stroke="currentColor" stroke-width="1.9"/>';
+  }
+
+  function closeSipPopovers() {
+    $('sipServerPopover')?.classList.add('hidden');
+    $('sipQualityPopover')?.classList.add('hidden');
+  }
+
+  function stepSipChannel(delta) {
+    const list = state.sportsChannels || [];
+    if (!list.length) return;
+    const curIdx = sipChannel ? list.findIndex((c) => c.id === sipChannel.id) : -1;
+    const nextIdx = ((curIdx < 0 ? 0 : curIdx + delta) % list.length + list.length) % list.length;
+    playSportsChannelInline(list[nextIdx], list[nextIdx].lastWorkingServerIndex || 0);
+  }
+
+  function watchLiveMatchFallback(m) {
+    const h = String(m.homeTeam || '').toLowerCase().trim();
+    const a = String(m.awayTeam || '').toLowerCase().trim();
+    const hit = (state.ppvEvents || []).find((ev) => {
+      const n = String(ev.name || '').toLowerCase();
+      return (h.length >= 3 && n.includes(h)) || (a.length >= 3 && n.includes(a));
+    });
+    if (hit && hit.iframeUrl) {
+      const base = hit.iframeUrl;
+      openPortal({
+        title: hit.name,
+        servers: [
+          { label: hit.sourceTag || 'Server 1 (JW)', url: base },
+          { label: 'Server 1 (Clappr)', url: `${base.split('#')[0]}#player=clappr` },
+          ...(hit.substreams || []).map((s) => ({ label: s.label, url: s.iframeUrl }))
+        ]
+      });
+      return;
+    }
+    document.querySelector('.seg-btn[data-sport-sub="events"]')?.click();
+  }
+
+  async function startSipStreamAt(idx) {
+    if (!sipChannel || !sipChannel.servers || !sipChannel.servers.length) return;
+    sipServerIdx = Math.max(0, Math.min(idx, sipChannel.servers.length - 1));
+    const srv = sipChannel.servers[sipServerIdx];
+    closeSipPopovers();
+    destroySipHls();
+    const v = $('sipVideo');
+    if (!v) return;
+
+    if ($('sipLogoHost')) $('sipLogoHost').innerHTML = getBroadcasterLogoHtml(sipChannel.name, sipChannel);
+    if ($('sipTitle')) $('sipTitle').textContent = sipChannel.name;
+    if ($('sipNowName')) $('sipNowName').textContent = sipChannel.name;
+    if ($('sipServerBadge')) $('sipServerBadge').textContent = `${sipServerIdx + 1} / ${sipChannel.servers.length}`;
+    if ($('sipServerMenu')) $('sipServerMenu').textContent = `S${sipServerIdx + 1}`;
+    if ($('sipServerMeta')) $('sipServerMeta').textContent = srv.label ? `• ${srv.label}` : '';
+    if ($('sipQualityAnchor')) $('sipQualityAnchor').classList.add('hidden');
+    updateSipFavIcon(Boolean(sipChannel.isFavorite));
+
+    const srvPop = $('sipServerPopover');
+    if (srvPop) srvPop.innerHTML = '';
+    const pills = $('sipServerPills');
+    if (pills) pills.innerHTML = '';
+    let anyIranSrv = false;
+    sipChannel.servers.forEach((s, i) => {
+      const isIr = Boolean(s.isIranHalfPrice);
+      if (isIr) anyIranSrv = true;
+      const irImg = isIr ? '<img src="../assets/ic_flag_ir.png" class="inline-ir-flag" alt="IR" />' : '';
+      if (srvPop) {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = `hud-pop-item${i === sipServerIdx ? ' active' : ''}`;
+        item.innerHTML = `${irImg}${i + 1}. ${escapeHtml(s.label || 'Server')}`;
+        item.onclick = () => { closeSipPopovers(); startSipStreamAt(i); };
+        srvPop.appendChild(item);
+      }
+      if (pills) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `chip${i === sipServerIdx ? ' active' : ''}`;
+        b.innerHTML = `${irImg}S${i + 1}${isIr ? '*' : ''}`;
+        b.title = `${s.label || s.url}${isIr ? ' — نیم‌بها' : ''}`;
+        b.onclick = () => startSipStreamAt(i);
+        pills.appendChild(b);
+      }
+    });
+    if (anyIranSrv && srvPop) {
+      const note = document.createElement('div');
+      note.className = 'hud-popover-note';
+      note.textContent = t('iran_hp_note');
+      srvPop.appendChild(note);
+    }
+
+    await window.tveasy.setStreamHeaders({ url: srv.url, referer: srv.referer || '', userAgent: srv.userAgent || '' });
+
+    const scheduleFail = () => {
+      sipFailTimer = setTimeout(() => {
+        sipFailedCount++;
+        if (sipFailedCount >= sipChannel.servers.length && sipDiscoverTried !== sipChannel.id) {
+          discoverSipServers();
+          return;
+        }
+        if (sipChannel.servers.length > 1) {
+          const next = (sipServerIdx + 1) % sipChannel.servers.length;
+          showSipStatus(`S${next + 1} / ${sipChannel.servers.length}`);
+          startSipStreamAt(next);
+        }
+      }, 11000);
+    };
+
+    const isHls = /\.m3u8/i.test(srv.url) || /\/hls\//i.test(srv.url);
+    if (isHls && window.Hls && window.Hls.isSupported()) {
+      const hls = new window.Hls({ enableWorker: true, lowLatencyMode: false, maxBufferLength: 20 });
+      sipHls = hls;
+      hls.loadSource(srv.url);
+      hls.attachMedia(v);
+      scheduleFail();
+      hls.on(window.Hls.Events.MANIFEST_PARSED, (_e, data) => {
+        clearTimeout(sipFailTimer);
+        sipFailedCount = 0;
+        v.play().catch(() => {});
+        window.tveasy.saveWorkingServer?.(sipChannel.id, sipServerIdx);
+        const qPop = $('sipQualityPopover');
+        if (qPop && data.levels && data.levels.length > 1) {
+          qPop.innerHTML = '';
+          const addQ = (lvl, label) => {
+            const qb = document.createElement('button');
+            qb.type = 'button';
+            qb.className = `hud-pop-item${lvl === -1 ? ' active' : ''}`;
+            qb.textContent = label;
+            qb.onclick = () => {
+              if (sipHls) sipHls.currentLevel = lvl;
+              if ($('sipQualityMenu')) $('sipQualityMenu').textContent = label;
+              qPop.querySelectorAll('.hud-pop-item').forEach((n) => n.classList.remove('active'));
+              qb.classList.add('active');
+              closeSipPopovers();
+            };
+            qPop.appendChild(qb);
+          };
+          addQ(-1, 'Auto');
+          data.levels.forEach((lv, li) => addQ(li, lv.height ? `${lv.height}p` : `L${li + 1}`));
+          if ($('sipQualityMenu')) $('sipQualityMenu').textContent = 'Auto';
+          $('sipQualityAnchor')?.classList.remove('hidden');
+        }
+      });
+      hls.on(window.Hls.Events.ERROR, (_e, data) => {
+        if (data && data.fatal) {
+          clearTimeout(sipFailTimer);
+          sipFailedCount++;
+          if (sipFailedCount >= sipChannel.servers.length && sipDiscoverTried !== sipChannel.id) {
+            discoverSipServers();
+            return;
+          }
+          if (sipChannel.servers.length > 1) {
+            const next = (sipServerIdx + 1) % sipChannel.servers.length;
+            showSipStatus(`S${next + 1} / ${sipChannel.servers.length}`);
+            setTimeout(() => startSipStreamAt(next), 350);
+          } else {
+            showSipStatus('Stream failed', 3000);
+          }
+        }
+      });
+    } else {
+      v.src = srv.url;
+      v.play().catch(() => {});
+      scheduleFail();
+      v.onplaying = () => {
+        clearTimeout(sipFailTimer);
+        sipFailedCount = 0;
+      };
+      v.onerror = () => {
+        clearTimeout(sipFailTimer);
+        sipFailedCount++;
+        if (sipFailedCount >= sipChannel.servers.length && sipDiscoverTried !== sipChannel.id) {
+          discoverSipServers();
+          return;
+        }
+        if (sipChannel.servers.length > 1) {
+          const next = (sipServerIdx + 1) % sipChannel.servers.length;
+          showSipStatus(`S${next + 1} / ${sipChannel.servers.length}`);
+          setTimeout(() => startSipStreamAt(next), 350);
+        }
+      };
+    }
+  }
+
+  async function playSportsChannelInline(ch, serverIdx = 0) {
+    if (!ch || !ch.servers || !ch.servers.length) return;
+    stopCinemaPlayback();
+    closeVodPlayer();
+    closePortal();
+    sipChannel = ch;
+    sipFailedCount = 0;
+    sipDiscoverTried = null;
+    const panel = $('sportsInlinePlayer');
+    panel?.classList.remove('hidden');
+    panel?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    await startSipStreamAt(serverIdx);
+  }
+
+  function pickBestSportsMatch(list, query) {
+    if (!list || !list.length) return null;
+    const q = String(query || '').toLowerCase();
+    const score = (ch) => {
+      const n = String(ch.name || '').toLowerCase();
+      let s = 0;
+      if (ch.category === 'SPORTS') s += 10;
+      if (/sport|varzesh|tv3|peacock|espn|bein|dazn|fight|match|arena/i.test(n)) s += 8;
+      if (q && n.includes(q)) s += 6;
+      if (/\b(news|msnbc|cnbc|weather|business)\b/i.test(n)) s -= 15;
+      return s;
+    };
+    const ranked = [...list].sort((a, b) => score(b) - score(a));
+    return ranked[0];
+  }
+
   async function playBroadcasterByQuery(query) {
     try {
-      const list = await window.tveasy.listChannels({ countryCode: 'SPORTS_ALL', category: 'ALL', query });
-      if (list && list.length) {
-        switchTab('tv');
-        playChannel(list[0], list[0].lastWorkingServerIndex || 0);
+      const searchOrder = ['SPORTS_ALL', 'IR', 'IR_SAT', 'TR', 'US', 'UK', 'IQ', 'AE'];
+      let fallbackNonSport = null;
+      for (const code of searchOrder) {
+        const list = await window.tveasy.listChannels({ countryCode: code, category: 'ALL', query });
+        if (list && list.length) {
+          const best = pickBestSportsMatch(list, query);
+          if (best && (best.category === 'SPORTS' || !/\b(news|msnbc|cnbc|weather)\b/i.test(String(best.name || '')))) {
+            await playSportsChannelInline(best, best.lastWorkingServerIndex || 0);
+            return;
+          }
+          if (!fallbackNonSport) fallbackNonSport = best;
+        }
+      }
+      // On-demand country sync when broadcaster isn't cached yet
+      const mapped = BROADCASTER_COUNTRY_MAP.find(([rx]) => rx.test(query));
+      const syncCode = mapped ? mapped[1] : 'SPORTS';
+      toast(`${t('syncing_country')} ${syncCode}…`);
+      try {
+        await window.tveasy.syncCountry(syncCode);
+        const retry = await window.tveasy.listChannels({ countryCode: syncCode, category: 'ALL', query });
+        const bestRetry = pickBestSportsMatch(retry, query);
+        if (bestRetry && (bestRetry.category === 'SPORTS' || !/\b(news|msnbc|cnbc|weather)\b/i.test(String(bestRetry.name || '')))) {
+          await playSportsChannelInline(bestRetry, bestRetry.lastWorkingServerIndex || 0);
+          return;
+        }
+        const retryAll = await window.tveasy.listChannels({ countryCode: 'SPORTS_ALL', category: 'ALL', query });
+        const bestAll = pickBestSportsMatch(retryAll, query);
+        if (bestAll) {
+          await playSportsChannelInline(bestAll, bestAll.lastWorkingServerIndex || 0);
+          return;
+        }
+      } catch (_) {}
+      if (fallbackNonSport) {
+        await playSportsChannelInline(fallbackNonSport, fallbackNonSport.lastWorkingServerIndex || 0);
         return;
       }
-      const allFallback = await window.tveasy.listChannels({ countryCode: 'IR', category: 'ALL', query });
-      if (allFallback && allFallback.length) {
-        switchTab('tv');
-        playChannel(allFallback[0], allFallback[0].lastWorkingServerIndex || 0);
-        return;
-      }
-      toast(`${query} — not found locally. Check Live Matches.`);
+      toast(`${query} — ${t('no_new_servers')}`);
     } catch (e) {
       toast(e.message);
     }
@@ -428,7 +810,7 @@
 
     const q = $('cartoonSearchInput').value.trim();
     const catFiltered = (state.cartoonCategory && state.cartoonCategory !== 'ALL') || state.cartoonAnimFilter === 'dubbed' || state.cartoonAnimOrigin !== 'all';
-    const isShowcase = !q && !catFiltered && !state.cartoonsShowFullGrid && (state.cartoonSubTab === 'anime' || state.cartoonSubTab === 'animations');
+    const isShowcase = !q && !catFiltered && !state.cartoonsShowFullGrid && (state.cartoonSubTab === 'all' || state.cartoonSubTab === 'anime' || state.cartoonSubTab === 'animations');
 
     if (isShowcase) {
       homeWrap.classList.remove('hidden');
@@ -441,13 +823,17 @@
       const air = (cs.airing && cs.airing.length) ? cs.airing : state.animeAiring;
       const pop = (cs.popular && cs.popular.length) ? cs.popular : state.animePopular;
       const anims = (cs.animations && cs.animations.length) ? cs.animations : (state.cartoonAnims || []);
-      const heroPool = state.cartoonSubTab === 'anime' ? tr : anims;
+      const irAnims = cs.iranianAnims || [];
+      const dubbedPool = (cs.dubbedAnims && cs.dubbedAnims.length) ? cs.dubbedAnims : anims.filter((x) => x.dubbed || x.bilingual);
+      const heroPool = state.cartoonSubTab === 'animations'
+        ? [...irAnims.slice(0, 2), ...anims.slice(0, 4)]
+        : (state.cartoonSubTab === 'all' ? [...tr.slice(0, 3), ...irAnims.slice(0, 1), ...anims.slice(0, 2)] : tr);
       buildHeroBanner(
         hero,
         (heroPool || []).slice(0, 6),
         'heroIndexCartoons',
         (item) => handleMovieClick(item, false),
-        null
+        (item) => handleMovieClick(item, true)
       );
 
       const channelNodes = (state.cartoonChannels || []).slice(0, 12).map((ch) => {
@@ -455,7 +841,7 @@
         btn.type = 'button';
         btn.className = 'sports-channel-card';
         btn.innerHTML = `
-          <span class="flag-circle">${flagMarkup(ch.countryCode)}</span>
+          ${getBroadcasterLogoHtml(ch.name, ch, true)}
           <div style="flex:1;min-width:0">
             <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px">${escapeHtml(ch.name)}</strong>
             <span class="muted">${ch.servers.length} ${escapeHtml(t('server_suffix'))}</span>
@@ -466,43 +852,69 @@
       });
 
       const addShelf = (el) => { if (el) shelves.appendChild(el); };
-      const seeAllAnime = () => { state.cartoonsShowFullGrid = true; renderCartoonsEnhanced(); };
+      const seeAllGrid = () => { state.cartoonsShowFullGrid = true; renderCartoonsEnhanced(); };
       const pickCat = (c) => { state.cartoonCategory = c; renderCartoonFilterChips(); renderCartoonsEnhanced(); };
 
-      addShelf(buildPosterShelf(t('kitsu_trending'), tr, { onSeeAll: seeAllAnime, onClickItem: (it) => handleMovieClick(it, false) }));
-      addShelf(buildPosterShelf(t('kitsu_airing'), air, { onSeeAll: seeAllAnime, onClickItem: (it) => handleMovieClick(it, false) }));
-      addShelf(buildPosterShelf(t('kitsu_popular'), pop, { onSeeAll: seeAllAnime, onClickItem: (it) => handleMovieClick(it, false) }));
-      addShelf(buildPosterShelf(t('kitsu_top_rated'), cs.topRated || [], { onSeeAll: seeAllAnime, onClickItem: (it) => handleMovieClick(it, false) }));
-      addShelf(buildPosterShelf(t('anime_action'), cs.action || [], { onSeeAll: () => pickCat('action'), onClickItem: (it) => handleMovieClick(it, false) }));
-      addShelf(buildPosterShelf(t('anime_adventure'), cs.adventure || [], { onSeeAll: () => pickCat('adventure'), onClickItem: (it) => handleMovieClick(it, false) }));
-      addShelf(buildPosterShelf(t('anime_comedy'), cs.comedy || [], { onSeeAll: () => pickCat('comedy'), onClickItem: (it) => handleMovieClick(it, false) }));
-      addShelf(buildPosterShelf(t('anime_fantasy'), cs.fantasy || [], { onSeeAll: () => pickCat('fantasy'), onClickItem: (it) => handleMovieClick(it, false) }));
+      if (state.cartoonSubTab === 'all' || state.cartoonSubTab === 'animations') {
+        addShelf(buildPosterShelf(t('iranian_animations'), irAnims, { onSeeAll: () => { state.cartoonAnimOrigin = 'iranian'; renderCartoonFilterChips(); renderCartoonsEnhanced(); }, onClickItem: (it) => handleMovieClick(it, false) }));
+        addShelf(buildPosterShelf(t('dubbed_cartoons'), dubbedPool, { onSeeAll: () => { state.cartoonAnimFilter = 'dubbed'; renderCartoonFilterChips(); renderCartoonsEnhanced(); }, onClickItem: (it) => handleMovieClick(it, false) }));
+      }
+      if (state.cartoonSubTab === 'all' || state.cartoonSubTab === 'anime') {
+        addShelf(buildPosterShelf(t('kitsu_trending'), tr, { onSeeAll: seeAllGrid, onClickItem: (it) => handleMovieClick(it, false) }));
+        addShelf(buildPosterShelf(t('kitsu_airing'), air, { onSeeAll: seeAllGrid, onClickItem: (it) => handleMovieClick(it, false) }));
+        addShelf(buildPosterShelf(t('kitsu_popular'), pop, { onSeeAll: seeAllGrid, onClickItem: (it) => handleMovieClick(it, false) }));
+        addShelf(buildPosterShelf(t('kitsu_top_rated'), cs.topRated || [], { onSeeAll: seeAllGrid, onClickItem: (it) => handleMovieClick(it, false) }));
+        addShelf(buildPosterShelf(t('anime_action'), cs.action || [], { onSeeAll: () => pickCat('action'), onClickItem: (it) => handleMovieClick(it, false) }));
+        addShelf(buildPosterShelf(t('anime_adventure'), cs.adventure || [], { onSeeAll: () => pickCat('adventure'), onClickItem: (it) => handleMovieClick(it, false) }));
+        addShelf(buildPosterShelf(t('anime_comedy'), cs.comedy || [], { onSeeAll: () => pickCat('comedy'), onClickItem: (it) => handleMovieClick(it, false) }));
+        addShelf(buildPosterShelf(t('anime_fantasy'), cs.fantasy || [], { onSeeAll: () => pickCat('fantasy'), onClickItem: (it) => handleMovieClick(it, false) }));
+      }
       addShelf(buildPosterShelf(t('featured_animations'), anims, { onSeeAll: () => { state.cartoonSubTab = 'animations'; state.cartoonsShowFullGrid = true; document.querySelectorAll('.seg-btn[data-cartoon-sub]').forEach((x) => x.classList.toggle('active', x.dataset.cartoonSub === 'animations')); renderCartoonsEnhanced(); }, onClickItem: (it) => handleMovieClick(it, false) }));
-      addShelf(buildPosterShelf(t('persian_dubbed'), (cs.dubbedAnims && cs.dubbedAnims.length) ? cs.dubbedAnims : anims.filter((x) => x.dubbed || x.bilingual), { onSeeAll: () => { state.cartoonAnimFilter = 'dubbed'; renderCartoonFilterChips(); renderCartoonsEnhanced(); }, onClickItem: (it) => handleMovieClick(it, false) }));
+      if (state.cartoonSubTab === 'anime') {
+        addShelf(buildPosterShelf(t('dubbed_cartoons'), dubbedPool, { onSeeAll: () => { state.cartoonAnimFilter = 'dubbed'; renderCartoonFilterChips(); renderCartoonsEnhanced(); }, onClickItem: (it) => handleMovieClick(it, false) }));
+      }
       addShelf(buildCustomShelf(t('cartoons_tv_channels'), channelNodes, { onSeeAll: () => { document.querySelector('.seg-btn[data-cartoon-sub="channels"]')?.click(); }, showAllEnd: true }));
       return;
     }
 
     homeWrap.classList.add('hidden');
-    if (state.cartoonSubTab === 'anime') {
+    if (state.cartoonSubTab === 'all' || state.cartoonSubTab === 'anime' || state.cartoonSubTab === 'animations') {
       grid.classList.add('hidden');
       animGrid.classList.remove('hidden');
       animGrid.innerHTML = '';
       const cs = state.cartoonsShowcase || {};
       let pool = [];
-      if (state.cartoonAnimFilter === 'dubbed') pool = cs.dubbedAnims || (state.cartoonAnims || []).filter((x) => x.dubbed || x.bilingual);
-      else if (state.cartoonCategory === 'action') pool = cs.action || [];
-      else if (state.cartoonCategory === 'adventure') pool = cs.adventure || [];
-      else if (state.cartoonCategory === 'comedy') pool = cs.comedy || [];
-      else if (state.cartoonCategory === 'fantasy') pool = cs.fantasy || [];
-      else pool = [...(state.animeTrending || []), ...(state.animeAiring || []), ...(state.animePopular || []), ...(cs.topRated || [])];
+      if (state.cartoonAnimFilter === 'dubbed') {
+        pool = cs.dubbedAnims || (state.cartoonAnims || []).filter((x) => x.dubbed || x.bilingual);
+      } else if (state.cartoonSubTab === 'animations') {
+        pool = [...(cs.iranianAnims || []), ...(cs.animations || []), ...(state.cartoonAnims || [])];
+      } else if (state.cartoonSubTab === 'anime') {
+        if (state.cartoonCategory === 'action') pool = cs.action || [];
+        else if (state.cartoonCategory === 'adventure') pool = cs.adventure || [];
+        else if (state.cartoonCategory === 'comedy') pool = cs.comedy || [];
+        else if (state.cartoonCategory === 'fantasy') pool = cs.fantasy || [];
+        else pool = [...(state.animeTrending || []), ...(state.animeAiring || []), ...(state.animePopular || []), ...(cs.topRated || [])];
+      } else {
+        // 'all' combines Iranian Animations + Dubbed + Anime + Animations
+        if (state.cartoonCategory === 'action') pool = cs.action || [];
+        else if (state.cartoonCategory === 'adventure') pool = cs.adventure || [];
+        else if (state.cartoonCategory === 'comedy') pool = cs.comedy || [];
+        else if (state.cartoonCategory === 'fantasy') pool = cs.fantasy || [];
+        else pool = [...(cs.iranianAnims || []), ...(cs.dubbedAnims || []), ...(state.animeTrending || []), ...(cs.animations || []), ...(state.cartoonAnims || []), ...(state.animePopular || [])];
+      }
 
-      if (state.cartoonAnimOrigin === 'iranian') pool = (cs.iranianAnims || pool).filter((x) => x.isIranian);
-      else if (state.cartoonAnimOrigin === 'foreign') pool = pool.filter((x) => !x.isIranian);
+      if (state.cartoonAnimOrigin === 'iranian') {
+        pool = [...(cs.iranianAnims || []), ...pool].filter((x) => x.isIranian);
+      } else if (state.cartoonAnimOrigin === 'foreign') {
+        pool = pool.filter((x) => !x.isIranian);
+      }
+      if (q) {
+        pool = pool.filter((x) => `${x.title} ${x.titleFa || ''} ${x.titleEn || ''}`.toLowerCase().includes(q));
+      }
 
       const seen = new Set();
       const deduped = sortMediaList(pool.filter((item) => {
-        const k = String(item.kitsuId || item.tmdbId || item.title);
+        const k = String(item.kitsuId || item.tmdbId || item.mlUid || item.title).toLowerCase();
         if (seen.has(k)) return false;
         seen.add(k);
         return true;
@@ -515,15 +927,26 @@
         const card = document.createElement('div');
         card.className = 'poster-card';
         const displayTitle = localizedMovieTitle(item);
+        const badgeLabel = item.isAnime ? 'ANIME' : (item.mediaType === 'tv' ? 'SERIES' : 'MOVIE');
+        const dubBadge = item.bilingual
+          ? `<span class="poster-dub-badge">${escapeHtml(t('dual_badge'))}</span>`
+          : (item.dubbed ? `<span class="poster-dub-badge">${escapeHtml(t('dub_badge'))}</span>` : '');
         card.innerHTML = `
-          <img class="poster-img" src="${escapeHtml(item.posterUrl || '')}" alt="${escapeHtml(displayTitle)}" onerror="this.style.opacity='0.2'" />
-          <span class="poster-badge">ANIME</span>
+          <div class="poster-fallback">${escapeHtml(displayTitle)}</div>
+          ${item.posterUrl ? `<img class="poster-img" src="${escapeHtml(item.posterUrl)}" alt="${escapeHtml(displayTitle)}" loading="lazy" onerror="this.remove()" />` : ''}
+          <span class="poster-badge">${badgeLabel}</span>
+          ${dubBadge}
           <div class="poster-overlay">
             <div class="poster-title">${escapeHtml(displayTitle)}</div>
             <div class="poster-meta">${escapeHtml([item.year, item.rating ? `★ ${item.rating}` : ''].filter(Boolean).join(' • '))}</div>
-            <div class="poster-actions"><button type="button" class="btn primary btn-watch">${escapeHtml(t('watch'))}</button></div>
+            <div class="poster-actions">
+              <button type="button" class="btn primary btn-watch">${escapeHtml(t('watch'))}</button>
+              <button type="button" class="btn btn-dl">${escapeHtml(t('download'))}</button>
+            </div>
           </div>
         `;
+        card.querySelector('.btn-watch').onclick = (e) => { e.stopPropagation(); recordContinueWatching(item); handleMovieClick(item, false); };
+        card.querySelector('.btn-dl').onclick = (e) => { e.stopPropagation(); recordContinueWatching(item); handleMovieClick(item, true); };
         card.onclick = () => { recordContinueWatching(item); handleMovieClick(item, false); };
         animGrid.appendChild(card);
       }
@@ -551,7 +974,7 @@
     const statusBadge = m.status === 'LIVE'
       ? `<span class="live-pill"><i></i>${escapeHtml(t('live_badge'))}</span>`
       : `<span class="sports-kickoff-pill">${escapeHtml(m.status === 'FT' ? t('ft_badge') : formatKickoffLocal(m.dateIso) || t('upcoming_badge'))}</span>`;
-    const primaryBc = (m.broadcasters || [])[0] || { label: 'IRIB Varzesh', query: 'varzesh' };
+    const primaryBc = (m.broadcasters || [])[0] || null;
 
     container.innerHTML = `
       <div class="sports-hero-inner">
@@ -585,13 +1008,16 @@
         <button type="button" class="hero-icon-btn" data-hero-pause="1" aria-label="Pause">${state.heroPaused ? '▶' : '❚❚'}</button>
       </div>
     `;
-    container.querySelector('[data-sh-watch]')?.addEventListener('click', () => playBroadcasterByQuery(primaryBc.query));
+    container.querySelector('[data-sh-watch]')?.addEventListener('click', () => {
+      if (primaryBc) playBroadcasterByQuery(primaryBc.query);
+      else watchLiveMatchFallback(m);
+    });
     const bcHolder = container.querySelector('.bc-pill-holder');
     for (const bc of (m.broadcasters || []).slice(0, 4)) {
       const pill = document.createElement('button');
       pill.type = 'button';
       pill.className = 'bc-pill';
-      pill.textContent = `📺 ${bc.label}`;
+      pill.innerHTML = `${getBroadcasterLogoHtml(bc.label, findKnownSportsChannel(bc.query))}<span>${escapeHtml(bc.label)}</span>`;
       pill.onclick = () => playBroadcasterByQuery(bc.query);
       bcHolder.appendChild(pill);
     }
@@ -644,12 +1070,22 @@
       <div class="broadcaster-row"></div>
     `;
     const bRow = card.querySelector('.broadcaster-row');
-    for (const bc of (m.broadcasters || []).slice(0, 5)) {
+    const bcs = (m.broadcasters || []).slice(0, 5);
+    if (bcs.length) {
+      for (const bc of bcs) {
+        const pill = document.createElement('button');
+        pill.type = 'button';
+        pill.className = 'bc-pill';
+        pill.innerHTML = `${getBroadcasterLogoHtml(bc.label, findKnownSportsChannel(bc.query))}<span>${escapeHtml(bc.label)}</span>`;
+        pill.onclick = () => playBroadcasterByQuery(bc.query);
+        bRow.appendChild(pill);
+      }
+    } else if (m.status === 'LIVE') {
       const pill = document.createElement('button');
       pill.type = 'button';
       pill.className = 'bc-pill';
-      pill.textContent = `📺 ${bc.label}`;
-      pill.onclick = () => playBroadcasterByQuery(bc.query);
+      pill.textContent = `▶ ${t('watch_match')}`;
+      pill.onclick = () => watchLiveMatchFallback(m);
       bRow.appendChild(pill);
     }
     return card;
@@ -835,14 +1271,14 @@
         card.type = 'button';
         card.className = 'sports-channel-card';
         card.innerHTML = `
-          <span class="flag-circle">${flagMarkup(ch.countryCode)}</span>
+          ${getBroadcasterLogoHtml(ch.name, ch, true)}
           <div style="flex:1;min-width:0">
             <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px">${escapeHtml(ch.name)}</strong>
             <span class="muted">${ch.servers.length} ${escapeHtml(t('server_suffix'))}</span>
           </div>
           <span class="live-pill"><i></i></span>
         `;
-        card.onclick = () => { switchTab('tv'); playChannel(ch, ch.lastWorkingServerIndex || 0); };
+        card.onclick = () => playSportsChannelInline(ch, ch.lastWorkingServerIndex || 0);
         return card;
       });
       addShelf(buildCustomShelf(
@@ -901,6 +1337,36 @@
       for (const item of data.items || []) {
         if (q && !`${item.title} ${item.profileName}`.toLowerCase().includes(q)) continue;
         grid.appendChild(buildAparatCard(item, true, false));
+      }
+      return;
+    }
+
+    if (state.sportSubTab === 'channels') {
+      grid.innerHTML = '';
+      const filteredCh = (state.sportsChannels || []).filter((ch) => {
+        if (!matchesSport(`${ch.name} ${ch.category}`, state.activeSportFilter)) return false;
+        if (q && !String(ch.name || '').toLowerCase().includes(q)) return false;
+        return true;
+      });
+      if (!filteredCh.length) {
+        buildSportsEmptyState(grid);
+        return;
+      }
+      for (const ch of filteredCh) {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'sports-channel-card';
+        card.style.flex = 'initial';
+        card.innerHTML = `
+          ${getBroadcasterLogoHtml(ch.name, ch, true)}
+          <div style="flex:1;min-width:0">
+            <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px">${escapeHtml(ch.name)}</strong>
+            <span class="muted">${escapeHtml(ch.countryCode)} • ${ch.servers.length} ${escapeHtml(t('server_suffix'))}</span>
+          </div>
+          <span class="live-pill"><i></i></span>
+        `;
+        card.onclick = () => playSportsChannelInline(ch, ch.lastWorkingServerIndex || 0);
+        grid.appendChild(card);
       }
       return;
     }
@@ -994,12 +1460,22 @@
   function openAddM3uOrGithubModal() {
     openModal(t('custom_add_m3u'), (body) => {
       body.innerHTML = `
-        <p class="muted" style="font-size:11.5px">${escapeHtml(t('github_m3u_hint'))}</p>
-        <input id="cmName" class="field" placeholder="${escapeHtml(t('playlist_name'))}" />
-        <input id="cmUrl" class="field" dir="ltr" placeholder="https://github.com/owner/repo or https://.../list.m3u" />
-        <button id="cmSave" type="button" class="btn primary">${escapeHtml(t('save'))}</button>
+        <p class="muted" style="font-size:11.5px;line-height:1.5">${escapeHtml(t('github_m3u_hint'))}</p>
+        <div class="form-field-group">
+          <label class="form-label" for="cmName">${escapeHtml(t('playlist_name_label'))}</label>
+          <input id="cmName" class="field" placeholder="${escapeHtml(t('playlist_name'))}" />
+        </div>
+        <div class="form-field-group">
+          <label class="form-label" for="cmUrl">${escapeHtml(t('playlist_url_label'))}</label>
+          <input id="cmUrl" class="field" dir="ltr" placeholder="https://github.com/owner/repo or https://.../list.m3u" />
+        </div>
+        <div class="modal-actions">
+          <button id="cmCancel" type="button" class="btn">${escapeHtml(t('cancel'))}</button>
+          <button id="cmSave" type="button" class="btn primary">${escapeHtml(t('save'))}</button>
+        </div>
         <div id="cmGithubResults" class="mini-list"></div>
       `;
+      body.querySelector('#cmCancel').onclick = closeModal;
       body.querySelector('#cmSave').onclick = async () => {
         const name = body.querySelector('#cmName').value.trim();
         const url = body.querySelector('#cmUrl').value.trim();
@@ -1157,6 +1633,7 @@
   window.loadKitsuAnimeHome = loadKitsuAnimeHome;
   window.loadMoviesShowcase = loadMoviesShowcase;
   window.loadCartoonsShowcase = loadCartoonsShowcase;
+  window.closeSportsInlinePlayer = closeSportsInlinePlayer;
 
   function initSettingsNav() {
     const area = $('settingsScrollArea');
@@ -1246,19 +1723,85 @@
       };
     });
 
-    // Re-bind Cartoon sub-tabs (includes Anime)
+    // Re-bind Cartoon sub-tabs (includes All + Anime + Animations)
     document.querySelectorAll('.seg-btn[data-cartoon-sub]').forEach((b) => {
       b.onclick = () => {
         state.cartoonSubTab = b.dataset.cartoonSub;
         state.cartoonsShowFullGrid = false;
         document.querySelectorAll('.seg-btn[data-cartoon-sub]').forEach((x) => x.classList.toggle('active', x === b));
         renderCartoonFilterChips();
-        if (state.cartoonSubTab === 'anime') loadKitsuAnimeHome();
+        if (state.cartoonSubTab === 'all') {
+          loadCartoonsShowcase();
+          loadKitsuAnimeHome();
+          loadCartoonAnims();
+        } else if (state.cartoonSubTab === 'anime') loadKitsuAnimeHome();
         else if (state.cartoonSubTab === 'animations') loadCartoonAnims();
         else if (state.cartoonSubTab === 'channels') loadCartoonChannels(state.cartoonChannels.length <= 4);
         else if (!state.ppvEvents.length) loadPpvEvents().then(() => renderCartoonsEnhanced());
         else renderCartoonsEnhanced();
       };
+    });
+
+    // In-place Sports Player YouTube-style Live HUD controls
+    const sipVid = $('sipVideo');
+    if (sipVid) {
+      sipVid.onplay = () => updateSipPlayPauseIcon(false);
+      sipVid.onpause = () => updateSipPlayPauseIcon(true);
+      sipVid.onclick = () => { sipVid.paused ? sipVid.play().catch(() => {}) : sipVid.pause(); };
+    }
+    $('sipClose')?.addEventListener('click', closeSportsInlinePlayer);
+    $('sipFindServers')?.addEventListener('click', discoverSipServers);
+    $('sipCancelDiscover')?.addEventListener('click', () => {
+      window.tveasy.cancelDiscoverServers?.();
+      $('sipDiscoverOverlay')?.classList.add('hidden');
+    });
+    $('sipPrevCh')?.addEventListener('click', () => stepSipChannel(-1));
+    $('sipNextCh')?.addEventListener('click', () => stepSipChannel(1));
+    $('sipPlayPause')?.addEventListener('click', () => {
+      if (!sipVid) return;
+      sipVid.paused ? sipVid.play().catch(() => {}) : sipVid.pause();
+    });
+    $('sipMute')?.addEventListener('click', () => {
+      if (!sipVid) return;
+      sipVid.muted = !sipVid.muted;
+      updateSipMuteIcon(sipVid.muted);
+    });
+    $('sipVolSlider')?.addEventListener('input', (e) => {
+      if (!sipVid) return;
+      sipVid.volume = Number(e.target.value);
+      sipVid.muted = sipVid.volume === 0;
+      updateSipMuteIcon(sipVid.muted);
+    });
+    $('sipServerMenu')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      $('sipQualityPopover')?.classList.add('hidden');
+      $('sipServerPopover')?.classList.toggle('hidden');
+    });
+    $('sipQualityMenu')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      $('sipServerPopover')?.classList.add('hidden');
+      $('sipQualityPopover')?.classList.toggle('hidden');
+    });
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#sportsInlinePlayer .popover-anchor')) closeSipPopovers();
+    });
+    $('sipFav')?.addEventListener('click', async () => {
+      if (!sipChannel || String(sipChannel.id).startsWith('DIRECT:')) return;
+      const fav = await window.tveasy.toggleFavorite(sipChannel.id);
+      sipChannel.isFavorite = Boolean(fav);
+      updateSipFavIcon(Boolean(fav));
+    });
+    $('sipReload')?.addEventListener('click', () => startSipStreamAt(sipServerIdx));
+    $('sipPip')?.addEventListener('click', async () => {
+      if (document.pictureInPictureElement) { document.exitPictureInPicture().catch(() => {}); return; }
+      if (sipVid && sipVid.readyState >= 1 && typeof sipVid.requestPictureInPicture === 'function') {
+        try { await sipVid.requestPictureInPicture(); } catch (_) {}
+      }
+    });
+    $('sipFs')?.addEventListener('click', () => {
+      const shell = $('sipVideoShell');
+      if (!shell) return;
+      document.fullscreenElement ? document.exitFullscreen() : shell.requestFullscreen().catch(() => {});
     });
 
     // Stronger anti-ad-trap injection for desktop webview portal (non-Store only)
